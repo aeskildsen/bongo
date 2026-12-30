@@ -8,7 +8,6 @@
 </script>
 
 <svelte:head>
-	<title>Bongo</title>
 	<meta name="description" content={m.app_description()} />
 </svelte:head>
 

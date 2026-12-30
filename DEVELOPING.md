@@ -18,6 +18,12 @@ The browser tests have four projects: `chromium` and `firefox` for a computer, a
 
 Interface text goes in `messages/da.json` and `messages/en.json`, never in the code. The lint finds text in the markup.
 
+## CI and publishing
+
+`scripts/ci.sh` builds the site and runs all checks. The workflow `.github/workflows/deploy.yml` runs it for each pull request and for each push to `main`. A push to `main` then publishes the same build on GitHub Pages.
+
+`scripts/test-container.sh` runs the same script on your computer, in the same container image. It needs podman.
+
 ## Languages
 
 Danish is what people see first, and what they see when a text has no translation. English is the source for translators. The words of the recipes are English in all languages.

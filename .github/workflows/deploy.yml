@@ -1,0 +1,76 @@
+name: Deploy to GitHub Pages
+
+# A pull request to main runs all checks on the merge result. A push to main also publishes the site.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push cancels the older run of the same pull request. A run on main always ends, so that it
+# never stops in the middle of a deploy.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  # The Playwright image contains the browsers for one version only, so the tag comes from
+  # pnpm-lock.yaml. scripts/test-container.sh uses the same script.
+  toolchain:
+    runs-on: ubuntu-24.04
+    outputs:
+      playwright-image: ${{ steps.image.outputs.playwright-image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            pnpm-lock.yaml
+            scripts/playwright-image.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Select Playwright image
+        id: image
+        # A separate assignment, so that a failure of the script stops the step.
+        run: |
+          image=$(scripts/playwright-image.sh)
+          echo "playwright-image=$image" >> "$GITHUB_OUTPUT"
+
+  # The build and the tests are one job, so that the published site is the tested one.
+  build:
+    needs: toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: ${{ needs.toolchain.outputs.playwright-image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build and test
+        run: scripts/ci.sh
+
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
