@@ -15,3 +15,6 @@ node_modules
 /src/lib/paraglide
 /project.inlang/*
 !/project.inlang/settings.json
+
+# Tailor writes these Nix fragments on each alter. The flake does not use them.
+/nix/

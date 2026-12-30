@@ -1,0 +1,18 @@
+# Changelog
+
+All important changes to Bongo are in this file. The format is from [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Bongo uses [Semantic Versioning](https://semver.org/). Each push to `main` publishes the site; a version tag marks a milestone.
+
+## [Unreleased]
+
+The first version: a proof of concept for the volunteers of Coding Pirates.
+
+### Added
+
+- Boxes with cables between them. The inside of a box is a recipe, with one word on each line.
+- Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
+- Editors for envelopes, rhythms and echoes.
+- Many patches, which the browser saves without a button.
+- Danish and English.
+- Use with a mouse, a finger or only the keyboard, on a computer or a phone.
+
+[Unreleased]: https://github.com/aeskildsen/bongo/commits/main
