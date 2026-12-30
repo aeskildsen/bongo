@@ -1,0 +1,66 @@
+import { expect, type Page } from '@playwright/test';
+import { SHELF_GROUPS } from '../src/lib/patch/shelf.ts';
+
+/** A short note must not end between two looks at the meter. */
+export const SOON = { timeout: 10_000, intervals: [50] };
+
+export const level = (page: Page) =>
+	page.getByRole('meter').evaluate((meter: HTMLMeterElement) => meter.value);
+/** Looks at the meter in each frame, because a short note is on it for only a moment. */
+export const isLoud = (page: Page) =>
+	page.waitForFunction(() => document.querySelector('meter')!.value > 0.02, null, SOON);
+export const isSilent = (page: Page) => expect.poll(() => level(page), SOON).toBeLessThan(0.001);
+
+export const keyboard = (page: Page) =>
+	page.getByRole('group', { name: 'Klaviatur' }).locator('.keys');
+
+/** The page is ready when the keyboard has the focus. */
+export async function open(page: Page) {
+	await page.goto('./');
+	await expect(keyboard(page).getByRole('button').first()).toBeFocused();
+	await expect.poll(() => patch(page)).not.toBeNull();
+}
+
+export const box = (page: Page, name: string) =>
+	page.locator('[data-box]').filter({ has: page.getByRole('button', { name: `Flyt ${name}` }) });
+
+export const patch = (page: Page) =>
+	page.evaluate(() =>
+		JSON.parse(localStorage.getItem(`bongo:patch:${localStorage.getItem('bongo:open')}`) ?? 'null')
+	);
+
+/** Takes a box from the menu: first its group, then the box. */
+export async function take(page: Page, name: string, press: 'click' | 'tap' = 'click') {
+	const menu = page.getByRole('navigation');
+	const group = Object.entries(SHELF_GROUPS).find(([, boxes]) =>
+		boxes.some((other) => other.name === name)
+	);
+	if (group) await menu.locator(`[data-group="${group[0]}"]`)[press]();
+	await menu.locator(`[data-kind="${name}"]`)[press]();
+}
+
+/** The loudest sample that goes to the sound card, from the start of the page. */
+export const PEAK = () => {
+	const state = window as unknown as { peak: number };
+	state.peak = 0;
+	const connect = AudioNode.prototype.connect as (...args: unknown[]) => AudioNode;
+	AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+		if (args[0] instanceof AudioDestinationNode) {
+			const analyser = new AnalyserNode(this.context, { fftSize: 32768 });
+			// Safari updates an analyser only when it leads to the speaker.
+			const mute = new GainNode(this.context, { gain: 0 });
+			connect.call(this, analyser);
+			connect.call(connect.call(analyser, mute), args[0]);
+			const wave = new Float32Array(analyser.fftSize);
+			setInterval(() => {
+				analyser.getFloatTimeDomainData(wave);
+				for (const sample of wave) state.peak = Math.max(state.peak, Math.abs(sample));
+			}, 100);
+		}
+		return connect.apply(this, args);
+	} as typeof AudioNode.prototype.connect;
+};
+
+/** The loudest sample until now. It cannot miss a short note, also when the computer is busy. */
+export const peak = (page: Page) =>
+	page.evaluate(() => (window as unknown as { peak: number }).peak);

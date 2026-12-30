@@ -1,0 +1,178 @@
+import type { Flow } from '../recipe/words.ts';
+import { readPatchGraph } from './graph.ts';
+import { newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
+import { boxName, kindName } from './names.ts';
+
+const MOST_STEPS = 200;
+/** Changes of the same thing that follow each other in this time are one step of undo. */
+const SAME_STEP = 1000;
+
+/** The open patch, and everything that can change it. Each change can be undone. */
+export class Editor {
+	patch: Patch = $state()!;
+	#lastWords = new Map<string, string>();
+	#forgotten = $state(0);
+	readonly graph = $derived.by(() => {
+		void this.#forgotten;
+		return readPatchGraph(this.patch, this.#lastWords);
+	});
+	#past: Patch[] = $state.raw([]);
+	#future: Patch[] = $state.raw([]);
+	#last = { what: '', time: 0 };
+
+	constructor(patch: Patch) {
+		this.patch = patch;
+	}
+
+	readonly canUndo = $derived(this.#past.length > 0);
+	readonly canRedo = $derived(this.#future.length > 0);
+
+	/**
+	 * Changes the patch. The parameter "what" names the thing that changes, such as "volume:box1".
+	 * Many small changes of one thing, as when you move a slider, are one step of undo.
+	 */
+	change(what: string, edit: (patch: Patch) => void): void {
+		const time = Date.now();
+		if (what !== this.#last.what || time - this.#last.time > SAME_STEP) {
+			this.#past = [...this.#past, $state.snapshot(this.patch)].slice(-MOST_STEPS);
+		}
+		this.#last = { what, time };
+		this.#future = [];
+		edit(this.patch);
+	}
+
+	/** Opens a different patch. The steps of undo belong to the old one, so they go away. */
+	open(patch: Patch): void {
+		this.#past = [];
+		this.#future = [];
+		this.#last = { what: '', time: 0 };
+		this.#lastWords.clear();
+		this.patch = patch;
+	}
+
+	undo(): void {
+		if (!this.canUndo) return;
+		this.#future = [...this.#future, $state.snapshot(this.patch)];
+		this.patch = this.#past.at(-1)!;
+		this.#past = this.#past.slice(0, -1);
+		this.#last.what = '';
+	}
+
+	redo(): void {
+		if (!this.canRedo) return;
+		this.#past = [...this.#past, $state.snapshot(this.patch)];
+		this.patch = this.#future.at(-1)!;
+		this.#future = this.#future.slice(0, -1);
+		this.#last.what = '';
+	}
+
+	box(id: string): Box | undefined {
+		return this.patch.boxes.find((box) => box.id === id);
+	}
+
+	nameOf(id: string): string {
+		if (id === SPEAKER) return kindName('Speaker');
+		const box = this.box(id);
+		return box ? boxName(box) : '';
+	}
+
+	takes(id: string): Flow[] {
+		return id === SPEAKER ? ['sound'] : (this.graph.recipes.get(id)?.takes ?? []);
+	}
+
+	gives(id: string): Flow | null {
+		return this.graph.recipes.get(id)?.gives ?? null;
+	}
+
+	/** A cable fits when the second box has a socket for what the first box gives. */
+	fits(from: string, to: string): boolean {
+		const flow = this.gives(from);
+		return flow !== null && this.takes(to).includes(flow);
+	}
+
+	addBox(box: Box): void {
+		this.change(`add:${box.id}`, (patch) => patch.boxes.push(box));
+	}
+
+	removeBox(id: string): void {
+		this.change(`remove:${id}`, (patch) => {
+			patch.boxes = patch.boxes.filter((box) => box.id !== id);
+			patch.cables = patch.cables.filter(({ from, to }) => from !== id && to !== id);
+		});
+	}
+
+	moveBox(id: string, x: number, y: number): void {
+		this.change(`move:${id}`, (patch) => {
+			const box = id === SPEAKER ? patch.speaker : patch.boxes.find((box) => box.id === id);
+			if (box) Object.assign(box, { x: Math.max(8, x), y: Math.max(28, y) });
+		});
+	}
+
+	/** Moves boxes to make room. This is not a step of undo, because no person asked for it. */
+	makeRoom(moved: Map<string, number>): void {
+		for (const box of this.patch.boxes) if (moved.has(box.id)) box.y = moved.get(box.id)!;
+		if (moved.has(SPEAKER)) this.patch.speaker.y = moved.get(SPEAKER)!;
+	}
+
+	connect(from: string, to: string): void {
+		if (this.patch.cables.some((cable) => cable.from === from && cable.to === to)) return;
+		this.change(`connect:${from}:${to}`, (patch) => patch.cables.push({ from, to }));
+	}
+
+	disconnect(from: string, to: string): void {
+		this.change(`disconnect:${from}:${to}`, (patch) => {
+			patch.cables = patch.cables.filter((cable) => cable.from !== from || cable.to !== to);
+		});
+	}
+
+	// ---- Recipes ----
+
+	setText(line: Line, text: string): void {
+		this.change(`text:${line.id}`, () => (line.text = text));
+	}
+
+	setSetting(line: Line, name: string, value: number): void {
+		this.change(`setting:${line.id}:${name}`, () => (line.settings[name] = value));
+	}
+
+	/** Puts lines into a box. If the line at that place is empty, they replace it. Gives the last one. */
+	addLines(box: Box, at: number, texts: string[]): Line {
+		const lines = texts.map((text) => newLine(text));
+		this.change(`lines:${lines[0].id}`, () => {
+			const empty = texts[0] !== '' && box.lines[at] && !box.lines[at].text.trim();
+			box.lines.splice(at, empty ? 1 : 0, ...lines);
+		});
+		return lines.at(-1)!;
+	}
+
+	/** A box always has one line, so that there is a place to write. */
+	removeLine(box: Box, line: Line): void {
+		this.change(`remove-line:${line.id}`, () => {
+			box.lines = box.lines.filter(({ id }) => id !== line.id);
+			if (box.lines.length === 0) box.lines.push(newLine());
+		});
+	}
+
+	moveLine(box: Box, line: Line, to: number): void {
+		const from = box.lines.findIndex(({ id }) => id === line.id);
+		if (from < 0 || to < 0 || to >= box.lines.length || from === to) return;
+		this.change(`move-line:${line.id}`, () => {
+			box.lines.splice(to, 0, ...box.lines.splice(from, 1));
+		});
+	}
+
+	/** Removes the empty lines. This is not a step of undo, because nothing that plays changes. */
+	tidy(id: string): void {
+		const box = this.box(id);
+		if (!box) return;
+		const full = box.lines.filter(({ text }) => text.trim());
+		if (full.length === box.lines.length) return;
+		box.lines = full.length ? full : box.lines.slice(0, 1);
+	}
+
+	/** The person left the line. A word that is not correct now loses the sockets of the old word. */
+	leaveLine(line: Line): void {
+		if (this.graph.nodes.has(line.id) || !this.#lastWords.delete(line.id)) return;
+		this.#forgotten++;
+	}
+}

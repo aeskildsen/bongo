@@ -1,0 +1,151 @@
+import type { Graph } from '../patch/graph.ts';
+import { Engine } from './engine.ts';
+import { Machine, SYNTH_DEFS, type HeldKey } from './machine.ts';
+
+/** The sound for the screen. It starts the engine at the first press, and remembers what to play. */
+export class Player {
+	/** Called for each step of a row. The delay is in milliseconds. */
+	readonly stepListeners = new Set<(node: string, delay: number, step: number) => void>();
+	/** Called when a note leaves a node. The delay is in milliseconds. */
+	readonly noteListeners = new Set<(node: string, delay: number) => void>();
+	state = $state<'silent' | 'starting' | 'ready' | 'broken'>('silent');
+	#engine: Engine | null = null;
+	#machine: Machine | null = null;
+	#graph: Graph | null = null;
+	#volume = 0;
+	#tempo = 110;
+	#running = false;
+	#wave = new Float32Array(1024);
+	#spectrum = new Uint8Array(512);
+	#listeners = new Map<string, { output: number; time: number }>();
+	// The screen does not show this map. The value is null while the engine starts.
+	#keys = new Map<number, HeldKey | null>();
+
+	set(graph: Graph): void {
+		this.#graph = graph;
+		// A removed node has no signal. The output becomes free.
+		for (const node of [...this.#listeners.keys()]) {
+			if (!graph.nodes.has(node)) this.#listeners.delete(node);
+		}
+		this.#machine?.set(graph);
+	}
+
+	/** From 0 to 10. */
+	volume(value: number): void {
+		this.#volume = value / 10;
+		this.#machine?.volume(this.#volume);
+	}
+
+	tempo(value: number): void {
+		this.#tempo = value;
+		this.#machine?.tempo(value);
+	}
+
+	async keyDown(index: number): Promise<void> {
+		if (this.#keys.has(index)) return;
+		this.#keys.set(index, null);
+		if (!this.#machine) await this.start();
+		if (!this.#machine) return;
+		if (this.#keys.has(index)) this.#keys.set(index, this.#machine.keyDown(index));
+		else {
+			// The key went up while the engine started. The first press must still give a sound.
+			const held = this.#machine.keyDown(index);
+			setTimeout(() => this.#machine?.keyUp(held), 200);
+		}
+	}
+
+	keyUp(index: number): void {
+		const held = this.#keys.get(index);
+		this.#keys.delete(index);
+		if (held) this.#machine?.keyUp(held);
+	}
+
+	allKeysUp(): void {
+		for (const index of [...this.#keys.keys()]) this.keyUp(index);
+	}
+
+	clock(running: boolean): void {
+		this.#running = running;
+		this.#machine?.clock(running);
+	}
+
+	poke(node: string): void {
+		this.start().then(() => this.#machine?.poke(node));
+	}
+
+	silence(): void {
+		this.#machine?.silence();
+	}
+
+	/** What the speaker plays now. */
+	speaker(): Float32Array | null {
+		return this.#engine && this.#read(0);
+	}
+
+	speakerSpectrum(): Uint8Array | null {
+		if (!this.#engine) return null;
+		this.#engine.outputs[0].getByteFrequencyData(this.#spectrum);
+		return this.#spectrum;
+	}
+
+	/**
+	 * The signal that a node gives now. The engine has a limited number of outputs for this, so the
+	 * node that the screen did not ask for in the longest time loses its output.
+	 */
+	wave(node: string): Float32Array | null {
+		if (!this.#engine || !this.#machine) return null;
+		const now = performance.now();
+		let listener = this.#listeners.get(node);
+		if (!listener) {
+			const used = new Set([...this.#listeners.values()].map(({ output }) => output));
+			let output = this.#engine.outputs.findIndex((_, i) => i > 1 && !used.has(i));
+			if (output < 0) {
+				const [oldest, { output: free, time }] = [...this.#listeners].sort(
+					(a, b) => a[1].time - b[1].time
+				)[0];
+				if (now - time < 500) return null;
+				this.#listeners.delete(oldest);
+				output = free;
+			}
+			if (!this.#machine.listen(node, output)) return null;
+			listener = { output, time: now };
+			this.#listeners.set(node, listener);
+		}
+		listener.time = now;
+		return this.#read(listener.output);
+	}
+
+	#read(output: number): Float32Array {
+		this.#engine!.outputs[output].getFloatTimeDomainData(this.#wave);
+		return this.#wave;
+	}
+
+	#starting: Promise<void> | null = null;
+	start(): Promise<void> {
+		return (this.#starting ??= this.#start());
+	}
+
+	async #start(): Promise<void> {
+		this.state = 'starting';
+		try {
+			this.#engine = await Engine.start(SYNTH_DEFS);
+			const machine = new Machine(this.#engine, this.#volume);
+			machine.tempo(this.#tempo);
+			if (this.#graph) machine.set(this.#graph);
+			machine.clock(this.#running);
+			const delay = (time: number) => Math.max(0, time - this.#engine!.now()) * 1000;
+			machine.onNote = (node, time) => {
+				for (const listener of this.noteListeners) listener(node, delay(time));
+			};
+			machine.onStep = (node, time, step) => {
+				for (const listener of this.stepListeners) listener(node, delay(time), step);
+			};
+			setInterval(() => machine.tick(), 25);
+			this.#machine = machine;
+			this.state = 'ready';
+		} catch (error) {
+			console.error(error);
+			this.state = 'broken';
+		}
+	}
+}

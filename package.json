@@ -1,0 +1,46 @@
+{
+	"name": "bongo",
+	"private": true,
+	"license": "AGPL-3.0-or-later",
+	"version": "0.0.0",
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"packageManager": "pnpm@11.27.0",
+	"scripts": {
+		"dev": "node scripts/engine.ts && vite dev",
+		"build": "node scripts/engine.ts && vite build",
+		"preview": "vite preview",
+		"check": "svelte-kit sync && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"lint": "prettier --check . && eslint .",
+		"format": "prettier --write .",
+		"test": "vitest run",
+		"test:browser": "playwright test"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
+		"@eslint/js": "^10.0.1",
+		"@inlang/paraglide-js": "^3.5.1",
+		"@inlang/plugin-message-format": "^4.6.4",
+		"@lucide/svelte": "^1.96.0",
+		"@playwright/test": "^1.66.1",
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@sveltejs/kit": "^3.7.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"@types/node": "^26.6.12",
+		"eslint": "^10.17.0",
+		"eslint-config-prettier": "^10.2.0",
+		"eslint-plugin-svelte": "^3.24.0",
+		"flux-engine": "https://github.com/aeskildsen/flux-engine/releases/download/v0.99.0-flux.2/flux-engine-0.99.0-flux.2.tgz",
+		"globals": "^17.15.0",
+		"prettier": "^3.10.3",
+		"prettier-plugin-svelte": "^4.2.0",
+		"svelte": "^5.64.0",
+		"svelte-check": "^4.8.1",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.76.0",
+		"vite": "^8.4.6",
+		"vitest": "^5.1.2"
+	}
+}

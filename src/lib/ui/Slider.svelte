@@ -1,0 +1,52 @@
+<script lang="ts">
+	import type { Param } from '#lib/recipe/words.js';
+
+	interface Props {
+		label: string;
+		/** The language of the label. The words of the recipes are English. */
+		lang?: string;
+		range: Pick<Param, 'min' | 'max' | 'step'>;
+		value: number;
+		/** The value as the person sees it, if it is not a plain number. */
+		shown?: string;
+		change: (value: number) => void;
+		strong?: boolean;
+	}
+	let { label, lang, range, value, shown, change, strong = false }: Props = $props();
+</script>
+
+<label class={{ strong }}>
+	<span {lang}>{label}</span>
+	<input
+		type="range"
+		min={range.min}
+		max={range.max}
+		step={range.step}
+		{value}
+		aria-valuetext={shown}
+		oninput={(event) => change(+event.currentTarget.value)}
+	/>
+	<span class="value" aria-hidden="true">{shown ?? Math.round(value * 100) / 100}</span>
+</label>
+
+<style>
+	label {
+		display: grid;
+		grid-template-columns: 92px 1fr 4ch;
+		align-items: center;
+		gap: 8px;
+		font-size: 15px;
+	}
+	.strong {
+		font-weight: 700;
+		border-top: 2px solid var(--paper);
+	}
+	.value {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	input {
+		width: 100%;
+		min-width: 0;
+	}
+</style>

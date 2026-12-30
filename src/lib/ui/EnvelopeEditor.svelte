@@ -1,0 +1,138 @@
+<!-- Three dots change how a sound starts, stays and fades. Move a dot, or use the arrow keys. -->
+<script lang="ts">
+	import { m } from '#lib/paraglide/messages.js';
+	import { drawEnvelope, valueAt, type Handle } from './envelope.ts';
+
+	interface Props {
+		settings: Record<string, number>;
+		change: (name: string, value: number) => void;
+	}
+	let { settings, change }: Props = $props();
+
+	const WIDTH = 420;
+	const HEIGHT = 160;
+	const EDGE = 24;
+	/** A sound that never ends must be loud enough to hear. */
+	const HEARD = 7;
+	const shape = $derived(drawEnvelope(settings, WIDTH, HEIGHT, EDGE));
+	const names: Record<Handle, () => string> = { start: m.starts, stay: m.stays, fade: m.fades };
+	const handles = $derived((['start', 'stay', 'fade'] as Handle[]).filter(isShown));
+	let svg: SVGSVGElement;
+
+	function isShown(handle: Handle) {
+		return handle !== 'fade' || !settings.never;
+	}
+	function labelPlace(handle: Handle) {
+		const { x, y } = shape.handles[handle];
+		if (handle === 'stay') return { x, y: y < 60 ? y + 36 : y - 22 };
+		return handle === 'start' ? { x: x + 18, y: y + 5 } : { x, y: y + 34 };
+	}
+	function move(handle: Handle, event: PointerEvent) {
+		const { left, top, width } = svg.getBoundingClientRect();
+		const scale = WIDTH / width;
+		const point = { x: (event.clientX - left) * scale, y: (event.clientY - top) * scale };
+		change(handle, valueAt(handle, point, settings, WIDTH, HEIGHT, EDGE));
+	}
+	function keydown(handle: Handle, event: KeyboardEvent) {
+		const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[event.key];
+		if (!step) return;
+		event.preventDefault();
+		change(handle, Math.max(0, Math.min(10, settings[handle] + step)));
+	}
+	function setNever(never: boolean) {
+		if (never && settings.stay === 0) change('stay', HEARD);
+		change('never', never ? 1 : 0);
+	}
+</script>
+
+<svg bind:this={svg} viewBox="0 0 {WIDTH} {HEIGHT + 20}">
+	<path class="floor" d="M{EDGE} {HEIGHT - EDGE}H{WIDTH - EDGE}" />
+	<path class="fill" d="{shape.path}V{HEIGHT - EDGE}H{EDGE}Z" />
+	<path class="curve" d={shape.path} />
+	{#each handles as handle (handle)}
+		<text
+			x={labelPlace(handle).x}
+			y={labelPlace(handle).y}
+			text-anchor={handle === 'start' ? 'start' : 'middle'}
+		>
+			{names[handle]()}
+		</text>
+		<g
+			role="slider"
+			tabindex="0"
+			aria-label={names[handle]()}
+			aria-valuemin="0"
+			aria-valuemax="10"
+			aria-valuenow={settings[handle]}
+			onkeydown={(event) => keydown(handle, event)}
+			onpointerdown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
+			onpointermove={(event) =>
+				event.currentTarget.hasPointerCapture(event.pointerId) && move(handle, event)}
+		>
+			<circle class="grab" cx={shape.handles[handle].x} cy={shape.handles[handle].y} r="24" />
+			<circle class="dot" cx={shape.handles[handle].x} cy={shape.handles[handle].y} r="11" />
+		</g>
+	{/each}
+</svg>
+<label>
+	<input
+		type="checkbox"
+		checked={settings.never === 1}
+		onchange={(event) => setNever(event.currentTarget.checked)}
+	/>
+	{m.never()}
+</label>
+
+<style>
+	svg {
+		display: block;
+		width: 100%;
+		max-width: 520px;
+		overflow: visible;
+	}
+	.floor {
+		stroke: var(--line);
+		stroke-width: 2;
+	}
+	.fill {
+		fill: #2467c922;
+	}
+	.curve {
+		fill: none;
+		stroke: var(--sound);
+		stroke-width: 4;
+		stroke-linejoin: round;
+	}
+	g {
+		cursor: grab;
+		touch-action: none;
+		outline: none;
+	}
+	.grab {
+		fill: transparent;
+	}
+	g:focus-visible .grab {
+		stroke: var(--sound);
+		stroke-width: 4;
+	}
+	.dot {
+		fill: var(--active);
+		stroke: var(--ink);
+		stroke-width: 3;
+	}
+	text {
+		font: 600 14px system-ui;
+		fill: var(--ink);
+	}
+	label {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: var(--press);
+	}
+	input {
+		width: 22px;
+		height: 22px;
+		accent-color: var(--sound);
+	}
+</style>

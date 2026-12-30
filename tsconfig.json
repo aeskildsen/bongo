@@ -1,0 +1,10 @@
+{
+	"extends": "$app/tsconfig",
+	"include": ["src", "scripts", "tests", "lint", "*"],
+	"compilerOptions": {
+		"allowJs": true,
+		"checkJs": false,
+		"rewriteRelativeImportExtensions": true,
+		"strict": true
+	}
+}

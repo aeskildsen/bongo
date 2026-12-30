@@ -1,0 +1,95 @@
+:root {
+	--ink: #23252f;
+	--quiet: #565b68;
+	--line: #868c7d;
+	--paper: #eef0e9;
+	--card: #fff;
+	--active: #ffd84d;
+	--notes: #b84a00;
+	--sound: #2467c9;
+	--bad: #b3261e;
+	/* The size of things that you press or grab: design rule 21. */
+	--press: 44px;
+	font:
+		16px/1.4 system-ui,
+		sans-serif;
+	color: var(--ink);
+	background: var(--paper);
+}
+* {
+	box-sizing: border-box;
+}
+html {
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+body {
+	margin: 0;
+	overscroll-behavior: none;
+}
+button {
+	/* A long press on a key must not select its text or open a menu. */
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	touch-action: manipulation;
+	font: inherit;
+	font-weight: 600;
+	color: var(--ink);
+	background: var(--card);
+	border: 2px solid var(--ink);
+	border-radius: 10px;
+	min-height: var(--press);
+	min-width: var(--press);
+	padding: 0 12px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	cursor: pointer;
+}
+/* After a tap, a phone keeps the hover color, so only a mouse gets it. */
+@media (hover: hover) {
+	button:hover:not(:disabled) {
+		background: #fff3c4;
+	}
+}
+button:disabled {
+	color: var(--quiet);
+	border-color: var(--line);
+	cursor: default;
+}
+button.icon {
+	padding: 0;
+}
+input[type='range'] {
+	/* A finger that goes up or down moves the page, and to the side it moves the slider. */
+	touch-action: pan-y;
+	accent-color: var(--sound);
+	min-height: 32px;
+	margin: 0;
+}
+:focus-visible {
+	outline: 4px solid var(--sound);
+	outline-offset: 2px;
+}
+.hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+/* These words are only for screen readers when the screen is small. */
+@media (max-width: 860px), (max-height: 500px) {
+	.wide {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

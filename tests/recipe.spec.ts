@@ -1,0 +1,138 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { isLoud, isSilent, keyboard, open, patch } from './helpers.ts';
+
+const line = (page: Page, number: number) => page.getByRole('textbox', { name: `Linje ${number}` });
+const lines = async (page: Page) =>
+	(await patch(page)).boxes[1].lines.map(({ text }: { text: string }) => text);
+
+test.beforeEach(async ({ page }) => {
+	await page.setViewportSize({ width: 1366, height: 768 });
+	await open(page);
+	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
+	await expect(line(page, 1)).toBeFocused();
+});
+
+test('write, move and remove lines with only the keyboard', async ({ page }) => {
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('echo 1/2');
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'echo 1/2', 'lowpass 4']);
+	await page.keyboard.press('Alt+ArrowDown');
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'echo 1/2']);
+	await expect(line(page, 3)).toBeFocused();
+	for (let i = 0; i < 9; i++) await page.keyboard.press('Backspace');
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4']);
+	await expect(line(page, 2)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: 'Åbn Lydkilde' })).toBeFocused();
+});
+
+test('words from the list go below the line with the cursor', async ({ page }) => {
+	await page.getByRole('tabpanel').getByRole('button', { name: 'dirt' }).click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'dirt 5', 'lowpass 4']);
+	await page.getByRole('button', { name: 'Fortryd' }).click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4']);
+});
+
+test('lines move with a drag, and with clicks', async ({ page }) => {
+	const grip = page.getByRole('button', { name: 'Flyt linje 1' });
+	const from = (await grip.boundingBox())!;
+	const to = (await page.getByRole('button', { name: 'Flyt linje 2' }).boundingBox())!;
+	await page.mouse.move(from.x + 20, from.y + 20);
+	await page.mouse.down();
+	await page.mouse.move(to.x + 20, to.y + 30, { steps: 6 });
+	await page.mouse.up();
+	await expect.poll(() => lines(page)).toEqual(['lowpass 4', 'saw 3']);
+	await page.getByRole('button', { name: 'Flyt linje 2' }).click();
+	await page.getByRole('button', { name: 'Flyt op' }).click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4']);
+});
+
+test('a wrong word shows what to do, and the rest still plays', async ({ page }) => {
+	await line(page, 2).fill('lowpas 4');
+	await line(page, 1).focus();
+	const row = page.getByRole('listitem').nth(1);
+	await expect(row).toContainText('Jeg kender ikke ordet "lowpas".');
+	await expect(line(page, 2)).toHaveAttribute('aria-invalid', 'true');
+	await keyboard(page).getByRole('button').first().focus();
+	await page.keyboard.down('a');
+	await isLoud(page);
+	await page.keyboard.up('a');
+	await row.getByRole('button', { name: 'lowpass' }).click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4']);
+	await line(page, 1).fill('saw 3 echo 1/4');
+	await page.getByRole('button', { name: 'Giv "echo" sin egen linje' }).click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'echo 1/4', 'lowpass 4']);
+});
+
+test('the envelope changes with a drag and with the arrow keys', async ({ page }) => {
+	const settings = async () => (await patch(page)).boxes[1].lines[0].settings;
+	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
+	const starts = page.getByRole('slider', { name: 'starter' });
+	await starts.scrollIntoViewIfNeeded();
+	const { x, y, width, height } = (await starts.boundingBox())!;
+	await page.mouse.move(x + width / 2, y + height / 2);
+	await page.mouse.down();
+	await page.mouse.move(x + width / 2 + 40, y + height / 2, { steps: 5 });
+	await page.mouse.up();
+	await expect.poll(async () => (await settings()).start).toBeGreaterThan(4);
+	await page.getByRole('slider', { name: 'bliver' }).press('ArrowUp');
+	await expect.poll(async () => (await settings()).stay).toBe(6.5);
+});
+
+test('a sound that never ends stops when you say so', async ({ page }) => {
+	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
+	const never = page.getByRole('checkbox', { name: 'stopper aldrig' });
+	await never.check();
+	await keyboard(page).getByRole('button').first().press('a');
+	await isLoud(page);
+	await page.waitForTimeout(1200);
+	await isLoud(page);
+	await never.uncheck();
+	await isSilent(page);
+});
+
+test('the sockets follow the recipe, and a cable that comes loose says so', async ({ page }) => {
+	await line(page, 1).fill('steps 48 60');
+	await line(page, 2).fill('');
+	await line(page, 1).focus();
+	await expect(page.getByRole('status')).toHaveText('Kablet fra Lydkilde til Højttaler er løst.');
+	await line(page, 1).fill('sine 4');
+	await expect(page.locator('path.loose')).toHaveCount(0);
+	expect((await patch(page)).cables).toHaveLength(2);
+});
+
+test('axe finds no problems, and nothing goes outside a small screen', async ({ page }) => {
+	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
+	await line(page, 2).fill('x');
+	await line(page, 1).focus();
+	await page.getByRole('tab', { name: 'Input' }).click();
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('tabpanel')).toContainText('steps');
+	const { violations } = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.options({ rules: { 'target-size': { enabled: true } } })
+		.analyze();
+	expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
+	// 320 pixels is the same as a normal laptop screen at 400% zoom.
+	await page.setViewportSize({ width: 320, height: 640 });
+	const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+	expect(wide).toBeLessThanOrEqual(320);
+});
+
+test('empty lines go away when the recipe closes', async ({ page }) => {
+	const lines = page.locator('[data-line]');
+	const texts = async () =>
+		(await patch(page)).boxes[1].lines.map(({ text }: { text: string }) => text);
+	const start = await lines.count();
+	for (const close of ['Luk', 'Escape', 'Åbn Keyboard']) {
+		await page.getByRole('button', { name: 'Ny linje' }).click();
+		await page.getByRole('button', { name: 'Ny linje' }).click();
+		await expect(lines).toHaveCount(start + 2);
+		if (close === 'Escape') await page.keyboard.press('Escape');
+		else await page.getByRole('button', { name: close }).click();
+		await expect.poll(texts).toEqual(['saw 3', 'lowpass 4']);
+		await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
+		await expect(lines).toHaveCount(start);
+	}
+});

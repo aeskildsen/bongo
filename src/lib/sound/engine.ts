@@ -1,0 +1,113 @@
+/**
+ * Starts flux-engine (the SuperCollider server in an AudioWorklet) and sends messages to it.
+ * This is the only module that knows where the engine comes from.
+ */
+import { resolve } from '$app/paths';
+import type { SuperSonic } from 'flux-engine';
+import type { Arg, Server } from './machine.ts';
+
+const OUTPUTS = 32;
+
+/**
+ * A phone permits sound when the finger goes up, not when it goes down. It also stops the sound
+ * for a call or a locked screen. Each touch and each key tries to start the sound again.
+ */
+function keepAwake(audio: AudioContext): void {
+	// Without this, an iPhone is silent when its ring switch is off.
+	const { audioSession } = navigator as { audioSession?: { type: string } };
+	if (audioSession) audioSession.type = 'playback';
+	const wake = () => {
+		if (audio.state !== 'running') audio.resume().catch(() => {});
+	};
+	for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
+		addEventListener(event, wake, { capture: true, passive: true });
+	}
+	document.addEventListener('visibilitychange', wake);
+	wake();
+}
+
+function isRunning(audio: AudioContext): Promise<void> {
+	return new Promise((done) => {
+		const look = () => {
+			if (audio.state !== 'running') return;
+			audio.removeEventListener('statechange', look);
+			done();
+		};
+		audio.addEventListener('statechange', look);
+		look();
+	});
+}
+
+export class Engine implements Server {
+	private readonly clock: NonNullable<SuperSonic['clock']>;
+	private readonly zero: number;
+
+	private constructor(
+		private readonly server: SuperSonic,
+		private readonly osc: typeof SuperSonic.osc,
+		readonly audio: AudioContext,
+		/** One for each output. Output 0 is the sound. The others carry signals to the screen. */
+		readonly outputs: AnalyserNode[]
+	) {
+		if (!server.clock) throw new Error('The engine has no clock');
+		this.clock = server.clock;
+		this.zero = this.clock.now();
+	}
+
+	/** A browser permits sound only after a person presses something. Call this from that event. */
+	static async start(synthDefs: string[]): Promise<Engine> {
+		// The context must start in the event itself, so nothing can wait before this line.
+		const audio = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
+		keepAwake(audio);
+		const base = new URL(resolve('/'), location.href).href;
+		const dist = `${base}flux-engine/dist/`;
+		const module: { SuperSonic: typeof SuperSonic } = await import(
+			/* @vite-ignore */ `${dist}supersonic.js`
+		);
+		const server = new module.SuperSonic({
+			baseURL: dist,
+			coreBaseURL: dist,
+			synthdefBaseURL: `${base}synthdefs/`,
+			audioContext: audio,
+			autoConnect: false,
+			scsynthOptions: {
+				numOutputBusChannels: OUTPUTS,
+				realTimeMemorySize: 131072,
+				// The default of 1024 silently drops notes in a large patch.
+				maxNodes: 8192,
+				numAudioBusChannels: 4096
+			}
+		});
+		await server.init();
+		await server.loadSynthDefs(synthDefs);
+		await isRunning(audio);
+		const split = audio.createChannelSplitter(OUTPUTS);
+		(server.node as unknown as AudioNode).connect(split);
+		split.connect(audio.destination, 0);
+		const outputs = Array.from({ length: OUTPUTS }, (_, i) => {
+			const analyser = audio.createAnalyser();
+			analyser.fftSize = 1024;
+			analyser.smoothingTimeConstant = 0.6;
+			split.connect(analyser, i);
+			return analyser;
+		});
+		return new Engine(server, module.SuperSonic.osc, audio, outputs);
+	}
+
+	now(): number {
+		return this.clock.now() - this.zero;
+	}
+
+	nextId(): number {
+		return this.server.nextNodeId();
+	}
+
+	send(address: string, ...args: Arg[]): void {
+		this.server.send(address, ...args);
+	}
+
+	sendAt(time: number, address: string, ...args: Arg[]): void {
+		if (time <= this.now() + 0.004) this.send(address, ...args);
+		else this.server.sendOSC(this.osc.encodeSingleBundle(time + this.zero, address, args));
+	}
+}

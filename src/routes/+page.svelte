@@ -1,0 +1,160 @@
+<script lang="ts">
+	import { sourceURL } from '#lib/build-info.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { Editor } from '#lib/patch/editor.svelte.js';
+	import { PatchStore } from '#lib/patch/store.js';
+	import { Player } from '#lib/sound/player.svelte.js';
+	import Canvas from '#lib/ui/Canvas.svelte';
+	import RecipePanel from '#lib/ui/RecipePanel.svelte';
+	import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
+	import { low, narrow, small } from '#lib/ui/screen.js';
+	import Shelf from '#lib/ui/Shelf.svelte';
+	import { Stage } from '#lib/ui/stage.svelte.js';
+	import TopBar from '#lib/ui/TopBar.svelte';
+
+	const SAVE_DELAY = 150;
+	const build = __BONGO_BUILD__;
+	const store = new PatchStore(localStorage, () => narrow.current);
+	const player = new Player();
+	const editor = new Editor(store.open());
+	const stage = new Stage(editor, player);
+	let running = $state(false);
+	let saved = $state(true);
+	let view = $state<HTMLElement>();
+
+	const openBox = $derived(stage.opened === null ? undefined : editor.box(stage.opened));
+
+	/** On a small screen, an open recipe takes all the place below the top bar. */
+	const covered = $derived(small.current && openBox !== undefined);
+
+	const save = () => (saved = store.save($state.snapshot(editor.patch)));
+	$effect(() => {
+		JSON.stringify(editor.patch);
+		const timer = setTimeout(save, SAVE_DELAY);
+		return () => clearTimeout(timer);
+	});
+	$effect(() => player.set(editor.graph));
+	$effect(() => player.tempo(editor.patch.tempo));
+	$effect(() => player.volume(editor.patch.volume));
+	$effect(() => player.clock(running));
+
+	function keydown(event: KeyboardEvent) {
+		// The patch menu has its own keys.
+		if ((event.target as Element).closest?.('dialog')) return;
+		if (event.key === 'Escape') {
+			if (stage.end || stage.carried) stage.cancel();
+			else stage.close();
+		}
+		if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+		const key = event.key.toLowerCase();
+		if (key !== 'z' && key !== 'y') return;
+		event.preventDefault();
+		if (key === 'y' || event.shiftKey) editor.redo();
+		else editor.undo();
+	}
+</script>
+
+<svelte:window onkeydown={keydown} onpagehide={save} />
+
+<div class="app">
+	<header>
+		<TopBar {stage} {store} {save} {source} bind:running />
+		{#if small.current && !covered}<Shelf {stage} {view} />{/if}
+	</header>
+	<main class={{ open: openBox }}>
+		{#if !small.current}<Shelf {stage} {view} />{/if}
+		<Canvas {stage} bind:view />
+		{#key openBox?.id}
+			{#if openBox}<RecipePanel {stage} box={openBox} />{/if}
+		{/key}
+	</main>
+	<div class="messages">
+		<p class={{ shown: stage.message }} role="status">{stage.message}</p>
+		{#if !saved}<p class="shown" role="alert">{m.not_saved()}</p>{/if}
+		{#if player.state === 'broken'}<p class="shown" role="alert">{m.no_sound()}</p>{/if}
+	</div>
+	{#if !covered && !low.current}
+		<footer>
+			{@render source()}
+			{#if small.current}<LanguageMenu {save} />{/if}
+		</footer>
+	{/if}
+</div>
+
+{#snippet source()}
+	<span>
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- not a page of this site -->
+		<a href={sourceURL(build)}>{m.source_code()}</a>
+		{build.version}
+		{build.commit?.slice(0, 7)}
+	</span>
+{/snippet}
+
+<style>
+	.app {
+		height: 100dvh;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(320px, 1fr) auto;
+	}
+	main {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		min-height: 0;
+		position: relative;
+	}
+	.open {
+		grid-template-columns: auto minmax(0, 1fr) minmax(380px, 36%);
+	}
+	/* A phone on its side has little height, so the two bars share one row. */
+	@media (max-height: 500px) and (min-width: 600px) {
+		header {
+			display: grid;
+			grid-template-columns: minmax(340px, auto) minmax(0, 1fr);
+			background: var(--card);
+		}
+	}
+	.messages {
+		position: fixed;
+		left: 50%;
+		bottom: 48px;
+		translate: -50%;
+		z-index: 10;
+		pointer-events: none;
+	}
+	.shown {
+		margin: 8px 0 0;
+		padding: 12px 18px;
+		color: #fff;
+		background: var(--ink);
+		border-radius: 10px;
+		text-align: center;
+	}
+	.shown[role='alert'] {
+		background: var(--bad);
+	}
+	footer {
+		display: flex;
+		align-items: center;
+		padding: 4px 14px;
+		font-size: 14px;
+		color: var(--quiet);
+		background: var(--card);
+	}
+	a {
+		color: var(--sound);
+	}
+	@media (max-width: 860px), (max-height: 500px) {
+		.app {
+			grid-template-rows: auto minmax(200px, 1fr) auto;
+		}
+		/* The recipe covers the boxes. */
+		main,
+		.open {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		footer {
+			padding: 2px 8px;
+		}
+	}
+</style>

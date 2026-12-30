@@ -1,0 +1,56 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+import { isLoud, isSilent, keyboard, open } from './helpers.ts';
+
+test('one key gives one sound, and the sound ends with the key', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(error.message));
+	await open(page);
+	await page.keyboard.down('a');
+	await isLoud(page);
+	await page.keyboard.up('a');
+	await isSilent(page);
+	expect(errors).toEqual([]);
+});
+
+test('a short click also gives a sound while the engine starts', async ({ page }) => {
+	await open(page);
+	await keyboard(page).getByRole('button').first().click();
+	await isLoud(page);
+	await isSilent(page);
+});
+
+test('a browser that cannot start the engine shows what to do', async ({ page }) => {
+	await page.route('**/supersonic.js', (route) => route.abort());
+	await open(page);
+	await page.keyboard.press('a');
+	await expect(page.getByRole('alert')).toContainText('Prøv Firefox eller Chrome');
+});
+
+test('the page is in Danish, links to its source and passes axe', async ({ page }) => {
+	await open(page);
+	await expect(page.locator('html')).toHaveAttribute('lang', 'da');
+	await expect(page.getByRole('link', { name: 'Kildekode' })).toHaveAttribute(
+		'href',
+		/^https:\/\/github\.com\/aeskildsen\/bongo/
+	);
+	const { violations } = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+		.options({ rules: { 'target-size': { enabled: true } } })
+		.analyze();
+	expect(violations).toEqual([]);
+});
+
+test('the page sends nothing to other sites and sets no cookies', async ({ page, context }) => {
+	const others: string[] = [];
+	page.on('request', (request) => {
+		const { protocol, hostname } = new URL(request.url());
+		if (protocol.startsWith('http') && hostname !== '127.0.0.1') others.push(request.url());
+	});
+	await open(page);
+	await page.keyboard.press('a');
+	await isLoud(page);
+	expect(others).toEqual([]);
+	expect(await context.cookies()).toEqual([]);
+});

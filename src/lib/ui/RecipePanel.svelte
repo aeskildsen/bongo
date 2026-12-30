@@ -1,0 +1,307 @@
+<!-- The inside of a box: its recipe, one word on each line. -->
+<script lang="ts">
+	import { boxName, kindName } from '#lib/patch/names.js';
+	import Pointer from '@lucide/svelte/icons/pointer';
+	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
+	import { onMount, tick } from 'svelte';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { Box } from '#lib/patch/patch.js';
+	import { parseLine } from '#lib/recipe/line.js';
+	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
+	import { inputOf } from '#lib/recipe/recipe.js';
+	import LineRow from './LineRow.svelte';
+	import { small, touch } from './screen.ts';
+	import type { Stage } from './stage.svelte.ts';
+
+	let { stage, box }: { stage: Stage; box: Box } = $props();
+
+	const editor = $derived(stage.editor);
+	const recipe = $derived(editor.graph.recipes.get(box.id));
+	const groups: [Category, () => string][] = [
+		['make-notes', m.make_notes],
+		['change-notes', m.change_notes],
+		['make-sound', m.make_sound],
+		['change-sound', m.change_sound]
+	];
+	const wordsOf = (category: Category) =>
+		Object.keys(WORDS).filter((word) => WORDS[word].category === category);
+
+	const helpFor = (word: string) =>
+		(m as unknown as Record<string, () => string>)[`word_${word}`]();
+	const wordAt = (id: string | null) =>
+		parseLine(box.lines.find((line) => line.id === id)?.text ?? '').word;
+
+	/** At the start, show the words that a person most likely needs next. */
+	// svelte-ignore state_referenced_locally
+	let shownCategory = $state<Category>(
+		{ sound: 'change-sound', notes: 'change-notes', none: 'make-sound' }[
+			stage.editor.gives(box.id) ?? 'none'
+		] as Category
+	);
+	function tabKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
+		const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+		if (!step) return;
+		const now = groups.findIndex(([category]) => category === shownCategory);
+		const next = (now + step + groups.length) % groups.length;
+		shownCategory = groups[next][0];
+		event.currentTarget.querySelectorAll('button')[next].focus();
+	}
+
+	let drop = $state<{ from: number; to: number } | null>(null);
+	let panel: HTMLElement;
+	/** A word from the list goes below the line where the text cursor was. */
+	let lastLine = $state<string | null>(null);
+	const help = $derived(findWord(wordAt(lastLine)) ? helpFor(wordAt(lastLine)) : '');
+
+	async function focusLine(id: string) {
+		await tick();
+		const input = panel.querySelector<HTMLInputElement>(`[data-line="${id}"]`);
+		input?.focus();
+		input?.setSelectionRange(input.value.length, input.value.length);
+	}
+	/** With a finger, the text cursor stays away, because its keyboard hides the recipe. */
+	async function showLine(id: string) {
+		lastLine = id;
+		await tick();
+		panel.querySelector(`[data-line="${id}"]`)?.scrollIntoView({ block: 'nearest' });
+	}
+	function addWord(word: string) {
+		const at = box.lines.findIndex(({ id }) => id === lastLine);
+		const place = at < 0 ? box.lines.length : box.lines[at].text.trim() ? at + 1 : at;
+		const { id } = editor.addLines(box, place, [WORDS[word].example]);
+		if (touch.current) showLine(id);
+		else focusLine(id);
+	}
+
+	onMount(() => {
+		if (touch.current) panel.querySelector<HTMLElement>('[aria-selected=true]')?.focus();
+		else focusLine(box.lines[0]?.id);
+	});
+</script>
+
+<section bind:this={panel} aria-label={m.recipe()}>
+	<header>
+		<input
+			type="text"
+			value={box.name}
+			placeholder={kindName(box.kind)}
+			maxlength="24"
+			aria-label={m.box_name()}
+			spellcheck="false"
+			oninput={(event) => {
+				const name = event.currentTarget.value;
+				editor.change(`name:${box.id}`, () => (box.name = name));
+			}}
+		/>
+		<!-- The recipe hides the box here, but a change must still be easy to hear. -->
+		{#if small.current && recipe?.takes.includes('notes')}
+			<button
+				type="button"
+				class="icon"
+				aria-label={m.poke({ name: boxName(box) })}
+				title={m.poke({ name: boxName(box) })}
+				onclick={() => stage.player.poke(inputOf(box.id, 'notes'))}
+			>
+				<Pointer aria-hidden="true" />
+			</button>
+		{/if}
+		<button type="button" onclick={() => stage.close()}>
+			<X size={20} aria-hidden="true" />{m.close()}
+		</button>
+	</header>
+	<div class="words" role="group" aria-label={m.words()}>
+		<div role="tablist" tabindex="-1" onkeydown={tabKeydown}>
+			{#each groups as [category, title] (category)}
+				<button
+					type="button"
+					role="tab"
+					id="tab-{category}"
+					aria-selected={category === shownCategory}
+					aria-controls="word-list"
+					tabindex={category === shownCategory ? 0 : -1}
+					class={category.split('-')[1]}
+					onclick={() => (shownCategory = category)}
+				>
+					{title()}
+				</button>
+			{/each}
+		</div>
+		<div id="word-list" role="tabpanel" aria-labelledby="tab-{shownCategory}">
+			{#each wordsOf(shownCategory) as word (word)}
+				<button type="button" lang="en" title={helpFor(word)} onclick={() => addWord(word)}>
+					{word}
+				</button>
+			{/each}
+		</div>
+	</div>
+	<div class="recipe">
+		{#each recipe?.takes ?? [] as flow (flow)}
+			<p class={['end', flow]}>{flow === 'notes' ? m.notes_in() : m.sound_in()}</p>
+		{/each}
+		<ol onfocusin={(event) => (lastLine = (event.target as HTMLElement).dataset.line ?? lastLine)}>
+			{#each box.lines as line, index (line.id)}
+				<LineRow
+					{stage}
+					{box}
+					{line}
+					number={index + 1}
+					hint={recipe?.hints.get(line.id)}
+					{focusLine}
+					bind:drop
+				/>
+			{/each}
+		</ol>
+		<button
+			type="button"
+			onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
+		>
+			<Plus size={20} aria-hidden="true" />{m.add_line()}
+		</button>
+		{#if recipe?.gives}
+			<p class={['end', recipe.gives]}>
+				{recipe.gives === 'notes' ? m.notes_out() : m.sound_out()}
+			</p>
+		{/if}
+	</div>
+	<!-- The help is always at the same place, so that nothing moves when the cursor goes to a different line. -->
+	<p class="help">
+		{#if help}<b lang="en">{wordAt(lastLine)}</b> {help}{/if}
+	</p>
+</section>
+
+<style>
+	section {
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		background: var(--card);
+		border-left: 3px solid var(--ink);
+	}
+	header {
+		display: flex;
+		gap: 10px;
+		padding: 10px 14px;
+	}
+	header input {
+		flex: 1;
+		min-width: 0;
+		padding: 0 8px;
+		font: 700 20px system-ui;
+		color: inherit;
+		background: none;
+		border: 0;
+		border-bottom: 2px solid var(--line);
+	}
+	header input::placeholder {
+		color: inherit;
+		opacity: 1;
+	}
+	.words {
+		padding: 0 14px;
+	}
+	[role='tablist'] {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	[role='tab'] {
+		flex: 1;
+		padding: 0 6px;
+		font-size: 15px;
+		border-bottom-width: 6px;
+		border-radius: 10px 10px 0 0;
+		border-bottom-color: var(--sound);
+	}
+	[role='tab'].notes {
+		border-bottom-style: double;
+		border-bottom-color: var(--notes);
+	}
+	[aria-selected='true'],
+	[aria-selected='true']:hover:not(:disabled) {
+		background: var(--ink);
+		color: #fff;
+	}
+	#word-list {
+		display: flex;
+		flex-wrap: wrap;
+		align-content: start;
+		gap: 5px;
+		min-height: 86px;
+		padding: 8px;
+		background: var(--paper);
+		border-radius: 0 0 10px 10px;
+	}
+	#word-list button {
+		min-height: 32px;
+		min-width: 32px;
+		padding: 0 9px;
+		font:
+			15px ui-monospace,
+			monospace;
+		border-width: 1.5px;
+		border-radius: 8px;
+	}
+	.help {
+		min-height: 46px;
+		margin: 0;
+		padding: 10px 14px;
+		border-top: 2px solid var(--line);
+	}
+	.recipe {
+		flex: 1;
+		min-height: 0;
+		overflow: auto;
+		padding: 8px 14px 24px;
+	}
+	ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.end {
+		margin: 6px 0;
+		padding: 6px 12px;
+		font-weight: 600;
+		background: var(--paper);
+		border-left: 8px solid var(--sound);
+	}
+	.end.notes {
+		border-left: 8px double var(--notes);
+	}
+	.recipe > button {
+		margin: 4px 0 10px 48px;
+		border-style: dashed;
+	}
+	@media (max-width: 860px), (max-height: 500px) {
+		section {
+			position: absolute;
+			inset: 0;
+			z-index: 5;
+			border: 0;
+		}
+		header,
+		.help {
+			padding: 6px 10px;
+		}
+		.help {
+			min-height: 36px;
+		}
+		.words {
+			padding: 0 8px;
+		}
+		#word-list {
+			flex-wrap: nowrap;
+			min-height: 0;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+		}
+		#word-list button {
+			flex: none;
+			min-height: var(--press);
+		}
+		.recipe {
+			padding: 4px 8px 16px;
+		}
+	}
+</style>

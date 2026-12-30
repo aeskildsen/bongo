@@ -1,0 +1,17 @@
+node_modules
+/.svelte-kit
+/build
+/test-results
+/playwright-report
+/coverage
+/.direnv
+.DS_Store
+.env*
+
+# Made by scripts/engine.ts from the flux-engine package and from synthdefs/
+/static/flux-engine
+/static/synthdefs
+# Made by Paraglide from messages/
+/src/lib/paraglide
+/project.inlang/*
+!/project.inlang/settings.json

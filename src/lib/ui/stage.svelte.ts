@@ -1,0 +1,120 @@
+import type { Editor } from '../patch/editor.svelte.ts';
+import { SPEAKER, type Line } from '../patch/patch.ts';
+import { parseLine, valuesOf, within, withNumber } from '../recipe/line.ts';
+import { WORDS, type Flow } from '../recipe/words.ts';
+import type { Player } from '../sound/player.svelte.ts';
+import {
+	BOX_WIDTH,
+	KEYS_WIDTH,
+	TOUCH_KEYS_WIDTH,
+	settle,
+	type Point,
+	type Rect
+} from './geometry.ts';
+import { innerWidth } from 'svelte/reactivity/window';
+import { hasKeys } from './faces.ts';
+import { narrow, touch } from './screen.ts';
+
+/** One end of a cable that waits for its other end. */
+export interface LooseEnd {
+	box: string;
+	side: 'in' | 'out';
+	flow: Flow;
+	/** Where the pointer is, while a person drags the cable. */
+	pointer: Point | null;
+}
+
+/** What happens on the screen now. It is not a part of the patch. */
+export class Stage {
+	/** The boxes measure themselves. The cables need the height. */
+	heights: Record<string, number> = $state({});
+	end: LooseEnd | null = $state(null);
+	/** The box that goes to the next place that the person clicks. */
+	carried: string | null = $state(null);
+	#opened: string | null = $state(null);
+	message = $state('');
+	#timer: ReturnType<typeof setTimeout> | undefined;
+
+	constructor(
+		readonly editor: Editor,
+		readonly player: Player
+	) {}
+
+	/** The box with an open recipe. */
+	get opened(): string | null {
+		return this.#opened;
+	}
+	set opened(id: string | null) {
+		if (this.#opened && this.#opened !== id) this.editor.tidy(this.#opened);
+		this.#opened = id;
+	}
+
+	/** Shows a short message, and a screen reader reads it. */
+	say(message: string): void {
+		this.message = message;
+		clearTimeout(this.#timer);
+		this.#timer = setTimeout(() => (this.message = ''), 6000);
+	}
+
+	/** All keys of a keyboard must fit on a phone. */
+	get keysWidth(): number {
+		if (narrow.current) return Math.max(BOX_WIDTH - 4, (innerWidth.current ?? 0) - 24);
+		return touch.current ? TOUCH_KEYS_WIDTH : KEYS_WIDTH;
+	}
+
+	octaveOf(line: Line): number {
+		return Math.round(valuesOf({ ...parseLine(line.text), settings: {} }).octave);
+	}
+
+	/** Moves a keyboard to lower or higher notes. The limits are those of the word "keys". */
+	shiftOctave(line: Line, step: number): void {
+		const next = within(WORDS.keys.numbers[0], this.octaveOf(line) + step);
+		if (next === this.octaveOf(line)) return;
+		this.editor.change(`number:${line.id}:0`, () => (line.text = withNumber(line.text, 0, next)));
+	}
+
+	widthOf(id: string): number {
+		const box = this.editor.box(id);
+		return box && hasKeys(box) ? this.keysWidth : BOX_WIDTH;
+	}
+
+	rects(): Rect[] {
+		const { boxes, speaker } = this.editor.patch;
+		return [...boxes, { ...speaker, id: SPEAKER }].map(({ id, x, y }) => ({
+			id,
+			x,
+			y,
+			width: this.widthOf(id),
+			height: this.heights[id] ?? 200
+		}));
+	}
+
+	settle(): void {
+		this.editor.makeRoom(settle(this.rects()));
+	}
+
+	/** Can the loose end go into this socket? */
+	accepts(box: string, side: 'in' | 'out', flow: Flow): boolean {
+		return this.end !== null && this.end.side !== side && this.end.flow === flow;
+	}
+
+	/** Puts the loose end into a socket. */
+	plug(box: string): void {
+		if (!this.end) return;
+		if (this.end.side === 'out') this.editor.connect(this.end.box, box);
+		else this.editor.connect(box, this.end.box);
+		this.end = null;
+	}
+
+	/** Closes the recipe, and gives the focus back to its box. */
+	close(): void {
+		if (!this.opened) return;
+		document.querySelector<HTMLElement>(`[data-open="${this.opened}"]`)?.focus();
+		this.opened = null;
+	}
+
+	cancel(): void {
+		this.end = null;
+		this.carried = null;
+	}
+}
