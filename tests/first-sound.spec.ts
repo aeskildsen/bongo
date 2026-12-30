@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-import { isLoud, isSilent, keyboard, open } from './helpers.ts';
+import { isLoud, isSilent, keyboard, open, PEAK, peak } from './helpers.ts';
 
 test('one key gives one sound, and the sound ends with the key', async ({ page }) => {
 	const errors: string[] = [];
@@ -18,6 +18,30 @@ test('a short click also gives a sound while the engine starts', async ({ page }
 	await open(page);
 	await keyboard(page).getByRole('button').first().click();
 	await isLoud(page);
+	await isSilent(page);
+});
+
+test('the first note also ends when the sound device starts slowly', async ({ page }) => {
+	// The clock of the engine stays at zero until the device takes its first sound.
+	await page.route('**/dist/supersonic.js', (route) =>
+		route.fulfill({
+			contentType: 'text/javascript',
+			body: `import { SuperSonic as Original } from './supersonic.js?original';
+				export class SuperSonic extends Original {
+					async init() {
+						await super.init();
+						const { clock } = this;
+						const now = clock.now.bind(clock);
+						const start = performance.now();
+						clock.now = () => (performance.now() - start < 1500 ? 0 : now());
+					}
+				}`
+		})
+	);
+	await page.addInitScript(PEAK);
+	await open(page);
+	await keyboard(page).getByRole('button').first().click();
+	await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.02);
 	await isSilent(page);
 });
 
