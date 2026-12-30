@@ -2,6 +2,18 @@
 
 `nix develop` gives Node and pnpm. `sclang` (SuperCollider) must be on the PATH: it compiles the sounds in `synthdefs/`.
 
+These are the shared commands. `just test` needs podman.
+
+| Command                | What it does                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `just check`           | Fast: the tests that need no browser                                         |
+| `just test`            | The complete CI job, in the same container image as CI                       |
+| `just lint`            | actionlint, Prettier, ESLint and the types. `just lint correct` also formats |
+| `just build`           | Makes the site in `build/`, for `/bongo/`                                    |
+| `just release <x.y.z>` | Makes the tag of a version, after checks of the version and `CHANGELOG.md`   |
+
+These are the commands behind them:
+
 | Command             | What it does                                              |
 | ------------------- | --------------------------------------------------------- |
 | `pnpm install`      | Gets the packages                                         |
@@ -22,7 +34,11 @@ Interface text goes in `messages/da.json` and `messages/en.json`, never in the c
 
 `scripts/ci.sh` builds the site and runs all checks. The workflow `.github/workflows/deploy.yml` runs it for each pull request and for each push to `main`. A push to `main` then publishes the same build on GitHub Pages.
 
-`scripts/test-container.sh` runs the same script on your computer, in the same container image. It needs podman.
+`just test` runs the same script on your computer, in the same container image.
+
+## Releases
+
+The site always shows the newest `main`. A tag marks a milestone. To make one, set the version in `package.json`, move the lines under `## [Unreleased]` in `CHANGELOG.md` to a section for the version, and merge that. Then run `just release <x.y.z>` on `main`, and push the tag.
 
 ## Languages
 

@@ -9,7 +9,9 @@ This is a proof of concept. Your work stays in your own browser, and a later ver
 ## Documentation
 
 - [Design rules](docs/design-rules.md) for the interface
-- [Developing](DEVELOPING.md)
+- [Developing](DEVELOPING.md): how to build and test Bongo
+- [Contributing](CONTRIBUTING.md): ideas, problems and pull requests
+- [Changelog](CHANGELOG.md)
 
 ## Licence
 
