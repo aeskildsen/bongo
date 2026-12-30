@@ -38,6 +38,14 @@ function isRunning(audio: AudioContext): Promise<void> {
 	});
 }
 
+/**
+ * A context can say that it runs before the sound device takes any sound. The clock of the engine is
+ * zero until then. A note that starts at zero gets a wrong end time, and never stops.
+ */
+async function hasTime(clock: { now(): number }): Promise<void> {
+	while (!(clock.now() > 0)) await new Promise((done) => setTimeout(done, 10));
+}
+
 export class Engine implements Server {
 	private readonly clock: NonNullable<SuperSonic['clock']>;
 	private readonly zero: number;
@@ -81,6 +89,7 @@ export class Engine implements Server {
 		await server.init();
 		await server.loadSynthDefs(synthDefs);
 		await isRunning(audio);
+		if (server.clock) await hasTime(server.clock);
 		const split = audio.createChannelSplitter(OUTPUTS);
 		(server.node as unknown as AudioNode).connect(split);
 		split.connect(audio.destination, 0);

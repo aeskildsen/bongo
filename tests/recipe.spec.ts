@@ -116,8 +116,8 @@ test('axe finds no problems, and nothing goes outside a small screen', async ({ 
 	expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 	// 320 pixels is the same as a normal laptop screen at 400% zoom.
 	await page.setViewportSize({ width: 320, height: 640 });
-	const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-	expect(wide).toBeLessThanOrEqual(320);
+	const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+	await expect.poll(width).toBeLessThanOrEqual(320);
 });
 
 test('empty lines go away when the recipe closes', async ({ page }) => {
