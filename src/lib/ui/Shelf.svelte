@@ -211,10 +211,10 @@
 	/* The recipe decides the sockets, so the empty box does not have them yet. */
 	b {
 		position: absolute;
-		left: 7px;
-		width: 17px;
-		height: 17px;
-		font: 800 14px/17px system-ui;
+		left: 8px;
+		width: 15px;
+		height: 15px;
+		font: 800 13px/15px system-ui;
 		color: #fff;
 		background: var(--ink);
 		border-radius: 5px;
@@ -227,10 +227,10 @@
 		bottom: -8px;
 	}
 	b.in {
-		top: -10px;
+		top: -9px;
 	}
 	b.out {
-		bottom: -10px;
+		bottom: -9px;
 	}
 	#shelf-boxes {
 		position: absolute;

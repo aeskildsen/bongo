@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Box, Line } from '#lib/patch/patch.js';
 	import { parseLine, valuesOf, writeBeats } from '#lib/recipe/line.js';
+	import type { Lanes } from '#lib/recipe/lanes.js';
 	import type { Hint } from '#lib/recipe/recipe.js';
 	import { suggest } from '#lib/recipe/suggest.js';
 	import { findWord } from '#lib/recipe/words.js';
@@ -25,12 +26,14 @@
 		line: Line;
 		number: number;
 		hint: Hint | undefined;
+		/** The data and the sound that go past this line, or in and out of it. */
+		lanes: Lanes | undefined;
 		/** Moves the text cursor to a different line. */
 		focusLine: (id: string) => void;
 		/** The line that a person drags now, and its new place. */
 		drop: { from: number; to: number } | null;
 	}
-	let { stage, box, line, number, hint, focusLine, drop = $bindable() }: Props = $props();
+	let { stage, box, line, number, hint, lanes, focusLine, drop = $bindable() }: Props = $props();
 
 	const editor = $derived(stage.editor);
 	const index = $derived(number - 1);
@@ -136,6 +139,10 @@
 		after: drop?.to === index && drop.to > drop.from
 	}}
 >
+	{#each ['notes', 'sound'] as const as flow (flow)}
+		{#if lanes?.[flow].above}<i class={['lane', 'above', flow]}></i>{/if}
+		{#if lanes?.[flow].below}<i class={['lane', 'below', flow]}></i>{/if}
+	{/each}
 	<div class="line">
 		<button
 			type="button"
@@ -170,9 +177,10 @@
 				<ArrowDown aria-hidden="true" />
 			</button>
 		{/if}
-		{#if word}
-			{@render sign(word.takes === word.gives, word.gives)}
-		{:else}<span class="sign"></span>{/if}
+		<span class="place" data-node={line.id}>
+			{#if word?.takes === 'notes' && word.gives === 'sound'}<i class="branch"></i>{/if}
+			{#if word}{@render sign(word.takes === word.gives, word.gives)}{/if}
+		</span>
 		<input
 			type="text"
 			lang="en"
@@ -277,6 +285,9 @@
 
 <style>
 	li {
+		position: relative;
+		/* The margins stay inside, so that the lanes have no holes. */
+		display: flow-root;
 		border-left: 6px solid transparent;
 	}
 	.wrong {
@@ -300,8 +311,45 @@
 		border-color: transparent;
 		touch-action: none;
 	}
-	.sign {
+	/* The lanes start at the inside of the frame. The frame sets their places. */
+	.lane {
+		position: absolute;
+		left: calc(var(--lane-notes) - 6px);
+		width: 5px;
+		margin-left: -2.5px;
+		background: var(--notes);
+	}
+	.lane.sound {
+		left: calc(var(--lane-sound) - 6px);
+		background: var(--sound);
+	}
+	.above {
+		top: 0;
+		height: calc(var(--press) / 2);
+	}
+	.below {
+		top: calc(var(--press) / 2);
+		bottom: 0;
+	}
+	.place {
+		position: relative;
 		flex: none;
+		width: 46px;
+		height: 26px;
+	}
+	/* A sound source takes data from the first lane, and puts sound in the second one. */
+	.branch {
+		position: absolute;
+		top: 10.5px;
+		left: 10.5px;
+		width: 22px;
+		height: 5px;
+		background: var(--notes);
+		border-radius: 3px 0 0 3px;
+	}
+	.sign {
+		position: absolute;
+		left: 0;
 		width: 26px;
 		height: 26px;
 		border-radius: 50%;
@@ -310,10 +358,11 @@
 		font: 700 20px/1 system-ui;
 		color: #fff;
 	}
-	.sound {
+	.sign.sound {
+		left: 20px;
 		background: var(--sound);
 	}
-	.notes {
+	.sign.notes {
 		background: var(--notes);
 		border-radius: 4px;
 	}
@@ -342,13 +391,13 @@
 		border-color: var(--ink);
 	}
 	.fold {
-		margin: 6px 0 6px 48px;
+		margin: 6px 0 6px 98px;
 		padding: 10px 14px;
 		background: var(--paper);
 		border-radius: 10px;
 	}
 	.hint {
-		margin: 2px 0 4px 80px;
+		margin: 2px 0 4px 106px;
 		font-size: 15px;
 		color: var(--quiet);
 	}
@@ -367,11 +416,11 @@
 	}
 	@media (max-width: 540px) {
 		.fold {
-			margin-left: 0;
+			margin-left: 40px;
 			padding: 8px;
 		}
 		.hint {
-			margin-left: 48px;
+			margin-left: 56px;
 		}
 	}
 </style>

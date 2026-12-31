@@ -9,7 +9,9 @@
 	import type { Box } from '#lib/patch/patch.js';
 	import { parseLine } from '#lib/recipe/line.js';
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
-	import { inputOf } from '#lib/recipe/recipe.js';
+	import { lanesOf } from '#lib/recipe/lanes.js';
+	import { inputOf, outputOf } from '#lib/recipe/recipe.js';
+	import FlowDots from './FlowDots.svelte';
 	import LineRow from './LineRow.svelte';
 	import { small, touch } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
@@ -18,6 +20,7 @@
 
 	const editor = $derived(stage.editor);
 	const recipe = $derived(editor.graph.recipes.get(box.id));
+	const lanes = $derived(recipe ? lanesOf(box, recipe) : []);
 	const groups: [Category, () => string][] = [
 		['make-notes', m.make_notes],
 		['change-notes', m.change_notes],
@@ -142,33 +145,54 @@
 		</div>
 	</div>
 	<div class="recipe">
-		{#each recipe?.takes ?? [] as flow (flow)}
-			<p class={['end', flow]}>{flow === 'notes' ? m.notes_in() : m.sound_in()}</p>
-		{/each}
-		<ol onfocusin={(event) => (lastLine = (event.target as HTMLElement).dataset.line ?? lastLine)}>
-			{#each box.lines as line, index (line.id)}
-				<LineRow
-					{stage}
-					{box}
-					{line}
-					number={index + 1}
-					hint={recipe?.hints.get(line.id)}
-					{focusLine}
-					bind:drop
-				/>
-			{/each}
-		</ol>
-		<button
-			type="button"
-			onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
-		>
-			<Plus size={20} aria-hidden="true" />{m.add_line()}
-		</button>
-		{#if recipe?.gives}
-			<p class={['end', recipe.gives]}>
-				{recipe.gives === 'notes' ? m.notes_out() : m.sound_out()}
-			</p>
-		{/if}
+		<div class="inside">
+			<FlowDots player={stage.player} links={recipe?.links ?? []} />
+			{#if recipe?.takes.length}
+				<div class="end in">
+					{#each recipe.takes as flow (flow)}
+						<i class={['socket', flow]} data-node={inputOf(box.id, flow)}></i>
+						<i class={['lane', flow]}></i>
+					{/each}
+					<p>
+						{recipe.takes
+							.map((flow) => (flow === 'notes' ? m.notes_in() : m.sound_in()))
+							.join(', ')}
+					</p>
+				</div>
+			{/if}
+			<ol
+				onfocusin={(event) => (lastLine = (event.target as HTMLElement).dataset.line ?? lastLine)}
+			>
+				{#each box.lines as line, index (line.id)}
+					<LineRow
+						{stage}
+						{box}
+						{line}
+						number={index + 1}
+						hint={recipe?.hints.get(line.id)}
+						lanes={lanes[index]}
+						{focusLine}
+						bind:drop
+					/>
+				{/each}
+			</ol>
+			<div class="add">
+				{#if recipe?.gives}<i class={recipe.gives}></i>{/if}
+				<button
+					type="button"
+					onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
+				>
+					<Plus size={20} aria-hidden="true" />{m.add_line()}
+				</button>
+			</div>
+			{#if recipe?.gives}
+				<div class="end out">
+					<p>{recipe.gives === 'notes' ? m.notes_out() : m.sound_out()}</p>
+					<i class={['lane', recipe.gives]}></i>
+					<i class={['socket', recipe.gives]} data-node={outputOf(box.id)}></i>
+				</div>
+			{/if}
+		</div>
 	</div>
 	<!-- The help is always at the same place, so that nothing moves when the cursor goes to a different line. -->
 	<p class="help">
@@ -287,19 +311,77 @@
 		margin: 0;
 		padding: 0;
 	}
+	/* The box from the inside, with the same sockets on its edge as on the canvas. */
+	.inside {
+		--lane-notes: 67px;
+		--lane-sound: 87px;
+		position: relative;
+		margin: 14px 0;
+		padding-right: 6px;
+		border: 3px solid var(--ink);
+		border-radius: 14px;
+	}
 	.end {
-		margin: 6px 0;
-		padding: 6px 12px;
+		position: relative;
+		min-height: 40px;
+	}
+	.end p {
+		margin: 0;
+		padding: 10px 0 0 108px;
 		font-weight: 600;
-		background: var(--paper);
-		border-left: 8px solid var(--sound);
 	}
-	.end.notes {
-		border-left-color: var(--notes);
+	.out p {
+		padding: 6px 0 10px 108px;
 	}
-	.recipe > button {
-		margin: 4px 0 10px 48px;
-		border-style: dashed;
+	.end i {
+		position: absolute;
+		left: var(--lane-sound);
+		background: var(--flow);
+	}
+	.end .notes {
+		left: var(--lane-notes);
+	}
+	.end .lane {
+		top: 0;
+		bottom: 0;
+		width: 5px;
+		height: auto;
+		margin-left: -2.5px;
+		border-radius: 0;
+	}
+	.end .socket {
+		z-index: 1;
+		top: -13px;
+		width: 22px;
+		height: 22px;
+		margin-left: -11px;
+		border: 3px solid var(--card);
+		outline: 2px solid var(--ink);
+	}
+	.end .notes.socket {
+		border-radius: 3px;
+	}
+	.out .socket {
+		top: auto;
+		bottom: -13px;
+	}
+	.add {
+		position: relative;
+		padding: 4px 0 6px 98px;
+	}
+	/* What the box gives goes past the button. */
+	.add i {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: var(--lane-sound);
+		width: 5px;
+		height: auto;
+		margin-left: -2.5px;
+		border-radius: 0;
+	}
+	.add i.notes {
+		left: var(--lane-notes);
 	}
 	@media (max-width: 860px), (max-height: 500px) {
 		section {

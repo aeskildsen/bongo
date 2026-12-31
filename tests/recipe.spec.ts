@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { isLoud, isSilent, keyboard, open, patch } from './helpers.ts';
+import { box, isLoud, isSilent, keyboard, open, patch, SOON } from './helpers.ts';
 
 const line = (page: Page, number: number) => page.getByRole('textbox', { name: `Linje ${number}` });
 const lines = async (page: Page) =>
@@ -100,6 +100,31 @@ test('the sockets follow the recipe, and a cable that comes loose says so', asyn
 	await line(page, 1).fill('sine 4');
 	await expect(page.locator('path.loose')).toHaveCount(0);
 	expect((await patch(page)).cables).toHaveLength(2);
+});
+
+test('the recipe has the sockets of its box, and shows the data on its way', async ({ page }) => {
+	const recipe = page.getByRole('region', { name: 'Opskrift' });
+	await expect(recipe.locator('.socket.notes')).toHaveCount(1);
+	await expect(recipe.locator('.socket.sound')).toHaveCount(1);
+	await keyboard(page).getByRole('button').first().focus();
+	const dot = page.waitForFunction(() => document.querySelector('[data-dot]'), null, SOON);
+	await page.keyboard.press('a');
+	await dot;
+	await line(page, 1).fill('metro 4');
+	await expect(recipe.locator('.socket.notes')).toHaveCount(0);
+});
+
+test('a new line lights up its slider on the box, and the old sliders stay still', async ({
+	page
+}) => {
+	const slider = (name: string) =>
+		box(page, 'Lydkilde').locator('div:has(> label)').filter({ hasText: name });
+	const moves = (name: string) =>
+		slider(name).evaluate((element) => element.getAnimations().length);
+	await page.getByRole('tabpanel').getByRole('button', { name: 'dirt' }).click();
+	expect(await moves('dirt')).toBe(1);
+	expect(await moves('saw')).toBe(0);
+	await expect.poll(() => moves('dirt')).toBe(0);
 });
 
 test('axe finds no problems, and nothing goes outside a small screen', async ({ page }) => {

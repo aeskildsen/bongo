@@ -19,6 +19,7 @@
 	import BoxFrame from './BoxFrame.svelte';
 	import Keyboard from './Keyboard.svelte';
 	import Slider from './Slider.svelte';
+	import { splash } from './splash.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -141,35 +142,39 @@
 			<Trash aria-hidden="true" />
 		</button>
 	{/snippet}
-	{#if keysLine}<Keyboard {stage} line={keysLine} {first} />{/if}
-	{#if metro && !beat}<Pendulum player={stage.player} line={metro.id} />{/if}
-	{#if beat}<BeatRow {stage} line={beat} />{/if}
-	{#if echo}<EchoEditor {editor} line={echo} />{/if}
-	{#if steps}<StepBars player={stage.player} line={steps} />{/if}
-	{#if drum}<DrumPad player={stage.player} {box} {drum} />{/if}
+	{#if keysLine}<div in:splash><Keyboard {stage} line={keysLine} {first} /></div>{/if}
+	{#if metro && !beat}<div in:splash><Pendulum player={stage.player} line={metro.id} /></div>{/if}
+	{#if beat}<div in:splash><BeatRow {stage} line={beat} /></div>{/if}
+	{#if echo}<div in:splash><EchoEditor {editor} line={echo} /></div>{/if}
+	{#if steps}<div in:splash><StepBars player={stage.player} line={steps} /></div>{/if}
+	{#if drum}<div in:splash><DrumPad player={stage.player} {box} {drum} /></div>{/if}
 	{#each sliders as { line, param, index, label, value, flow } (`${line.id}:${index}`)}
-		<Slider
-			{label}
-			lang="en"
-			{flow}
-			range={param}
-			{value}
-			shown={param.name === 'beats' ? writeBeats(value) : undefined}
-			change={(next) =>
-				editor.change(`number:${line.id}:${index}`, () => {
-					const written = param.name === 'beats' ? writeBeats(next) : next;
-					line.text = withNumber(line.text, index, written);
-				})}
-		/>
+		<div in:splash>
+			<Slider
+				{label}
+				lang="en"
+				{flow}
+				range={param}
+				{value}
+				shown={param.name === 'beats' ? writeBeats(value) : undefined}
+				change={(next) =>
+					editor.change(`number:${line.id}:${index}`, () => {
+						const written = param.name === 'beats' ? writeBeats(next) : next;
+						line.text = withNumber(line.text, index, written);
+					})}
+			/>
+		</div>
 	{/each}
 	{#if editor.gives(box.id) === 'sound'}
-		<Slider
-			strong
-			label={m.volume()}
-			range={{ min: 0, max: 10, step: 0.5 }}
-			value={box.volume}
-			change={(next) => editor.change(`volume:${box.id}`, () => (box.volume = next))}
-		/>
+		<div in:splash>
+			<Slider
+				strong
+				label={m.volume()}
+				range={{ min: 0, max: 10, step: 0.5 }}
+				value={box.volume}
+				change={(next) => editor.change(`volume:${box.id}`, () => (box.volume = next))}
+			/>
+		</div>
 	{/if}
 </BoxFrame>
 
