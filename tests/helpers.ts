@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { SHELF_GROUPS } from '../src/lib/patch/shelf.ts';
 
 /** A short note must not end between two looks at the meter. */
@@ -28,6 +28,19 @@ export const patch = (page: Page) =>
 	page.evaluate(() =>
 		JSON.parse(localStorage.getItem(`bongo:patch:${localStorage.getItem('bongo:open')}`) ?? 'null')
 	);
+
+export const middle = async (locator: Locator) => {
+	const { x, y, width, height } = (await locator.boundingBox())!;
+	return { x: x + width / 2, y: y + height / 2 };
+};
+export async function drag(page: Page, from: Locator, to: { x: number; y: number }) {
+	const start = await middle(from);
+	await page.mouse.move(start.x, start.y);
+	await page.mouse.down();
+	await page.mouse.move((start.x + to.x) / 2, (start.y + to.y) / 2, { steps: 4 });
+	await page.mouse.move(to.x, to.y, { steps: 4 });
+	await page.mouse.up();
+}
 
 /** Opens the menu of boxes, if it is not open. */
 export async function openMenu(page: Page, press: 'click' | 'tap' = 'click') {

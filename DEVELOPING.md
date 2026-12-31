@@ -28,6 +28,8 @@ These are the commands behind them:
 
 The browser tests have four projects: `chromium` and `firefox` for a computer, and `android` and `iphone` for a phone. `iphone` uses WebKit, the engine of Safari. It is not a real iPhone, so try a real one before a release. To run one project, add `--project=iphone`.
 
+`tests/misuse.spec.ts` and `src/lib/sound/misuse.test.ts` have the things that children do and that the interface does not expect. Each test tells what must happen. A test with `known` or `test.fails` is a problem that Bongo still has. When you correct the problem, that test fails. Then change `known` to `solved`, or `test.fails` to `test`.
+
 Interface text goes in `messages/da.json` and `messages/en.json`, never in the code. The lint finds text in the markup.
 
 ## CI and publishing

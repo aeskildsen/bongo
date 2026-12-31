@@ -1,22 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { box, isLoud, isSilent, open, openMenu, patch, take } from './helpers.ts';
+import { expect, test, type Page } from '@playwright/test';
+import { box, drag, isLoud, isSilent, middle, open, openMenu, patch, take } from './helpers.ts';
 import { SHELF_NAMES } from '../src/lib/patch/shelf.ts';
 
 const cables = async (page: Page) => (await patch(page)).cables.length;
 const undo = (page: Page) => page.getByRole('button', { name: 'Fortryd' });
-const middle = async (locator: Locator) => {
-	const { x, y, width, height } = (await locator.boundingBox())!;
-	return { x: x + width / 2, y: y + height / 2 };
-};
-async function drag(page: Page, from: Locator, to: { x: number; y: number }) {
-	const start = await middle(from);
-	await page.mouse.move(start.x, start.y);
-	await page.mouse.down();
-	await page.mouse.move((start.x + to.x) / 2, (start.y + to.y) / 2, { steps: 4 });
-	await page.mouse.move(to.x, to.y, { steps: 4 });
-	await page.mouse.up();
-}
 
 test.beforeEach(async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 1000 });
