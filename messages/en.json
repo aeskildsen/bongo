@@ -239,7 +239,7 @@
 	"recipe": "Recipe",
 	"redo": "Redo",
 	"release": "release",
-	"remove_box": "Throw away {name}",
+	"remove_box": "Delete {name}",
 	"remove_cable": "Remove the cable from {from} to {to}",
 	"remove_line": "Remove line {number}",
 	"remove_patch": "Delete {name}",

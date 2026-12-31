@@ -420,7 +420,7 @@ test.describe('work does not go away', () => {
 
 	must('undo works after a reload', async (page) => {
 		await open(page);
-		await button(page, 'Smid Lydkilde ud').click();
+		await button(page, 'Slet Lydkilde').click();
 		await wait.poll(async () => (await patch(page)).boxes.length).toBe(2);
 		await page.reload();
 		await wait(box(page, 'Keyboard')).toBeVisible();
@@ -550,7 +550,7 @@ test.describe('the message about a machine that is deleted', () => {
 	must('has a button that brings the machine back', async (page) => {
 		await open(page);
 		const before = await patch(page);
-		await button(page, 'Smid Rytme ud').click();
+		await button(page, 'Slet Rytme').click();
 		await expect(page.getByRole('status')).toHaveText('Rytme er slettet.');
 		await expect(box(page, 'Rytme')).toHaveCount(0);
 		await back(page).click();
@@ -564,7 +564,7 @@ test.describe('the message about a machine that is deleted', () => {
 
 	must('goes away after a different change, so that it does not undo that one', async (page) => {
 		await open(page);
-		await button(page, 'Smid Rytme ud').click();
+		await button(page, 'Slet Rytme').click();
 		await expect(back(page)).toBeVisible();
 		const name = box(page, 'Keyboard').locator('.name');
 		const { x, y } = await middle(name);

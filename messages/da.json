@@ -239,7 +239,7 @@
 	"recipe": "Opskrift",
 	"redo": "Gendan",
 	"release": "release",
-	"remove_box": "Smid {name} ud",
+	"remove_box": "Slet {name}",
 	"remove_cable": "Fjern kablet fra {from} til {to}",
 	"remove_line": "Fjern linje {number}",
 	"remove_patch": "Slet {name}",

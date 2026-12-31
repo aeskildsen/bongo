@@ -9,7 +9,7 @@ const show = (page: Page, name: string) =>
 test.beforeEach(({ page }) => open(page));
 
 test('make, rename and open patches, and a reload opens the last one', async ({ page }) => {
-	await page.getByRole('button', { name: 'Smid Lydkilde ud' }).click();
+	await page.getByRole('button', { name: 'Slet Lydkilde' }).click();
 	await show(page, 'Bongo 1');
 	await menu(page).getByRole('textbox', { name: 'Navn' }).fill('Rummonster');
 	await page.keyboard.press('Enter');
@@ -50,7 +50,7 @@ test('a deleted patch can come back, also the open one', async ({ page }) => {
 });
 
 test('deleting the only patch gives a new one', async ({ page }) => {
-	await page.getByRole('button', { name: 'Smid Lydkilde ud' }).click();
+	await page.getByRole('button', { name: 'Slet Lydkilde' }).click();
 	await show(page, 'Bongo 1');
 	await menu(page).getByRole('button', { name: 'Slet Bongo 1' }).click();
 	await expect(menu(page).getByRole('textbox', { name: 'Navn' })).toHaveValue('Bongo 2');

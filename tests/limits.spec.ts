@@ -68,7 +68,7 @@ test.describe('with touch', () => {
 			// Chromium makes no click from a tap that comes less than about 600 ms after such a drag.
 			await page.waitForTimeout(1200);
 		}
-		await kick.getByRole('button', { name: 'Smid Stortromme ud' }).tap();
+		await kick.getByRole('button', { name: 'Slet Stortromme' }).tap();
 		await expect(kick).toHaveCount(0);
 	});
 });

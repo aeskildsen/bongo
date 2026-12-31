@@ -66,7 +66,7 @@ test('everything with only the keyboard', async ({ page }) => {
 	await page.getByRole('button', { name: 'Kabel ind i Højttaler' }).focus();
 	await page.keyboard.press('Enter');
 	await expect.poll(() => cables(page)).toBe(4);
-	await page.getByRole('button', { name: 'Smid Stortromme ud' }).focus();
+	await page.getByRole('button', { name: 'Slet Stortromme' }).focus();
 	await page.keyboard.press('Enter');
 	await expect.poll(() => cables(page)).toBe(3);
 	await expect(undo(page)).toBeFocused();
