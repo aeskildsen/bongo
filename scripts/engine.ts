@@ -47,10 +47,23 @@ function isCurrent(): boolean {
 	return files.length > 0 && Math.min(...files) > statSync(source).mtimeMs;
 }
 
+/** The place of the class library, from the folder of sclang. */
+function classLibrary(): string {
+	if (process.platform === 'darwin') return '../Resources/SCClassLibrary';
+	if (process.platform === 'win32') return 'SCClassLibrary';
+	return '../share/SuperCollider/SCClassLibrary';
+}
+
+/** The first sclang on the PATH. */
+function findSclang(): string {
+	const find = process.platform === 'win32' ? 'where' : 'which';
+	const found = execFileSync(find, ['sclang'], { encoding: 'utf8' });
+	return realpathSync(found.split(/\r?\n/)[0]);
+}
+
 /** sclang reads only its own class library and the classes of the engine package. */
-function sclangConfig(): string {
-	const sclang = realpathSync(execFileSync('which', ['sclang'], { encoding: 'utf8' }).trim());
-	const library = path.resolve(sclang, '../../share/SuperCollider/SCClassLibrary');
+function sclangConfig(sclang: string): string {
+	const library = path.resolve(path.dirname(sclang), classLibrary());
 	if (!existsSync(library)) throw new Error(`No SuperCollider class library at ${library}`);
 	const file = path.join(mkdtempSync(path.join(os.tmpdir(), 'bongo-')), 'sclang_conf.yaml');
 	const include = [library, path.join(engine, 'classes')].map((p) => `    - ${JSON.stringify(p)}`);
@@ -64,11 +77,14 @@ function sclangConfig(): string {
 function compile() {
 	rmSync(compiled, { recursive: true, force: true });
 	mkdirSync(compiled, { recursive: true });
+	const sclang = findSclang();
+	// On Linux sclang needs this to run without a display.
+	const headless = process.platform === 'linux' ? { QT_QPA_PLATFORM: 'offscreen' } : {};
 	// After an error sclang waits for more input, so it needs a time limit.
-	execFileSync('sclang', ['-l', sclangConfig(), source], {
+	execFileSync(sclang, ['-l', sclangConfig(sclang), source], {
 		stdio: ['ignore', 'inherit', 'inherit'],
 		timeout: 90_000,
-		env: { QT_QPA_PLATFORM: 'offscreen', ...process.env }
+		env: { ...headless, ...process.env }
 	});
 	if (readdirSync(compiled).length === 0) throw new Error('sclang made no SynthDefs');
 }

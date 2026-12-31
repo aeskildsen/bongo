@@ -1,6 +1,6 @@
 # Developing
 
-`nix develop` gives Node and pnpm. `sclang` (SuperCollider) must be on the PATH: it compiles the sounds in `synthdefs/`.
+`nix develop` gives Node and pnpm. Without Nix, install [Node](https://nodejs.org/) (the version in `.node-version`) and [pnpm](https://pnpm.io/installation). In both cases, install [SuperCollider](https://supercollider.github.io/downloads), with `sclang` on the PATH: it compiles the sounds in `synthdefs/`.
 
 These are the shared commands. `just test` needs podman.
 
