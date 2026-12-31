@@ -13,6 +13,7 @@
 		wavePath,
 		type Point
 	} from './geometry.ts';
+	import { once } from './press.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	let { stage }: { stage: Stage } = $props();
@@ -25,6 +26,22 @@
 		const place = id === SPEAKER ? editor.patch.speaker : editor.box(id)!;
 		return { x: place.x, y: place.y, height: stage.heights[id] ?? 200 };
 	};
+	/** The button is in the middle of its cable. A short cable has it at the side, away from the sockets. */
+	const SHORT = 110;
+	function buttonPlace(start: Point, end: Point): Point {
+		const { x, y } = cablePoint(start, end, 0.5);
+		return Math.hypot(end.x - start.x, end.y - start.y) < SHORT ? { x: x + 46, y } : { x, y };
+	}
+	/** The pointer needs a moment to go from the cable to its button. */
+	let leaving: ReturnType<typeof setTimeout> | undefined;
+	function enter(key: string) {
+		clearTimeout(leaving);
+		hovered = key;
+	}
+	function leave() {
+		clearTimeout(leaving);
+		leaving = setTimeout(() => (hovered = null), 400);
+	}
 	const cables = $derived(
 		editor.patch.cables.map(({ from, to }) => {
 			const flow = editor.gives(from);
@@ -43,13 +60,16 @@
 				fits,
 				start,
 				end,
-				middle: cablePoint(start, end, 0.5)
+				button: buttonPlace(start, end)
 			};
 		})
 	);
 	const pulled = $derived.by(() => {
-		if (!stage.end?.pointer) return null;
-		const { box, side, flow, pointer } = stage.end;
+		if (!stage.end) return null;
+		const { box, side, flow } = stage.end;
+		// After a click on a socket, the cable follows the pointer to the next click.
+		const pointer = stage.end.pointer ?? stage.pointer;
+		if (!pointer) return null;
 		const port =
 			side === 'out'
 				? outputPoint(rect(box))
@@ -144,8 +164,8 @@
 		<path
 			class="hit"
 			d={cablePath(cable.start, cable.end)}
-			onpointerenter={() => (hovered = cable.key)}
-			onpointerleave={() => (hovered = null)}
+			onpointerenter={() => enter(cable.key)}
+			onpointerleave={leave}
 			onpointerup={() => focusButton(cable.key)}
 		/>
 		{#if !cable.fits}<circle class="plug" cx={cable.end.x} cy={cable.end.y} r="7" />{/if}
@@ -157,14 +177,14 @@
 	<button
 		type="button"
 		class={['icon', 'remove', { shown: hovered === cable.key || !cable.fits }]}
-		style:left="{cable.middle.x}px"
-		style:top="{cable.middle.y}px"
+		style:left="{cable.button.x}px"
+		style:top="{cable.button.y}px"
 		data-remove={cable.key}
 		aria-label={label(cable)}
 		title={label(cable)}
-		onpointerenter={() => (hovered = cable.key)}
-		onpointerleave={() => (hovered = null)}
-		onclick={() => remove(cable)}
+		onpointerenter={() => enter(cable.key)}
+		onpointerleave={leave}
+		onclick={once(() => remove(cable))}
 	>
 		<X aria-hidden="true" />
 	</button>

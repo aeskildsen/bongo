@@ -1,3 +1,4 @@
+import { m } from '../paraglide/messages.js';
 import type { Editor } from '../patch/editor.svelte.ts';
 import { SPEAKER, type Line } from '../patch/patch.ts';
 import { parseLine, valuesOf, within, withNumber } from '../recipe/line.ts';
@@ -30,6 +31,8 @@ export class Stage {
 	/** The boxes measure themselves. The cables need the height. */
 	heights: Record<string, number> = $state({});
 	end: LooseEnd | null = $state(null);
+	/** Where the pointer is while a loose end waits for a click. */
+	pointer: Point | null = $state(null);
 	/** The box that goes to the next place that the person clicks. */
 	carried: string | null = $state(null);
 	#opened: string | null = $state(null);
@@ -134,6 +137,21 @@ export class Stage {
 		if (this.end.side === 'out') this.editor.connect(this.end.box, box);
 		else this.editor.connect(box, this.end.box);
 		this.end = null;
+	}
+
+	/** The loose end falls on a box. It finds the correct socket. Gives false when it does not fit. */
+	land(target: string): boolean {
+		if (!this.end || target === this.end.box) return false;
+		const { box, side, flow } = this.end;
+		const [from, to] = side === 'out' ? [box, target] : [target, box];
+		if (!this.editor.fits(from, to)) {
+			const name = this.editor.nameOf(target);
+			this.say(m.cable_wrong({ name, flow: flow === 'notes' ? m.notes() : m.sound() }));
+			return false;
+		}
+		this.plug(target);
+		this.say(m.cable_connected({ from: this.editor.nameOf(from), to: this.editor.nameOf(to) }));
+		return true;
 	}
 
 	/** Closes the recipe, and gives the focus back to its box. */

@@ -16,6 +16,8 @@ export function follow(
 	let moved = false;
 	const onmove = (next: PointerEvent) => {
 		if (next.pointerId !== event.pointerId) return;
+		// The button went up at a place where the page could not see it.
+		if (next.pointerType === 'mouse' && !next.buttons) return onend(next);
 		const distance = { x: next.clientX - start.x, y: next.clientY - start.y };
 		moved ||= Math.hypot(distance.x, distance.y) > CLICK;
 		if (moved) move(distance, next);

@@ -1,30 +1,19 @@
 /**
- * What children do that the interface does not expect, and what must happen then.
- *
- * `known` is a problem that Bongo still has: the steps work, but the result is wrong. When you
- * correct the problem, the test fails and tells you to change `known` to `solved`.
+ * What children do that the interface does not expect, and what must happen then. The steps come
+ * first, and the last function checks the result.
  */
 import { expect as wait, test, type Page } from '@playwright/test';
 import { box, drag, isLoud, isSilent, level, middle, open, patch, take } from './helpers.ts';
 
-/** Short, because most of these tests wait for something that does not come. */
+/** Short, because a child does not wait. */
 const expect = wait.configure({ timeout: 1500 });
 
 type Result = () => Promise<void>;
-/** Does the steps, and gives the check of the result. Only the check can be wrong. */
+/** Does the steps, and gives the check of the result. */
 type Steps = (page: Page) => Promise<Result>;
 
-const solved = (title: string, steps: Steps) =>
+const must = (title: string, steps: Steps) =>
 	test(title, async ({ page }) => await (await steps(page))());
-const known = (title: string, steps: Steps) =>
-	test(`known problem: ${title}`, async ({ page }) => {
-		const result = await steps(page);
-		const problem = await result().then(
-			() => null,
-			(error: unknown) => error
-		);
-		wait(problem, 'This works now. Change "known" to "solved".').not.toBeNull();
-	});
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const socket = (page: Page, name: string, side: 'in' | 'out') =>
@@ -84,7 +73,7 @@ async function openWith(page: Page, boxes: object[], cables: string[]) {
 test.use({ viewport: { width: 1366, height: 768 } });
 
 test.describe('there is sound, or the reason for the silence is visible', () => {
-	solved('a new drum makes a sound when you hit it', async (page) => {
+	must('a new drum makes a sound when you hit it', async (page) => {
 		await ready(page);
 		await take(page, 'Kick');
 		await isSilent(page);
@@ -92,13 +81,13 @@ test.describe('there is sound, or the reason for the silence is visible', () => 
 		return () => audible(page);
 	});
 
-	solved('Start plays something in the first patch', async (page) => {
+	must('Start plays something in the first patch', async (page) => {
 		await ready(page);
 		await button(page, 'Start').click();
 		return () => audible(page, 3000);
 	});
 
-	solved('a sequencer with a cable plays after Start', async (page) => {
+	must('a sequencer with a cable plays after Start', async (page) => {
 		await ready(page);
 		await take(page, 'Steps');
 		await socket(page, 'Sequencer', 'out').click();
@@ -108,7 +97,7 @@ test.describe('there is sound, or the reason for the silence is visible', () => 
 		return () => audible(page, 3000);
 	});
 
-	solved('a sound word in the keyboard machine gives sound', async (page) => {
+	must('a sound word in the keyboard machine gives sound', async (page) => {
 		await ready(page);
 		await button(page, 'Åbn Keyboard').click();
 		await button(page, 'Ny linje').click();
@@ -119,7 +108,7 @@ test.describe('there is sound, or the reason for the silence is visible', () => 
 		return () => audible(page);
 	});
 
-	solved('a closed machine shows the line that it cannot read', async (page) => {
+	must('a closed machine shows the line that it cannot read', async (page) => {
 		await open(page);
 		await button(page, 'Åbn Lydkilde').click();
 		await line(page, 1).fill('sav 3');
@@ -127,14 +116,14 @@ test.describe('there is sound, or the reason for the silence is visible', () => 
 		return () => expect(box(page, 'Lydkilde')).toContainText('sav');
 	});
 
-	solved('the page tells that the sound is on its way', async (page) => {
+	must('the page tells that the sound is on its way', async (page) => {
 		await page.route('**/*.wasm', () => {});
 		await open(page);
 		await page.keyboard.press('a');
 		return () => expect(page.getByRole('status')).not.toBeEmpty();
 	});
 
-	solved('after a network error, the next key tries again', async (page) => {
+	must('after a network error, the next key tries again', async (page) => {
 		await page.route('**/flux-engine/**', (route) => route.abort());
 		await open(page);
 		await page.keyboard.press('a');
@@ -152,7 +141,7 @@ test.describe('a person can always play', () => {
 		'a slider': (page) => page.getByRole('slider', { name: 'lowpass' }).click()
 	};
 	for (const [name, press] of Object.entries(others)) {
-		solved(`the letters play after a click on ${name}`, async (page) => {
+		must(`the letters play after a click on ${name}`, async (page) => {
 			await ready(page);
 			await press(page);
 			await page.keyboard.down('a');
@@ -160,7 +149,7 @@ test.describe('a person can always play', () => {
 		});
 	}
 
-	solved('a held note continues while the mouse moves a slider', async (page) => {
+	must('a held note continues while the mouse moves a slider', async (page) => {
 		await ready(page);
 		await page.keyboard.down('a');
 		await isLoud(page);
@@ -172,7 +161,7 @@ test.describe('a person can always play', () => {
 		return async () => wait(await level(page)).toBeGreaterThan(0.02);
 	});
 
-	solved('the letters do not go into a recipe that just opened', async (page) => {
+	must('the letters do not go into a recipe that just opened', async (page) => {
 		await ready(page);
 		await button(page, 'Åbn Lydkilde').click();
 		await wait(line(page, 1)).toBeVisible();
@@ -181,7 +170,7 @@ test.describe('a person can always play', () => {
 		return async () => wait(await texts(page)).toEqual(['saw 3', 'lowpass 4']);
 	});
 
-	solved('a note ends when its key goes up on a different piano key', async (page) => {
+	must('a note ends when its key goes up on a different piano key', async (page) => {
 		await ready(page);
 		await page.keyboard.down('Space');
 		await isLoud(page);
@@ -191,7 +180,7 @@ test.describe('a person can always play', () => {
 		return async () => wait(await level(page)).toBeLessThan(0.001);
 	});
 
-	solved('two keyboards are two instruments', async (page) => {
+	must('two keyboards are two instruments', async (page) => {
 		await openWith(
 			page,
 			[machine('K', ['keys 4']), { ...machine('L', ['keys 4', 'saw 3']), y: 400 }],
@@ -214,7 +203,7 @@ test.describe('the canvas does what the hand means', () => {
 		[1366, 625],
 		[1366, 657]
 	]) {
-		known(`nothing covers a socket in a window of ${width} by ${height}`, async (page) => {
+		must(`nothing covers a socket in a window of ${width} by ${height}`, async (page) => {
 			await page.setViewportSize({ width, height });
 			await open(page);
 			const port = socket(page, 'Lydkilde', 'out');
@@ -230,7 +219,7 @@ test.describe('the canvas does what the hand means', () => {
 		});
 	}
 
-	known('the button that removes a short cable does not cover the sockets', async (page) => {
+	must('the button that removes a short cable does not cover the sockets', async (page) => {
 		await open(page);
 		const port = socket(page, 'Keyboard', 'out');
 		const from = await middle(port);
@@ -247,7 +236,7 @@ test.describe('the canvas does what the hand means', () => {
 		};
 	});
 
-	known('a drag makes a cable, also when a cable end waits', async (page) => {
+	must('a drag makes a cable, also when a cable end waits', async (page) => {
 		await open(page);
 		await take(page, 'Metronome');
 		const port = socket(page, 'Metronom', 'out');
@@ -256,7 +245,7 @@ test.describe('the canvas does what the hand means', () => {
 		return () => expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 	});
 
-	known('a cable end that waits accepts a click anywhere on a machine', async (page) => {
+	must('a cable end that waits accepts a click anywhere on a machine', async (page) => {
 		await open(page);
 		await take(page, 'Metronome');
 		await socket(page, 'Metronom', 'out').click();
@@ -264,7 +253,7 @@ test.describe('the canvas does what the hand means', () => {
 		return () => expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 	});
 
-	known('a click on a socket with an unsteady hand is a click', async (page) => {
+	must('a click on a socket with an unsteady hand is a click', async (page) => {
 		await open(page);
 		const port = socket(page, 'Lydkilde', 'out');
 		const { x, y } = await middle(port);
@@ -275,7 +264,7 @@ test.describe('the canvas does what the hand means', () => {
 		return () => expect(port).toHaveAttribute('aria-pressed', 'true');
 	});
 
-	known('a machine that falls on another machine stays in view', async (page) => {
+	must('a machine that falls on another machine stays in view', async (page) => {
 		await page.setViewportSize({ width: 1366, height: 680 });
 		await open(page);
 		await take(page, 'Kick');
@@ -284,7 +273,7 @@ test.describe('the canvas does what the hand means', () => {
 		return () => expect(box(page, 'Stortromme')).toBeInViewport({ ratio: 0.5 });
 	});
 
-	known('a machine that waits for its new place stays when you do something else', async (page) => {
+	must('a machine that waits for its new place stays when you do something else', async (page) => {
 		await open(page);
 		const place = async () => {
 			const { x, y } = (await patch(page)).boxes[1];
@@ -306,7 +295,7 @@ test.describe('the recipe helps', () => {
 		await wait(line(page, 1)).toBeVisible();
 	};
 
-	solved('a new sound goes above the effects', async (page) => {
+	must('a new sound goes above the effects', async (page) => {
 		await openRecipe(page);
 		await page.getByRole('button', { name: 'Fjern linje 1' }).click();
 		await button(page, 'Ny linje').click();
@@ -316,7 +305,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait(await texts(page)).toEqual(['square 5', 'lowpass 4']);
 	});
 
-	solved('a new pattern goes above the sound that uses it', async (page) => {
+	must('a new pattern goes above the sound that uses it', async (page) => {
 		await openRecipe(page);
 		await button(page, 'Ny linje').click();
 		await page.getByRole('tab', { name: 'Mønstre' }).click();
@@ -325,7 +314,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait(await texts(page)).toEqual(['chord 0 4 7', 'saw 3', 'lowpass 4']);
 	});
 
-	solved('a melody comes back after a person tries a different word', async (page) => {
+	must('a melody comes back after a person tries a different word', async (page) => {
 		await openRecipe(page);
 		await line(page, 1).fill('steps 48 60 55 62');
 		for (const word of ['chord', 'steps']) {
@@ -336,7 +325,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait((await texts(page))[0]).toBe('steps 48 60 55 62');
 	});
 
-	solved('no message about a loose cable after the cable fits again', async (page) => {
+	must('no message about a loose cable after the cable fits again', async (page) => {
 		await openRecipe(page);
 		await page.getByRole('button', { name: 'Fjern linje 1' }).click();
 		await button(page, 'Ny linje').click();
@@ -346,7 +335,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait(await page.getByRole('status').innerText()).not.toContain('løs');
 	});
 
-	known('a double click on "Ny linje" does not choose a word', async (page) => {
+	must('a double click on "Ny linje" does not choose a word', async (page) => {
 		// In this window, the words come up under the pointer.
 		await page.setViewportSize({ width: 1366, height: 625 });
 		await openRecipe(page);
@@ -359,7 +348,7 @@ test.describe('the recipe helps', () => {
 		};
 	});
 
-	known('a double click on the X of a line removes one line', async (page) => {
+	must('a double click on the X of a line removes one line', async (page) => {
 		await openRecipe(page);
 		const { x, y } = await middle(page.getByRole('button', { name: 'Fjern linje 1' }));
 		await page.mouse.dblclick(x, y, { delay: 60 });
@@ -367,7 +356,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait(await texts(page)).toEqual(['lowpass 4']);
 	});
 
-	known('all words fit in a small window', async (page) => {
+	must('all words fit in a small window', async (page) => {
 		await page.setViewportSize({ width: 1024, height: 600 });
 		await openRecipe(page);
 		await button(page, 'Ny linje').click();
@@ -378,7 +367,7 @@ test.describe('the recipe helps', () => {
 		};
 	});
 
-	known('the back button closes the recipe, not Bongo', async (page) => {
+	must('the back button closes the recipe, not Bongo', async (page) => {
 		await page.goto('about:blank');
 		await openRecipe(page);
 		await page.goBack();
@@ -402,7 +391,7 @@ test.describe('work does not go away', () => {
 		page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes(':patch:')).length);
 	const tempo = async (page: Page) => (await patch(page)).tempo;
 
-	solved('a double click on the trash deletes one patch', async (page) => {
+	must('a double click on the trash deletes one patch', async (page) => {
 		await open(page);
 		for (let i = 0; i < 2; i++) {
 			await showMenu(page);
@@ -417,7 +406,7 @@ test.describe('work does not go away', () => {
 		return async () => wait(await saved(page)).toBe(2);
 	});
 
-	solved('a deleted patch can come back after the menu was closed', async (page) => {
+	must('a deleted patch can come back after the menu was closed', async (page) => {
 		await open(page);
 		await showMenu(page);
 		await button(page, 'Ny').click();
@@ -429,7 +418,7 @@ test.describe('work does not go away', () => {
 		return () => expect(button(page, 'Hent Bongo 1 tilbage')).toBeVisible();
 	});
 
-	solved('undo works after a reload', async (page) => {
+	must('undo works after a reload', async (page) => {
 		await open(page);
 		await button(page, 'Smid Lydkilde ud').click();
 		await wait.poll(async () => (await patch(page)).boxes.length).toBe(2);
@@ -438,7 +427,7 @@ test.describe('work does not go away', () => {
 		return () => expect(button(page, 'Fortryd')).toBeEnabled();
 	});
 
-	solved('an old tab does not write over newer work', async (page) => {
+	must('an old tab does not write over newer work', async (page) => {
 		await open(page);
 		const other = await page.context().newPage();
 		await open(other);
@@ -452,7 +441,7 @@ test.describe('work does not go away', () => {
 		return async () => wait(await tempo(page)).toBe(newest);
 	});
 
-	solved('a change to another patch keeps the work when the browser is full', async (page) => {
+	must('a change to another patch keeps the work when the browser is full', async (page) => {
 		await open(page);
 		await page.evaluate(() => {
 			for (let size = 1_000_000; size > 0; size = Math.floor(size / 2)) {
@@ -475,7 +464,7 @@ test.describe('work does not go away', () => {
 		};
 	});
 
-	solved('a patch that cannot open is still in the menu', async (page) => {
+	must('a patch that cannot open is still in the menu', async (page) => {
 		await page.addInitScript(() => {
 			if (localStorage.getItem('bongo:open')) return;
 			localStorage.setItem('bongo:patch:cut', '{"format":2,"id":"cut","name":"Rummonster","bo');
@@ -487,7 +476,7 @@ test.describe('work does not go away', () => {
 		return () => expect(menu(page).getByRole('listitem')).toHaveCount(2);
 	});
 
-	solved('a patch with the same cable twice opens', async (page) => {
+	must('a patch with the same cable twice opens', async (page) => {
 		await openWith(page, [machine('S', ['saw 3'])], ['S>speaker', 'S>speaker']);
 		return () => expect(box(page, 'S')).toBeVisible();
 	});
@@ -518,14 +507,14 @@ test.describe('one machine cannot make the others silent', () => {
 	};
 	const drum = machine('Drum', ['metro 4', 'kick 5']);
 
-	solved('a drum alone is loud in these tests', async (page) => {
+	must('a drum alone is loud in these tests', async (page) => {
 		await openWith(page, [drum], ['Drum>speaker']);
 		await start(page);
 		const loudest = await later(page, 2000);
 		return async () => wait(loudest).toBeGreaterThan(0.05);
 	});
 
-	solved('a circle of data cables', async (page) => {
+	must('a circle of data cables', async (page) => {
 		await openWith(
 			page,
 			[
@@ -542,7 +531,7 @@ test.describe('one machine cannot make the others silent', () => {
 		return async () => wait(loudest).toBeGreaterThan(0.05);
 	});
 
-	solved('a circle of sound cables', async (page) => {
+	must('a circle of sound cables', async (page) => {
 		await openWith(
 			page,
 			[machine('S', ['metro 4', 'saw 3']), machine('Z', ['room 5'], 7), drum],

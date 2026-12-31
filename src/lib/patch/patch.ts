@@ -77,7 +77,7 @@ export function startPatch(name = `${FIRST_NAME} 1`, column = false): Patch {
 	// In a column, all boxes are below each other, for a phone that stands up.
 	const places = column
 		? { keyboard: [12, 24], maker: [12, 330], speaker: [12, 580], rhythm: [12, 830] }
-		: { keyboard: [60, 40], maker: [60, 290], speaker: [500, 388], rhythm: [500, 40] };
+		: { keyboard: [60, 28], maker: [60, 287], speaker: [500, 376], rhythm: [500, 28] };
 	const [x, y] = places.speaker;
 	const keyboard = newBox('Keyboard', ['keys 4'], places.keyboard[0], places.keyboard[1]);
 	const rhythm = newBox(

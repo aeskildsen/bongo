@@ -41,6 +41,7 @@
 
 	/** A click on an empty place puts the carried box there, or lets a loose cable go. */
 	function pointerup(event: PointerEvent) {
+		if (event.button) return;
 		if ((event.target as Element).closest('[data-box], button')) return;
 		if (stage.carried) {
 			const { x, y } = toCanvas(event);
@@ -49,13 +50,32 @@
 		}
 		if (!stage.end?.pointer) stage.cancel();
 	}
+	/** A person who does something else does not want to move the box any more. */
+	function pressAnywhere(event: PointerEvent) {
+		if (!stage.carried) return;
+		const control = (event.target as Element).closest('button, input, select, [data-box]');
+		if (control && !control.closest(`[data-box="${stage.carried}"] .name`)) stage.carried = null;
+	}
+
+	/** Two fingers on a trackpad must not make the page larger, because the buttons then go away. */
+	function noPinch(node: HTMLElement) {
+		const wheel = (event: WheelEvent) => event.ctrlKey && event.preventDefault();
+		node.addEventListener('wheel', wheel, { passive: false });
+		return () => node.removeEventListener('wheel', wheel);
+	}
 </script>
+
+<svelte:window onpointerdowncapture={pressAnywhere} />
 
 <section
 	bind:this={view}
 	aria-label={m.canvas()}
 	class={{ carrying: stage.carried !== null }}
 	onpointerup={pointerup}
+	onpointermove={(event) => {
+		if (stage.end && !stage.end.pointer) stage.pointer = toCanvas(event);
+	}}
+	{@attach noPinch}
 >
 	<div bind:this={area} class="area" style:width="{width}px" style:height="{height}px">
 		<Cables {stage} />

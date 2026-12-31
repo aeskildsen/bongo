@@ -202,13 +202,12 @@
 		position: absolute;
 		width: max-content;
 		left: 14px;
-		/* Above the scroll bar of the canvas. */
-		bottom: 26px;
+		/* In the bar below the canvas, so that it covers no box. */
+		bottom: -48px;
 		padding: 0 18px 0 12px;
-		min-height: 52px;
+		min-height: var(--press);
 		color: #fff;
 		background: var(--ink);
-		box-shadow: var(--lift);
 	}
 	@media (hover: hover) {
 		.new:hover:not(:disabled) {
@@ -370,6 +369,7 @@
 			left: calc(100vw - 64px);
 			bottom: 14px;
 			width: 52px;
+			min-height: 52px;
 			padding: 0;
 		}
 	}

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { pushState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { sourceURL } from '#lib/build-info.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Editor } from '#lib/patch/editor.svelte.js';
@@ -36,7 +39,34 @@
 			slow = false;
 		};
 	});
-	const message = $derived(slow ? m.sound_starting() : stage.message);
+	/** What a person must do next stays on the screen until they do it. */
+	const next = $derived(
+		stage.carried ? m.move_help() : stage.end && !stage.end.pointer ? m.cable_help() : ''
+	);
+	const message = $derived(slow ? m.sound_starting() : stage.message || next);
+
+	// An open recipe is a step in the history, so the back button closes it.
+	let leaving = false;
+	$effect(() => {
+		const open = stage.opened !== null;
+		untrack(() => {
+			if (leaving) return;
+			if (open && !page.state.recipe) pushState('', { recipe: true });
+			else if (!open && page.state.recipe) {
+				leaving = true;
+				history.back();
+			}
+		});
+	});
+	$effect(() => {
+		if (page.state.recipe) return;
+		untrack(() => {
+			// The person opened a different recipe before the browser was ready.
+			if (leaving && stage.opened) pushState('', { recipe: true });
+			else if (stage.opened) stage.close();
+			leaving = false;
+		});
+	});
 	player.preload();
 
 	const openBox = $derived(stage.opened === null ? undefined : editor.box(stage.opened));
@@ -165,7 +195,9 @@
 		display: flex;
 		align-items: center;
 		gap: 4px 24px;
-		padding: 4px 14px;
+		/* The button for a new machine is at the left. */
+		min-height: 52px;
+		padding: 4px 14px 4px 200px;
 		font-size: 14px;
 		color: var(--quiet);
 		background: var(--card);
@@ -182,6 +214,7 @@
 			grid-template-columns: minmax(0, 1fr);
 		}
 		footer {
+			min-height: 0;
 			padding: 2px 8px;
 		}
 	}

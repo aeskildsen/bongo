@@ -429,6 +429,12 @@
 		margin: 24px 0 0;
 		padding: 0 0 10px;
 	}
+	/* The words need all of a narrow panel. */
+	@media (max-width: 1300px), (max-height: 500px) {
+		.choice {
+			padding-left: 6px;
+		}
+	}
 	@media (max-width: 860px), (max-height: 500px) {
 		section {
 			position: absolute;
@@ -436,9 +442,6 @@
 			z-index: 5;
 			padding: 20px 8px 0;
 			border: 0;
-		}
-		.choice {
-			padding-left: 6px;
 		}
 		.help {
 			min-height: 30px;
@@ -453,6 +456,13 @@
 		}
 		.frame {
 			flex: none;
+		}
+		/* The button that closes the recipe is always there. */
+		header {
+			position: sticky;
+			/* The space above the header must not show the lines that move below it. */
+			top: -20px;
+			z-index: 5;
 		}
 	}
 </style>

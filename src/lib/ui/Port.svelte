@@ -38,23 +38,18 @@
 
 	function press() {
 		if (mine) return stage.cancel();
-		if (accepts) {
-			const [from, to] = side === 'in' ? [stage.end!.box, box] : [box, stage.end!.box];
-			stage.plug(box);
-			stage.say(
-				m.cable_connected({ from: stage.editor.nameOf(from), to: stage.editor.nameOf(to) })
-			);
-			return;
-		}
+		if (accepts) return void stage.land(box);
 		stage.end = { box, side, flow, pointer: null };
 		const wanted = side === 'out' ? 'in' : 'out';
 		const possible = document.querySelectorAll(`[data-port="${wanted}:${flow}"]`).length > 0;
 		stage.say(possible ? m.cable_help() : m.cable_nowhere());
 	}
 
+	/** A hand is not steady: a drag that ends this near is a click. */
+	const NEAR = 24;
 	let dragged = false;
 	function pointerdown(event: PointerEvent) {
-		if (event.button || stage.end) return;
+		if (event.button) return;
 		event.stopPropagation();
 		dragged = false;
 		follow(
@@ -63,20 +58,16 @@
 			(moved, up) => {
 				if (!moved) return;
 				dragged = true;
+				// The browser sends the click of this drag before the next task.
+				setTimeout(() => (dragged = false));
 				const under = document.elementFromPoint(up.clientX, up.clientY);
-				drop(under?.closest<HTMLElement>('[data-box]')?.dataset.box);
+				const target = under?.closest<HTMLElement>('[data-box]')?.dataset.box;
+				const far = Math.hypot(up.clientX - event.clientX, up.clientY - event.clientY);
+				if (target && target !== box) stage.land(target);
+				stage.end = null;
+				if (target === box && far < NEAR) press();
 			}
 		);
-	}
-
-	/** A cable can fall anywhere on a box. It finds the correct socket. */
-	function drop(target: string | undefined) {
-		if (target && target !== box) {
-			const fits = side === 'out' ? stage.editor.fits(box, target) : stage.editor.fits(target, box);
-			if (fits) stage.plug(target);
-			else stage.say(m.cable_wrong({ name: stage.editor.nameOf(target), flow: flowName }));
-		}
-		stage.end = null;
 	}
 
 	function click() {

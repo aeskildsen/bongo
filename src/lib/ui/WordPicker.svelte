@@ -6,6 +6,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
+	import { once } from './press.ts';
 	import WordPicture from './WordPicture.svelte';
 
 	interface Props {
@@ -75,7 +76,7 @@
 	</div>
 	<div id="word-list" role="tabpanel" class={shown.split('-')[1]} aria-labelledby="tab-{shown}">
 		{#each wordsOf(shown) as name (name)}
-			<button type="button" aria-pressed={name === word} onclick={() => choose(name)}>
+			<button type="button" aria-pressed={name === word} onclick={once(() => choose(name))}>
 				<span class="picture"><WordPicture word={name} size={26} /></span>
 				<span class="text"><b lang="en">{name}</b> <small>{about(name)}</small></span>
 			</button>

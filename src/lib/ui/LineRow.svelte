@@ -19,6 +19,7 @@
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
 	import WordPicture from './WordPicture.svelte';
+	import { once } from './press.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -275,11 +276,11 @@
 			class="icon plain"
 			aria-label={m.remove_line({ number })}
 			title={m.remove_line({ number })}
-			onclick={() => {
+			onclick={once(() => {
 				const next = box.lines[index + 1] ?? box.lines[index - 1];
 				editor.removeLine(box, line);
 				focusLine((next ?? box.lines[0]).id);
-			}}
+			})}
 		>
 			<X aria-hidden="true" />
 		</button>
