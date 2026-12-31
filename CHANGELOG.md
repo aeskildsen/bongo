@@ -12,7 +12,7 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 - Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
 - Editors for envelopes, rhythms and echoes.
 - The numbers on their way through a recipe, and a hint at a line that has no effect.
-- Colors for the machines.
+- Colors and icons for the machines.
 - A ping pong echo, and sound with a left and a right side.
 - Many patches, which the browser saves without a button.
 - Danish and English.

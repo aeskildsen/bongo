@@ -26,6 +26,8 @@ export interface Box {
 	name: string;
 	/** The name of a color for the header. Empty until a person chooses one. */
 	color: string;
+	/** The name of an icon. Empty until a person chooses one. */
+	icon: string;
 	x: number;
 	y: number;
 	/** From 0 to 10. */
@@ -63,6 +65,7 @@ export const newBox = (kind: string, lines: string[], x: number, y: number): Box
 	kind,
 	name: '',
 	color: '',
+	icon: '',
 	x,
 	y,
 	volume: 5,
@@ -132,6 +135,7 @@ export function readPatch(data: unknown): Patch | null {
 		kind: text(box.kind, text(box.name)),
 		name: 'kind' in box ? text(box.name) : '',
 		color: text(box.color),
+		icon: text(box.icon),
 		x: place(box.x),
 		y: place(box.y),
 		volume: number(box.volume, 0, 10, 5),

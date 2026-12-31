@@ -13,7 +13,8 @@
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
 	import DrumPad from './DrumPad.svelte';
-	import { drumOf, iconOf } from './faces.ts';
+	import { drumOf } from './faces.ts';
+	import { iconFor } from './icons.ts';
 	import Pendulum from './Pendulum.svelte';
 	import StepBars from './StepBars.svelte';
 	import BoxFrame from './BoxFrame.svelte';
@@ -83,13 +84,7 @@
 	}
 </script>
 
-<BoxFrame
-	{stage}
-	id={box.id}
-	place={box}
-	{toCanvas}
-	icon={iconOf(box.lines.map(({ text }) => text))}
->
+<BoxFrame {stage} id={box.id} place={box} {toCanvas} icon={iconFor(box)}>
 	{#snippet tools()}
 		{#if keysLine}
 			<!-- A press here does not take the focus from the keys, so the letters continue to play. -->

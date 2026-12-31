@@ -12,8 +12,8 @@
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
 	import { dataLanes, linksOf } from '#lib/recipe/lanes.js';
 	import { inputOf, outputOf } from '#lib/recipe/recipe.js';
-	import ColorPicker from './ColorPicker.svelte';
-	import { iconOf } from './faces.ts';
+	import { iconFor } from './icons.ts';
+	import LookPicker from './LookPicker.svelte';
 	import FlowDots from './FlowDots.svelte';
 	import SoundLanes from './SoundLanes.svelte';
 	import LineRow from './LineRow.svelte';
@@ -24,7 +24,7 @@
 
 	const editor = $derived(stage.editor);
 	const recipe = $derived(editor.graph.recipes.get(box.id));
-	const Picture = $derived(iconOf(box.lines.map(({ text }) => text)));
+	const Picture = $derived(iconFor(box));
 	const lanes = $derived(recipe ? dataLanes(box, recipe) : []);
 	const soundLinks = $derived(recipe ? linksOf(box, recipe, 'sound') : []);
 	const groups: [Category, () => string][] = [
@@ -75,7 +75,7 @@
 		newsEnd = setTimeout(() => (news = []), NEWS_TIME);
 	});
 
-	let coloring = $state(false);
+	let styling = $state(false);
 	let drop = $state<{ from: number; to: number } | null>(null);
 	let panel: HTMLElement;
 	/** A word from the list goes below the line where the text cursor was. */
@@ -166,10 +166,10 @@
 			<button
 				type="button"
 				class="icon"
-				aria-label={m.color()}
-				title={m.color()}
-				aria-expanded={coloring}
-				onclick={() => (coloring = !coloring)}
+				aria-label={m.look()}
+				title={m.look()}
+				aria-expanded={styling}
+				onclick={() => (styling = !styling)}
 			>
 				<Palette aria-hidden="true" />
 			</button>
@@ -189,7 +189,7 @@
 				<X size={20} aria-hidden="true" /><span class="wide">{m.close()}</span>
 			</button>
 		</header>
-		{#if coloring}<ColorPicker {stage} {box} />{/if}
+		{#if styling}<LookPicker {stage} {box} />{/if}
 		<div class="recipe">
 			<div class="inside">
 				<SoundLanes player={stage.player} links={soundLinks} />

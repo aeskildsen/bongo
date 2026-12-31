@@ -141,9 +141,13 @@ test('an older patch has the kind of a box in its name', () => {
 	expect(read.boxes[1]).toMatchObject({ kind: 'Kick', name: 'Boom' });
 });
 
-test('an older patch has no colors, and a color from a newer version stays', () => {
-	const read = readPatch({ boxes: [{ kind: 'Kick' }, { kind: 'Kick', color: 'gold' }] })!;
-	expect(read.boxes.map(({ color }) => color)).toEqual(['', 'gold']);
+test('an older patch has no colors and icons, and those from a newer version stay', () => {
+	const newer = { kind: 'Kick', color: 'gold', icon: 'parrot' };
+	const read = readPatch({ boxes: [{ kind: 'Kick' }, newer] })!;
+	expect(read.boxes.map(({ color, icon }) => [color, icon])).toEqual([
+		['', ''],
+		['gold', 'parrot']
+	]);
 });
 
 test('an older patch keeps the speed of its metronomes', () => {

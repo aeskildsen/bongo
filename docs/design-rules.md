@@ -85,7 +85,7 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 | --- | ------------------------------------------------------------------------------- | ------------- | ------------------ |
 | 24  | No accounts, tracking, cookies or requests to other sites.                      | guidance [13] | test               |
 | 25  | Nothing tries to keep the coding pirate here: no streaks, rewards or reminders. | guidance [13] | person             |
-| 26  | The coding pirate can name and arrange their own machines.                      | strong [14]   | test               |
+| 26  | The coding pirate can name, arrange, colour and give icons to their machines.   | strong [14]   | test               |
 | 27  | WCAG 2.2 AA applies to all of it.                                               | standard      | lint, test, person |
 
 Automatic tools find only a part of the accessibility problems. A person must also try each screen with a keyboard and a screen reader.

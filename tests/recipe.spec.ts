@@ -222,7 +222,7 @@ test('a person chooses the color of a machine, and a reload keeps it', async ({ 
 			.locator('header')
 			.evaluate((header) => getComputedStyle(header).backgroundColor);
 	const before = await color();
-	await page.getByRole('button', { name: 'Farve', exact: true }).press('Enter');
+	await page.getByRole('button', { name: 'Farve og ikon' }).press('Enter');
 	await page.getByRole('button', { name: 'Grøn' }).press('Enter');
 	await expect(page.getByRole('button', { name: 'Grøn' })).toHaveAttribute('aria-pressed', 'true');
 	const green = await color();
@@ -231,16 +231,40 @@ test('a person chooses the color of a machine, and a reload keeps it', async ({ 
 	await page.reload();
 	await expect.poll(color).toBe(green);
 	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
-	await page.getByRole('button', { name: 'Farve', exact: true }).click();
+	await page.getByRole('button', { name: 'Farve og ikon' }).click();
 	await page.getByRole('button', { name: 'Automatisk farve' }).click();
 	await expect.poll(color).toBe(before);
 	await page.getByRole('button', { name: 'Fortryd' }).click();
 	await expect.poll(color).toBe(green);
 });
 
+test('a person chooses the icon of a machine, and a reload keeps it', async ({ page }) => {
+	const icon = () => box(page, 'Lydkilde').locator('.name svg').innerHTML();
+	const before = await icon();
+	await page.getByRole('button', { name: 'Farve og ikon' }).press('Enter');
+	await page.getByRole('button', { name: 'Automatisk ikon' }).focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByRole('button', { name: 'Kranium' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	const skull = await icon();
+	expect(skull).not.toBe(before);
+	// The icon stays when the recipe changes.
+	await line(page, 1).fill('kick 5');
+	expect(await icon()).toBe(skull);
+	await expect.poll(async () => (await patch(page)).boxes[1].icon).toBe('skull');
+	await page.reload();
+	await expect.poll(icon).toBe(skull);
+	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
+	await page.getByRole('button', { name: 'Farve og ikon' }).click();
+	await page.getByRole('button', { name: 'Automatisk ikon' }).click();
+	expect(await icon()).not.toBe(skull);
+	await page.getByRole('button', { name: 'Fortryd' }).click();
+	await expect.poll(icon).toBe(skull);
+});
+
 test('axe finds no problems, and nothing goes outside a small screen', async ({ page }) => {
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
-	await page.getByRole('button', { name: 'Farve', exact: true }).click();
+	await page.getByRole('button', { name: 'Farve og ikon' }).click();
 	await line(page, 2).fill('x');
 	await line(page, 1).focus();
 	await page.getByRole('tab', { name: 'Input' }).click();
