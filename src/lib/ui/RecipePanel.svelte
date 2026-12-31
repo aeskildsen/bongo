@@ -10,11 +10,12 @@
 	import type { Box } from '#lib/patch/patch.js';
 	import { parseLine } from '#lib/recipe/line.js';
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
-	import { lanesOf } from '#lib/recipe/lanes.js';
+	import { dataLanes, linksOf } from '#lib/recipe/lanes.js';
 	import { inputOf, outputOf } from '#lib/recipe/recipe.js';
 	import ColorPicker from './ColorPicker.svelte';
 	import { iconOf } from './faces.ts';
 	import FlowDots from './FlowDots.svelte';
+	import SoundLanes from './SoundLanes.svelte';
 	import LineRow from './LineRow.svelte';
 	import { small, touch } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
@@ -24,7 +25,8 @@
 	const editor = $derived(stage.editor);
 	const recipe = $derived(editor.graph.recipes.get(box.id));
 	const Picture = $derived(iconOf(box.lines.map(({ text }) => text)));
-	const lanes = $derived(recipe ? lanesOf(box, recipe) : []);
+	const lanes = $derived(recipe ? dataLanes(box, recipe) : []);
+	const soundLinks = $derived(recipe ? linksOf(box, recipe, 'sound') : []);
 	const groups: [Category, () => string][] = [
 		['make-notes', m.make_notes],
 		['change-notes', m.change_notes],
@@ -123,7 +125,11 @@
 	<!-- The frame is the box itself, seen from the inside. -->
 	<div class="frame" data-frame>
 		{#each recipe?.takes ?? [] as flow (flow)}
-			<i class={['socket', 'in', flow]} data-node={inputOf(box.id, flow)}></i>
+			<i
+				class={['socket', 'in', flow]}
+				data-node={inputOf(box.id, flow)}
+				data-sound={flow === 'sound' ? inputOf(box.id, flow) : undefined}
+			></i>
 		{/each}
 		<header style:background={stage.colorOf(box.id)}>
 			<Picture size={26} aria-hidden="true" />
@@ -168,10 +174,11 @@
 		{#if coloring}<ColorPicker {stage} {box} />{/if}
 		<div class="recipe">
 			<div class="inside">
+				<SoundLanes player={stage.player} links={soundLinks} />
 				<FlowDots player={stage.player} links={recipe?.links ?? []} />
 				{#if recipe?.takes.length}
 					<div class="end">
-						{#each recipe.takes as flow (flow)}<i class={['lane', flow]}></i>{/each}
+						{#if recipe.takes.includes('notes')}<i></i>{/if}
 						<p>
 							{recipe.takes
 								.map((flow) => (flow === 'notes' ? m.notes_in() : m.sound_in()))
@@ -189,14 +196,14 @@
 							{line}
 							number={index + 1}
 							hint={recipe?.hints.get(line.id)}
-							lanes={lanes[index]}
+							lane={lanes[index]}
 							{focusLine}
 							bind:drop
 						/>
 					{/each}
 				</ol>
 				<div class="add">
-					{#if recipe?.gives}<i class={recipe.gives}></i>{/if}
+					{#if recipe?.gives === 'notes'}<i></i>{/if}
 					<button
 						type="button"
 						onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
@@ -207,13 +214,17 @@
 				{#if recipe?.gives}
 					<div class="end">
 						<p>{recipe.gives === 'notes' ? m.notes_out() : m.sound_out()}</p>
-						<i class={['lane', recipe.gives]}></i>
+						{#if recipe.gives === 'notes'}<i></i>{/if}
 					</div>
 				{/if}
 			</div>
 		</div>
 		{#if recipe?.gives}
-			<i class={['socket', 'out', recipe.gives]} data-node={outputOf(box.id)}></i>
+			<i
+				class={['socket', 'out', recipe.gives]}
+				data-node={outputOf(box.id)}
+				data-sound={recipe.gives === 'sound' ? outputOf(box.id) : undefined}
+			></i>
 		{/if}
 	</div>
 	<!-- The help is always at the same place, so that nothing moves when the cursor goes to a different line. -->
@@ -248,6 +259,7 @@
 		font-size: 15px;
 		line-height: 1.1;
 		background: var(--soft);
+		border-color: var(--flow);
 	}
 	.sound {
 		--flow: var(--sound);
@@ -291,12 +303,13 @@
 		font:
 			15px ui-monospace,
 			monospace;
-		background: var(--soft);
+		background: var(--card);
+		border-color: var(--flow);
 		border-radius: 8px;
 	}
 	@media (hover: hover) {
 		#word-list button:hover {
-			background: var(--card);
+			background: var(--soft);
 		}
 	}
 	.frame {
@@ -358,19 +371,19 @@
 		padding: 9px 0 9px 108px;
 		font-weight: 600;
 	}
-	.end i,
-	.add i,
 	.socket {
 		position: absolute;
 		left: var(--lane-sound);
 	}
-	.end .notes,
-	.add .notes,
 	.socket.notes {
 		left: var(--lane-notes);
 	}
+	/* The lane of the data. */
 	.end i,
 	.add i {
+		position: absolute;
+		left: var(--lane-notes);
+		background: var(--notes);
 		top: 0;
 		bottom: 0;
 		width: 5px;

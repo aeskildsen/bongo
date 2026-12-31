@@ -29,6 +29,7 @@ export interface Note {
 }
 
 interface Voice {
+	node: string;
 	id: number;
 	time: number;
 	end: number;
@@ -91,11 +92,20 @@ const flat = (controls: Record<string, number>): Arg[] => Object.entries(control
 const midiToHz = (midi: number) => 440 * 2 ** ((Math.max(0, Math.min(127, midi)) - 69) / 12);
 const isNumber = (value: number | null): value is number => value !== null;
 
+/** How long a sound rises, and how long it falls, in seconds. The SynthDefs use the same formulas. */
+export const envelopeTimes = ({ start, fade }: Record<string, number>) => ({
+	rise: 0.001 * 1500 ** (start / 10),
+	fade: 0.04 * 100 ** (fade / 10)
+});
+
 export class Machine {
 	/** Called for each note that leaves a node, for the picture on the screen. */
 	onNote: (node: string, time: number) => void = () => {};
 	/** Called for each step of a row, also for a rest. */
 	onStep: (node: string, time: number, step: number) => void = () => {};
+
+	/** Called when a sound of a node starts, and again when its end is known. A held sound has no end yet. */
+	onVoice: (node: string, id: number, start: number, end: number | null) => void = () => {};
 
 	private graph: Graph = { nodes: new Map(), links: [], levels: new Map() };
 	private readonly nodes = new Map<string, Node>();
@@ -222,25 +232,26 @@ export class Machine {
 		for (const to of this.targets.get(from) ?? []) this.nodes.get(to)?.note(note);
 	}
 
-	private play(node: Node, instruction: Instruction, note: Note): void {
+	private play(name: string, node: Node, instruction: Instruction, note: Note): void {
 		const controls = valuesOf(instruction);
 		const now = this.server.now();
 		const time = Math.max(note.time, now);
 		this.voices = this.voices.filter((voice) => voice.end > now);
 		if (this.voices.length >= MOST_VOICES) return;
-		const rise = 0.001 * 1500 ** (controls.start / 10);
-		const fade = 0.04 * 100 ** (controls.fade / 10);
+		const { rise, fade } = envelopeTimes(controls);
 		// A sound that does not stay always plays to its end, also when the note is short.
 		const stays = controls.stay > 0;
 		const held = stays ? note.key : undefined;
 		const length = stays ? (note.length ?? 0.25) : rise + fade;
 		const voice = {
+			node: name,
 			id: this.server.nextId(),
 			time,
 			fade,
 			end: held ? Infinity : time + length + fade
 		};
 		this.voices.push(voice);
+		this.onVoice(name, voice.id, time, held ? null : time + length);
 		this.server.sendAt(
 			time,
 			'/s_new',
@@ -264,6 +275,7 @@ export class Machine {
 		const time = Math.max(voice.time + length, this.server.now());
 		this.server.sendAt(time, '/n_set', voice.id, 'gate', 0);
 		voice.end = time + voice.fade;
+		this.onVoice(voice.node, voice.id, voice.time, time);
 	}
 
 	// ---- Nodes ----
@@ -281,7 +293,7 @@ export class Machine {
 		if (!instruction) this.makePass(node);
 		else if (WORDS[instruction.word].gives === 'notes') this.makeNotes(name, node);
 		else if (ECHOES[instruction.word]) this.makeEcho(node);
-		else if (WORDS[instruction.word].takes === 'notes') this.makeSound(node);
+		else if (WORDS[instruction.word].takes === 'notes') this.makeSound(name, node);
 		else this.makeEffect(node);
 		return node;
 	}
@@ -304,20 +316,26 @@ export class Machine {
 		node.update = (next) => this.server.send('/n_set', effect, ...flat(valuesOf(next)));
 	}
 
-	private makeSound(node: Node): void {
+	private makeSound(name: string, node: Node): void {
 		// With "never", one synth plays always. New notes only move its pitch.
 		let drone: number | null = null;
+		let started = 0;
 		const stop = () => {
-			if (drone) this.server.send('/n_set', drone, 'gate', 0);
+			if (drone) {
+				this.server.send('/n_set', drone, 'gate', 0);
+				this.onVoice(name, drone, started, this.server.now());
+			}
 			drone = null;
 		};
 		node.note = (note) => {
 			const { never, ...controls } = valuesOf(node.instruction!);
-			if (!never) return this.play(node, node.instruction!, note);
+			if (!never) return this.play(name, node, node.instruction!, note);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
 			if (drone) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
 			drone = this.server.nextId();
+			started = time;
+			this.onVoice(name, drone, time, null);
 			const all = { out: node.output, freq, ...controls, dur: HELD };
 			const def = `bg_${node.instruction!.word}`;
 			this.server.sendAt(time, '/s_new', def, drone, TAIL, node.group, ...flat(all));

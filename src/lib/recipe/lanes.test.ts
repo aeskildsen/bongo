@@ -1,32 +1,38 @@
 import { expect, test } from 'vitest';
 import { newBox } from '../patch/patch.ts';
-import { lanesOf } from './lanes.ts';
+import { dataLanes, linksOf } from './lanes.ts';
 import { readRecipe } from './recipe.ts';
 
-/** Each line as text: "n" is data, "s" is sound. Before the "|" is from above, after it is below. */
+const box = (...lines: string[]) => newBox('', lines, 0, 0);
+/** Each line as text: "^" is data from above, and "v" is data that continues below. */
 const lanes = (...lines: string[]) => {
-	const box = newBox('', lines, 0, 0);
-	return lanesOf(box, readRecipe(box)).map(({ notes, sound }) =>
-		[
-			(notes.above ? 'n' : '') + (sound.above ? 's' : ''),
-			(notes.below ? 'n' : '') + (sound.below ? 's' : '')
-		].join('|')
+	const own = box(...lines);
+	return dataLanes(own, readRecipe(own)).map(
+		({ above, below }) => (above ? '^' : '') + (below ? 'v' : '')
 	);
 };
 
-test('data goes in, becomes sound, and goes out', () => {
-	expect(lanes('up 7', 'saw 3', 'dirt 5')).toEqual(['n|n', 'n|s', 's|s']);
+test('data goes from the socket to the sound that uses it', () => {
+	expect(lanes('up 7', 'saw 3', 'dirt 5')).toEqual(['^v', '^', '']);
 });
 
-test('a line without a word lets the lanes pass', () => {
-	expect(lanes('saw 3', '', 'dirt 5')).toEqual(['n|s', 's|s', 's|s']);
+test('a line without a word lets the data pass', () => {
+	expect(lanes('metro 4', '', 'up 7')).toEqual(['v', '^v', '^v']);
 });
 
 test('two sounds use the same data', () => {
-	expect(lanes('metro 4', 'kick 5', 'hat 5')).toEqual(['|n', 'n|ns', 'ns|s']);
+	expect(lanes('metro 4', 'kick 5', 'hat 5')).toEqual(['v', '^v', '^']);
 });
 
 test('data that no line uses goes nowhere', () => {
-	expect(lanes('metro 4', 'kick 5', 'up 7')).toEqual(['|n', 'n|ns', 'ns|s']);
-	expect(lanes('dirt 5', 'metro 4')).toEqual(['s|s', 's|s']);
+	expect(lanes('dirt 5', 'metro 4')).toEqual(['', '']);
+});
+
+test('the links of the sound start at the sounds and the effects', () => {
+	const own = box('metro 4', 'kick 5', 'dirt 5');
+	const [, kick, dirt] = own.lines;
+	expect(linksOf(own, readRecipe(own), 'sound')).toEqual([
+		[kick.id, dirt.id],
+		[dirt.id, `${own.id}:out`]
+	]);
 });

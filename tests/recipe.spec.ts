@@ -80,6 +80,22 @@ test('the envelope changes with a drag and with the arrow keys', async ({ page }
 	await expect.poll(async () => (await settings()).stay).toBe(6.5);
 });
 
+test('a point runs along the envelope while a sound plays, and the sound moves its lane', async ({
+	page
+}) => {
+	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
+	const point = page.locator('[data-playhead]');
+	const lane = page.locator('[data-lane]').first();
+	await expect(point).toHaveCount(0);
+	const still = await lane.getAttribute('d');
+	await keyboard(page).getByRole('button').first().focus();
+	await page.keyboard.down('a');
+	await expect(point).toHaveCount(1);
+	await expect.poll(() => lane.getAttribute('d')).not.toBe(still);
+	await page.keyboard.up('a');
+	await expect(point).toHaveCount(0);
+});
+
 test('a sound that never ends stops when you say so', async ({ page }) => {
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
 	const never = page.getByRole('checkbox', { name: 'stopper aldrig' });

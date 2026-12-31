@@ -6,7 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Box, Line } from '#lib/patch/patch.js';
 	import { parseLine, valuesOf, writeBeats } from '#lib/recipe/line.js';
-	import type { Lanes } from '#lib/recipe/lanes.js';
+	import type { Lane } from '#lib/recipe/lanes.js';
 	import type { Hint } from '#lib/recipe/recipe.js';
 	import { suggest } from '#lib/recipe/suggest.js';
 	import { findWord } from '#lib/recipe/words.js';
@@ -24,14 +24,14 @@
 		line: Line;
 		number: number;
 		hint: Hint | undefined;
-		/** The data and the sound that go past this line, or in and out of it. */
-		lanes: Lanes | undefined;
+		/** The data that goes past this line, or in and out of it. */
+		lane: Lane | undefined;
 		/** Moves the text cursor to a different line. */
 		focusLine: (id: string) => void;
 		/** The line that a person drags now, and its new place. */
 		drop: { from: number; to: number } | null;
 	}
-	let { stage, box, line, number, hint, lanes, focusLine, drop = $bindable() }: Props = $props();
+	let { stage, box, line, number, hint, lane, focusLine, drop = $bindable() }: Props = $props();
 
 	const editor = $derived(stage.editor);
 	const index = $derived(number - 1);
@@ -137,10 +137,8 @@
 		after: drop?.to === index && drop.to > drop.from
 	}}
 >
-	{#each ['notes', 'sound'] as const as flow (flow)}
-		{#if lanes?.[flow].above}<i class={['lane', 'above', flow]}></i>{/if}
-		{#if lanes?.[flow].below}<i class={['lane', 'below', flow]}></i>{/if}
-	{/each}
+	{#if lane?.above}<i class="lane above"></i>{/if}
+	{#if lane?.below}<i class="lane below"></i>{/if}
 	<div class="line">
 		<button
 			type="button"
@@ -228,7 +226,7 @@
 	{#if unfolded && word?.settings.length}
 		<div class="fold">
 			{#if 'start' in settings}
-				<EnvelopeEditor {settings} {change} />
+				<EnvelopeEditor player={stage.player} line={line.id} {settings} {change} />
 			{:else}
 				{#if parsed.word === 'echo'}<EchoEditor {editor} {line} />{/if}
 				{#each word.settings as param (param.name)}
@@ -268,6 +266,7 @@
 {#snippet sign(changes: boolean, flow: string)}
 	<span
 		class={['sign', flow]}
+		data-sound={flow === 'sound' ? line.id : undefined}
 		role="img"
 		aria-label={changes ? m.changes() : m.adds()}
 		title={changes ? m.changes() : m.adds()}
@@ -304,17 +303,13 @@
 		background: none;
 		touch-action: none;
 	}
-	/* The lanes start at the inside of the frame. The frame sets their places. */
+	/* The lane of the data. The frame sets its place. */
 	.lane {
 		position: absolute;
 		left: calc(var(--lane-notes) - 6px);
 		width: 5px;
 		margin-left: -2.5px;
 		background: var(--notes);
-	}
-	.lane.sound {
-		left: calc(var(--lane-sound) - 6px);
-		background: var(--sound);
 	}
 	.above {
 		top: 0;

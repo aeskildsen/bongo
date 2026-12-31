@@ -8,6 +8,10 @@ export class Player {
 	readonly stepListeners = new Set<(node: string, delay: number, step: number) => void>();
 	/** Called when a note leaves a node. The delay is in milliseconds. */
 	readonly noteListeners = new Set<(node: string, delay: number) => void>();
+	/** Called when a sound of a line starts, and when its end is known. The times are for performance.now(). */
+	readonly voiceListeners = new Set<
+		(node: string, id: number, start: number, end: number | null) => void
+	>();
 	state = $state<'silent' | 'starting' | 'ready' | 'broken'>('silent');
 	#engine: Engine | null = null;
 	#machine: Machine | null = null;
@@ -139,6 +143,13 @@ export class Player {
 			};
 			machine.onStep = (node, time, step) => {
 				for (const listener of this.stepListeners) listener(node, delay(time), step);
+			};
+			machine.onVoice = (node, id, start, end) => {
+				const now = performance.now();
+				const at = (time: number) => now + (time - this.#engine!.now()) * 1000;
+				for (const listener of this.voiceListeners) {
+					listener(node, id, at(start), end === null ? null : at(end));
+				}
 			};
 			setInterval(() => machine.tick(), 25);
 			this.#machine = machine;

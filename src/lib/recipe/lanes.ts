@@ -1,36 +1,30 @@
-/** Where data and sound go between the lines of a recipe, for the picture beside the lines. */
+/** Where data goes between the lines of a recipe, for the picture beside the lines. */
 import { inputOf, outputOf, type Recipe } from './recipe.ts';
 import { findWord, type Flow } from './words.ts';
 
-/** A lane can come from above, and it can continue below. */
+/** The lane can come from above, and it can continue below. */
 export interface Lane {
 	above: boolean;
 	below: boolean;
 }
-export type Lanes = Record<Flow, Lane>;
 
-/** Gives the lanes beside each line. A line that does nothing lets the lanes pass. */
-export function lanesOf(box: { id: string; lines: { id: string }[] }, recipe: Recipe): Lanes[] {
-	const lanes: Lanes[] = box.lines.map(() => ({
-		notes: { above: false, below: false },
-		sound: { above: false, below: false }
-	}));
+/** The links of a recipe that carry data, or those that carry sound. */
+export function linksOf(box: { id: string }, recipe: Recipe, flow: Flow): Recipe['links'] {
+	const sources = new Set([inputOf(box.id, flow)]);
+	for (const { id, instruction } of recipe.lines) {
+		if (findWord(instruction.word)!.gives === flow) sources.add(id);
+	}
+	return recipe.links.filter(([from]) => sources.has(from));
+}
+
+/** Gives the data lane beside each line. A line that does nothing lets the lane pass. */
+export function dataLanes(box: { id: string; lines: { id: string }[] }, recipe: Recipe): Lane[] {
 	const places = new Map(box.lines.map(({ id }, index) => [id, index]));
 	places.set(inputOf(box.id, 'notes'), -1);
-	places.set(inputOf(box.id, 'sound'), -1);
 	places.set(outputOf(box.id), box.lines.length);
-	const flows = new Map<string, Flow>(
-		recipe.lines.map(({ id, instruction }) => [id, findWord(instruction.word)!.gives])
-	);
-	flows.set(inputOf(box.id, 'notes'), 'notes');
-	flows.set(inputOf(box.id, 'sound'), 'sound');
-	for (const [from, to] of recipe.links) {
-		const [first, last] = [places.get(from)!, places.get(to)!];
-		lanes.forEach((lane, index) => {
-			const own = lane[flows.get(from)!];
-			if (index > first && index <= last) own.above = true;
-			if (index >= first && index < last) own.below = true;
-		});
-	}
-	return lanes;
+	const spans = linksOf(box, recipe, 'notes').map((link) => link.map((node) => places.get(node)!));
+	return box.lines.map((_, index) => ({
+		above: spans.some(([first, last]) => index > first && index <= last),
+		below: spans.some(([first, last]) => index >= first && index < last)
+	}));
 }

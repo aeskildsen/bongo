@@ -50,6 +50,21 @@ test('a key plays while it is down', () => {
 	]);
 });
 
+test('the screen hears when a sound starts, and when a key ends it', () => {
+	const patch = startPatch();
+	set(patch);
+	const voices: unknown[][] = [];
+	machine.onVoice = (node, _id, start, end) => voices.push([node, start, end]);
+	const held = machine.keyDown(0);
+	server.time = 2;
+	machine.keyUp(held);
+	const line = patch.boxes[1].lines[0].id;
+	expect(voices).toEqual([
+		[line, 0, null],
+		[line, 0, 2]
+	]);
+});
+
 test('an edit of one line does not touch an echo', () => {
 	const patch = oneBox('saw 3', 'echo 1/2');
 	set(patch);
