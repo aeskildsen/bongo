@@ -28,6 +28,8 @@ export interface Word {
 	example: string;
 	/** The word has a row of x and - in place of numbers. */
 	pattern?: boolean;
+	/** The word gives each note a new number, or it moves the number that comes in. */
+	number?: 'new' | 'moved';
 }
 
 const param = (name: string, min: number, max: number, start: number, step = 1): Param => ({
@@ -54,6 +56,10 @@ function kind(category: Category, takes: Flow | null, gives: Flow) {
 }
 const makeNotes = kind('make-notes', null, 'notes');
 const changeNotes = kind('change-notes', 'notes', 'notes');
+const moveNumber = (example: string, numbers: Param[] = []): Word => ({
+	...changeNotes(example, numbers),
+	number: 'moved'
+});
 const makeSound = kind('make-sound', 'notes', 'sound');
 const changeSound = kind('change-sound', 'sound', 'sound');
 
@@ -76,9 +82,9 @@ export const WORDS: Record<string, Word> = {
 	// The number of ticks in one round, so that a larger number is faster.
 	metro: makeNotes('metro 4', [param('ticks', 1, 32, 4)]),
 
-	steps: changeNotes('steps 48 60 - 55'),
+	steps: { ...changeNotes('steps 48 60 - 55'), number: 'new' },
 	beat: { ...changeNotes('beat x---x---'), pattern: true },
-	up: changeNotes('up 7', [param('steps', -24, 24, 7)]),
+	up: moveNumber('up 7', [param('steps', -24, 24, 7)]),
 	repeat: changeNotes(
 		'repeat 3',
 		[param('times', 1, 16, 3)],
@@ -86,11 +92,14 @@ export const WORDS: Record<string, Word> = {
 	),
 	chord: changeNotes('chord 0 4 7'),
 	chance: changeNotes('chance 5', [amount]),
-	random: changeNotes('random 48 72', [param('lowest', 24, 96, 48), param('highest', 24, 96, 72)]),
-	major: changeNotes('major'),
-	minor: changeNotes('minor'),
-	penta: changeNotes('penta'),
-	blues: changeNotes('blues'),
+	random: {
+		...changeNotes('random 48 72', [param('lowest', 24, 96, 48), param('highest', 24, 96, 72)]),
+		number: 'new'
+	},
+	major: moveNumber('major'),
+	minor: moveNumber('minor'),
+	penta: moveNumber('penta'),
+	blues: moveNumber('blues'),
 	wait: changeNotes('wait 1/2', [beats(0.5)]),
 
 	sine: sound('sine', 2, 6, 5),

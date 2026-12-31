@@ -55,7 +55,7 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 | #   | Rule                                                                                  | Basis           | Check |
 | --- | ------------------------------------------------------------------------------------- | --------------- | ----- |
 | 10  | A change is audible at once. There is no "run" button between a change and its sound. | practice [2]    | test  |
-| 11  | Each machine and cable shows its signal, and which way it goes.                       | practice [8]    | test  |
+| 11  | Each machine, cable and line shows its signal, and which way it goes.                 | practice [8]    | test  |
 | 12  | A closed machine shows its most important values. They are always the current ones.   | practice [2, 8] | test  |
 
 ## Trying things safely

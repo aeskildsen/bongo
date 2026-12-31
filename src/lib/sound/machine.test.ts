@@ -65,6 +65,20 @@ test('the screen hears when a sound starts, and when a key ends it', () => {
 	]);
 });
 
+test('the screen gets the number that leaves each line', () => {
+	const patch = oneBox('steps 48 60', 'up 7', 'saw 3');
+	set(patch);
+	const { id, lines } = patch.boxes[0];
+	const numbers: unknown[][] = [];
+	machine.onNote = (node, _time, midi) => numbers.push([node, midi]);
+	machine.poke(`${id}:in:notes`);
+	expect(numbers).toEqual([
+		[`${id}:in:notes`, 60],
+		[lines[0].id, 48],
+		[lines[1].id, 55]
+	]);
+});
+
 test('an edit of one line does not touch an echo', () => {
 	const patch = oneBox('saw 3', 'echo 1/2');
 	set(patch);

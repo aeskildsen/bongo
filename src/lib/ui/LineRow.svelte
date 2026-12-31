@@ -5,7 +5,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Box, Line } from '#lib/patch/patch.js';
-	import { parseLine, valuesOf, writeBeats } from '#lib/recipe/line.js';
+	import { parseLine, placeOfNumber, valuesOf, writeBeats } from '#lib/recipe/line.js';
 	import type { Lane } from '#lib/recipe/lanes.js';
 	import type { Hint } from '#lib/recipe/recipe.js';
 	import { suggest } from '#lib/recipe/suggest.js';
@@ -14,6 +14,7 @@
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
 	import EnvelopeEditor from './EnvelopeEditor.svelte';
+	import { LastNumber, StepLight } from './lights.svelte.ts';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
 	import type { Stage } from './stage.svelte.ts';
@@ -24,6 +25,8 @@
 		line: Line;
 		number: number;
 		hint: Hint | undefined;
+		/** The hint is new, so it shows without a pointer. */
+		news: boolean;
 		/** The data that goes past this line, or in and out of it. */
 		lane: Lane | undefined;
 		/** Moves the text cursor to a different line. */
@@ -31,12 +34,32 @@
 		/** The line that a person drags now, and its new place. */
 		drop: { from: number; to: number } | null;
 	}
-	let { stage, box, line, number, hint, lane, focusLine, drop = $bindable() }: Props = $props();
+	let {
+		stage,
+		box,
+		line,
+		number,
+		hint,
+		news,
+		lane,
+		focusLine,
+		drop = $bindable()
+	}: Props = $props();
 
 	const editor = $derived(stage.editor);
 	const index = $derived(number - 1);
 	const parsed = $derived(parseLine(line.text));
 	const word = $derived(findWord(parsed.word));
+	// svelte-ignore state_referenced_locally
+	const last = new LastNumber(stage.player, () => line);
+	const shownNumber = $derived(last.midi === null ? null : String(+last.midi.toFixed(1)));
+	// svelte-ignore state_referenced_locally
+	const light = new StepLight(stage.player, () => line.id);
+	/** The number in the text that plays now. A rhythm has its own squares for this. */
+	const step = $derived(
+		light.step < 0 || !word || word.pattern ? null : placeOfNumber(line.text, light.step)
+	);
+	let scrolled = $state(0);
 	const settings = $derived(
 		Object.fromEntries(
 			Object.entries(valuesOf({ ...parsed, settings: line.settings })).filter(([name]) =>
@@ -132,6 +155,7 @@
 	bind:this={row}
 	class={{
 		wrong,
+		replaced: hint?.kind === 'replaced',
 		dragged: drop?.from === index,
 		before: drop?.to === index && drop.to < drop.from,
 		after: drop?.to === index && drop.to > drop.from
@@ -177,26 +201,38 @@
 			{#if word?.takes === 'notes' && word.gives === 'sound'}<i class="branch"></i>{/if}
 			{#if word}{@render sign(word.takes === word.gives, word.gives)}{/if}
 		</span>
-		<input
-			type="text"
-			lang="en"
-			value={line.text}
-			data-line={line.id}
-			aria-label={m.line({ number })}
-			aria-invalid={wrong}
-			aria-describedby="hint-{line.id}"
-			spellcheck="false"
-			autocomplete="off"
-			autocapitalize="none"
-			oninput={(event) => editor.setText(line, event.currentTarget.value)}
-			onkeydown={keydown}
-			onpaste={paste}
-			onfocus={() => (typing = true)}
-			onblur={() => {
-				typing = false;
-				editor.leaveLine(line);
-			}}
-		/>
+		<span class="text">
+			{#if step}
+				<span class="steps">
+					<i
+						data-step
+						style:left="calc({step.start}ch - {scrolled}px)"
+						style:width="{step.length}ch"
+					></i>
+				</span>
+			{/if}
+			<input
+				type="text"
+				lang="en"
+				value={line.text}
+				data-line={line.id}
+				aria-label={m.line({ number })}
+				aria-invalid={wrong}
+				aria-describedby="hint-{line.id}"
+				spellcheck="false"
+				autocomplete="off"
+				autocapitalize="none"
+				oninput={(event) => editor.setText(line, event.currentTarget.value)}
+				onkeydown={keydown}
+				onpaste={paste}
+				onscroll={(event) => (scrolled = event.currentTarget.scrollLeft)}
+				onfocus={() => (typing = true)}
+				onblur={() => {
+					typing = false;
+					editor.leaveLine(line);
+				}}
+			/>
+		</span>
 		{#if word?.settings.length}
 			<button
 				type="button"
@@ -243,7 +279,7 @@
 		</div>
 	{/if}
 	{#if word?.pattern}<div class="fold"><BeatRow {stage} {line} /></div>{/if}
-	<p id="hint-{line.id}" class={['hint', { shown: hint }]}>
+	<p id="hint-{line.id}" class={['hint', { shown: hint && hint.kind !== 'replaced', news }]}>
 		{#if hint?.kind === 'unknown-word'}
 			{#if wrong}{m.hint_unknown({ word: hint.word })}{/if}
 			{#if suggestions.length}
@@ -258,6 +294,7 @@
 				{m.hint_split({ word: hint.word })}
 			</button>
 		{:else if hint?.kind === 'unused-notes'}{m.hint_unused()}
+		{:else if hint?.kind === 'replaced'}{m.hint_replaced({ word: hint.word })}
 		{:else if hint?.kind === 'second-sound'}{m.hint_second()}
 		{/if}
 	</p>
@@ -271,7 +308,9 @@
 		aria-label={changes ? m.changes() : m.adds()}
 		title={changes ? m.changes() : m.adds()}
 	>
-		{changes ? '~' : '+'}
+		{#if flow === 'notes' && shownNumber}
+			<b class={{ long: shownNumber.length > 3 }}>{shownNumber}</b>
+		{:else}{changes ? '~' : '+'}{/if}
 	</span>
 {/snippet}
 
@@ -353,9 +392,45 @@
 		background: var(--notes);
 		border-radius: 0;
 	}
-	input {
+	.sign b {
+		font-size: 13px;
+	}
+	.sign .long {
+		font-size: 10px;
+	}
+	/* An empty sign: the number that leaves this line does nothing. */
+	.replaced .sign {
+		color: var(--ink);
+		background: var(--card);
+		box-shadow: inset 0 0 0 3px var(--notes);
+	}
+	.replaced input {
+		color: var(--quiet);
+	}
+	.text {
+		position: relative;
+		display: flex;
 		flex: 1;
 		min-width: 90px;
+	}
+	/* The light is behind the text, with the same font, so that one "ch" is one character. */
+	.steps {
+		position: absolute;
+		inset: 0 8px;
+		overflow: hidden;
+		font:
+			18px ui-monospace,
+			monospace;
+	}
+	.steps i {
+		position: absolute;
+		top: 9px;
+		bottom: 9px;
+		background: var(--active);
+	}
+	input {
+		position: relative;
+		width: 100%;
 		min-height: var(--press);
 		padding: 0 8px;
 		font:
@@ -389,6 +464,16 @@
 	.shown {
 		min-height: 34px;
 	}
+	/* The place is always there, so that nothing moves when the text comes. */
+	.replaced .hint {
+		margin-block: 0 2px;
+		visibility: hidden;
+	}
+	.replaced:hover .hint,
+	.replaced:focus-within .hint,
+	.replaced .news {
+		visibility: visible;
+	}
 	.wrong .hint {
 		color: var(--bad);
 	}
@@ -404,7 +489,8 @@
 			padding: 8px;
 		}
 		.hint {
-			margin-left: 56px;
+			margin-left: 88px;
+			font-size: 14px;
 		}
 	}
 </style>

@@ -7,7 +7,7 @@ export class Player {
 	/** Called for each step of a row. The delay is in milliseconds. */
 	readonly stepListeners = new Set<(node: string, delay: number, step: number) => void>();
 	/** Called when a note leaves a node. The delay is in milliseconds. */
-	readonly noteListeners = new Set<(node: string, delay: number) => void>();
+	readonly noteListeners = new Set<(node: string, delay: number, midi: number) => void>();
 	/** Called when a sound of a line starts, and when its end is known. The times are for performance.now(). */
 	readonly voiceListeners = new Set<
 		(node: string, id: number, start: number, end: number | null) => void
@@ -138,8 +138,8 @@ export class Player {
 			if (this.#graph) machine.set(this.#graph);
 			machine.clock(this.#running);
 			const delay = (time: number) => Math.max(0, time - this.#engine!.now()) * 1000;
-			machine.onNote = (node, time) => {
-				for (const listener of this.noteListeners) listener(node, delay(time));
+			machine.onNote = (node, time, midi) => {
+				for (const listener of this.noteListeners) listener(node, delay(time), midi);
 			};
 			machine.onStep = (node, time, step) => {
 				for (const listener of this.stepListeners) listener(node, delay(time), step);

@@ -51,6 +51,7 @@
 	"highest": "{word} to",
 	"hint_extra": "There is room for only one word on a line.",
 	"hint_mean": "Do you mean:",
+	"hint_replaced": "No effect: \"{word}\" replaces the number.",
 	"hint_second": "Do you want to mix the sounds? Give each its own machine.",
 	"hint_split": "Give \"{word}\" its own line",
 	"hint_unknown": "I do not know the word \"{word}\".",

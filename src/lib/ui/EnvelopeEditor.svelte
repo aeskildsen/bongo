@@ -28,8 +28,6 @@
 	/** The sounds that play now, and the point of each of them on the curve. */
 	let points = $state.raw<(Point & { id: number })[]>([]);
 	$effect(() => {
-		// The screen does not show this map.
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
 		const voices = new Map<number, { start: number; end: number | null }>();
 		const own = line;
 		const listener = (node: string, id: number, start: number, end: number | null) => {

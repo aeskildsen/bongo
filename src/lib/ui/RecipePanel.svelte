@@ -57,6 +57,24 @@
 		event.currentTarget.querySelectorAll('button')[next].focus();
 	}
 
+	/** A line that just lost its effect shows its hint for a moment. Later the pointer or the cursor shows it. */
+	const NEWS_TIME = 6000;
+	const replaced = $derived(
+		[...(recipe?.hints ?? [])].filter(([, { kind }]) => kind === 'replaced').map(([id]) => id)
+	);
+	let news = $state.raw<string[]>([]);
+	// svelte-ignore state_referenced_locally
+	let known = replaced;
+	let newsEnd: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const fresh = replaced.filter((id) => !known.includes(id));
+		known = replaced;
+		if (!fresh.length) return;
+		news = fresh;
+		clearTimeout(newsEnd);
+		newsEnd = setTimeout(() => (news = []), NEWS_TIME);
+	});
+
 	let coloring = $state(false);
 	let drop = $state<{ from: number; to: number } | null>(null);
 	let panel: HTMLElement;
@@ -196,6 +214,7 @@
 							{line}
 							number={index + 1}
 							hint={recipe?.hints.get(line.id)}
+							news={news.includes(line.id)}
 							lane={lanes[index]}
 							{focusLine}
 							bind:drop

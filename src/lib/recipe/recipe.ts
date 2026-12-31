@@ -14,6 +14,8 @@ export type Hint =
 	| { kind: 'extra-word'; word: string }
 	/** No line below uses the notes of this line. */
 	| { kind: 'unused-notes' }
+	/** This line only changes the number, and the word below gives a new one. */
+	| { kind: 'replaced'; word: string }
 	/** Two sounds in one box have the same volume. */
 	| { kind: 'second-sound' };
 
@@ -84,6 +86,9 @@ export function readRecipe(
 	if (gives === 'sound') {
 		for (const id of unusedNotes(lines, links)) hints.set(id, { kind: 'unused-notes' });
 	}
+	for (const [id, word] of replacedNumbers(lines, links)) {
+		if (!hints.has(id)) hints.set(id, { kind: 'replaced', word });
+	}
 	return { takes: takes.sort(), gives, lines, links, hints };
 }
 
@@ -92,4 +97,30 @@ function unusedNotes(lines: Recipe['lines'], links: Recipe['links']): Line['id']
 	return lines
 		.filter(({ id, instruction }) => findWord(instruction.word)?.gives === 'notes' && !used.has(id))
 		.map(({ id }) => id);
+}
+
+/** The lines that change only a number that nothing uses, with the word that replaces the number. */
+function replacedNumbers(lines: Recipe['lines'], links: Recipe['links']): [Line['id'], string][] {
+	const instructions = new Map(lines.map(({ id, instruction }) => [id, instruction]));
+	/** The first word that replaces the number of this node. It is null if something uses the number. */
+	const replacer = (node: string): string | null => {
+		const words = links
+			.filter(([from]) => from === node)
+			.map(([, to]) => {
+				const instruction = instructions.get(to);
+				const word = instruction && findWord(instruction.word);
+				if (!word || word.gives === 'sound') return null;
+				return word.number === 'new' ? instruction.word : replacer(to);
+			});
+		return words.includes(null) ? null : (words[0] ?? null);
+	};
+	return lines.flatMap(({ id, instruction }) => {
+		// A rest stops a note, so a row with a rest does more than change the number.
+		// A row without steps stops all notes.
+		const { word: name, numbers } = instruction;
+		const stops = name === 'steps' && (numbers.length === 0 || numbers.includes(null));
+		if (!findWord(name)!.number || stops) return [];
+		const word = replacer(id);
+		return word ? [[id, word]] : [];
+	});
 }

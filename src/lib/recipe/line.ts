@@ -97,6 +97,15 @@ export function withStep(text: string, index: number, step: 'x' | '-' | ''): str
 	return [word, ...parts, ...rest].filter(Boolean).join(' ');
 }
 
+/** Where a number is in the text of a line, in characters. */
+export function placeOfNumber(
+	text: string,
+	index: number
+): { start: number; length: number } | null {
+	const part = [...text.matchAll(/\S+/g)][index + 1];
+	return part ? { start: part.index, length: part[0].length } : null;
+}
+
 /** Writes a number of beats as a person does: 1/2, 3/4, 2. */
 export function writeBeats(value: number): string {
 	for (const parts of [1, 2, 4, 8, 16]) {

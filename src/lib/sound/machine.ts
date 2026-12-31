@@ -100,7 +100,7 @@ export const envelopeTimes = ({ start, fade }: Record<string, number>) => ({
 
 export class Machine {
 	/** Called for each note that leaves a node, for the picture on the screen. */
-	onNote: (node: string, time: number) => void = () => {};
+	onNote: (node: string, time: number, midi: number) => void = () => {};
 	/** Called for each step of a row, also for a rest. */
 	onStep: (node: string, time: number, step: number) => void = () => {};
 
@@ -228,7 +228,7 @@ export class Machine {
 	private emit(from: string, note: Note): void {
 		// The limit stops a circle of note cables, which makes notes without end.
 		if (this.notesLeft-- <= 0) return;
-		this.onNote(from, note.time);
+		this.onNote(from, note.time, note.midi);
 		for (const to of this.targets.get(from) ?? []) this.nodes.get(to)?.note(note);
 	}
 

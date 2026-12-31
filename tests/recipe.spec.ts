@@ -130,6 +130,35 @@ test('the recipe has the sockets of its box, and shows the data on its way', asy
 	await expect(recipe.locator('.socket.notes')).toHaveCount(0);
 });
 
+test('each line shows its number, and a line without effect says why', async ({ page }) => {
+	const row = (number: number) => page.getByRole('listitem').nth(number - 1);
+	const hint = row(1).getByText('Uden effekt: "random" bytter tallet ud.');
+	await line(page, 1).fill('steps 48 60');
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('random 50 50');
+	await expect(hint).toBeVisible();
+	await page.keyboard.press('Enter');
+	await page.keyboard.type('saw 3');
+
+	const light = row(1).locator('[data-step]');
+	const left = async () => (await light.boundingBox())!.x;
+	await keyboard(page).getByRole('button').first().focus();
+	await page.keyboard.press('a');
+	await expect(row(1).locator('.sign')).toHaveText('48');
+	await expect(row(2).locator('.sign')).toHaveText('50');
+	const first = await left();
+	await page.keyboard.press('a');
+	await expect(row(1).locator('.sign')).toHaveText('60');
+	expect(await left()).toBeGreaterThan(first);
+
+	await expect(hint).toBeHidden({ timeout: 10_000 });
+	await row(1).hover();
+	await expect(hint).toBeVisible();
+	await line(page, 2).fill('chance 10');
+	await expect(hint).toHaveCount(0);
+	await expect(row(2).locator('.sign')).toHaveText('~');
+});
+
 test('a new line lights up its slider on the box, and the old sliders stay still', async ({
 	page
 }) => {
