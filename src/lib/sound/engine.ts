@@ -54,7 +54,7 @@ export class Engine implements Server {
 		private readonly server: SuperSonic,
 		private readonly osc: typeof SuperSonic.osc,
 		readonly audio: AudioContext,
-		/** One for each output. Output 0 is the sound. The others carry signals to the screen. */
+		/** The first one has the sound. The others carry signals to the screen, but the second is free. */
 		readonly outputs: AnalyserNode[]
 	) {
 		if (!server.clock) throw new Error('The engine has no clock');
@@ -92,12 +92,18 @@ export class Engine implements Server {
 		if (server.clock) await hasTime(server.clock);
 		const split = audio.createChannelSplitter(OUTPUTS);
 		(server.node as unknown as AudioNode).connect(split);
-		split.connect(audio.destination, 0);
+		// Outputs 0 and 1 are the left and the right side of the sound.
+		const sound = audio.createChannelMerger(2);
+		split.connect(sound, 0, 0);
+		split.connect(sound, 1, 1);
+		sound.connect(audio.destination);
 		const outputs = Array.from({ length: OUTPUTS }, (_, i) => {
 			const analyser = audio.createAnalyser();
 			analyser.fftSize = 1024;
 			analyser.smoothingTimeConstant = 0.6;
-			split.connect(analyser, i);
+			// An analyser mixes the two sides of the sound.
+			if (i === 0) sound.connect(analyser);
+			else split.connect(analyser, i);
 			return analyser;
 		});
 		return new Engine(server, module.SuperSonic.osc, audio, outputs);

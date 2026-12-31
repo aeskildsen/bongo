@@ -56,14 +56,20 @@ interface Node {
 	clock?(running: boolean): void;
 }
 
+/** The words that repeat a sound. Each number is one echo, up to the most that the word can use. */
+const ECHOES: Record<string, { def: string; most: number }> = {
+	echo: { def: 'bgEcho', most: 8 },
+	pingpong: { def: 'bgPingpong', most: 1 }
+};
+
 export const SYNTH_DEFS = [
 	'bgWire',
 	'bgScope',
 	'bgMaster',
 	'bgPass',
-	'bgEcho',
+	...Object.values(ECHOES).map(({ def }) => def),
 	...Object.keys(WORDS)
-		.filter((word) => WORDS[word].gives === 'sound' && word !== 'echo')
+		.filter((word) => WORDS[word].gives === 'sound' && !ECHOES[word])
 		.map((word) => `bg_${word}`)
 ];
 
@@ -71,7 +77,9 @@ const HEAD = 0;
 const TAIL = 1;
 /** The buses after the outputs and the inputs of the server are free. */
 const FIRST_BUS = 40;
-const BUSES = 4000;
+const BUSES = 2000;
+/** A bus has a left and a right side. */
+const SIDES = 2;
 /** Longer than a person holds a key. */
 const HELD = 100_000;
 const MOST_VOICES = 64;
@@ -93,7 +101,7 @@ export class Machine {
 	private readonly nodes = new Map<string, Node>();
 	private readonly wires = new Map<string, number>();
 	private readonly targets = new Map<string, string[]>();
-	private readonly buses = Array.from({ length: BUSES }, (_, i) => FIRST_BUS + i);
+	private readonly buses = Array.from({ length: BUSES }, (_, i) => FIRST_BUS + i * SIDES);
 	private readonly speakerBus: number;
 	private readonly master: number;
 	private readonly end: number;
@@ -272,7 +280,7 @@ export class Machine {
 		this.server.send('/g_new', node.group, TAIL, this.root);
 		if (!instruction) this.makePass(node);
 		else if (WORDS[instruction.word].gives === 'notes') this.makeNotes(name, node);
-		else if (instruction.word === 'echo') this.makeEcho(node);
+		else if (ECHOES[instruction.word]) this.makeEcho(node);
 		else if (WORDS[instruction.word].takes === 'notes') this.makeSound(node);
 		else this.makeEffect(node);
 		return node;
@@ -327,11 +335,12 @@ export class Machine {
 	private makeEcho(node: Node): void {
 		// The sound itself goes straight through. Each number adds one echo.
 		this.inside(node, 'bgPass');
+		const { def, most } = ECHOES[node.instruction!.word];
 		const echoes: { id: number; maxtime: number }[] = [];
 		const stop = (echo: { id: number }) => this.server.send('/n_set', echo.id, 'gate', 0);
 		node.update = (next) => {
 			const { feedback, beats } = valuesOf(next);
-			const times = next.numbers.filter(isNumber).slice(0, 8);
+			const times = next.numbers.filter(isNumber).slice(0, most);
 			if (times.length === 0) times.push(beats);
 			while (echoes.length > times.length) stop(echoes.pop()!);
 			times.forEach((value, i) => {
@@ -343,7 +352,7 @@ export class Machine {
 					return;
 				}
 				if (echoes[i]) stop(echoes[i]);
-				echoes[i] = { maxtime, id: this.inside(node, 'bgEcho', { time, feedback, maxtime }) };
+				echoes[i] = { maxtime, id: this.inside(node, def, { time, feedback, maxtime }) };
 			});
 		};
 		node.update(node.instruction!);

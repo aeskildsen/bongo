@@ -61,6 +61,21 @@ test('an edit of one line does not touch an echo', () => {
 	expect(server.set(echo.args[1])).toEqual([]);
 });
 
+test('a ping pong has one echo that moves between the sides', () => {
+	const patch = oneBox('saw 3', 'pingpong 1/4 1/2');
+	set(patch);
+	machine.tempo(120);
+	const synths = server.started('bgPingpong');
+	expect(synths).toHaveLength(1);
+	const changes = server.set(synths[0].args[1]);
+	expect(control(changes.at(-1)!.args, 'time')).toBeCloseTo(0.125);
+	// Each bus has two sides, so no two buses are next to each other.
+	const buses = server.messages.flatMap(({ args }) =>
+		['in', 'out'].filter((name) => args.includes(name)).map((name) => +control(args, name))
+	);
+	expect(buses.filter((bus) => bus % 2)).toEqual([]);
+});
+
 test('the same graph again sends nothing', () => {
 	const patch = oneBox('metro 4', 'kick 5', 'room 3');
 	set(patch);

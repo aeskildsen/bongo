@@ -1,5 +1,6 @@
 /** What a box looks like. The recipe decides it, so a box that changes its recipe changes its face. */
 import type { LucideIcon } from '@lucide/svelte';
+import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import AudioLines from '@lucide/svelte/icons/audio-lines';
 import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
 import CircleDot from '@lucide/svelte/icons/circle-dot';
@@ -27,7 +28,8 @@ const BY_WORD: Record<string, LucideIcon> = {
 	kick: CircleDot,
 	snare: Drum,
 	hat: Disc,
-	echo: AudioLines
+	echo: AudioLines,
+	pingpong: ArrowLeftRight
 };
 const BY_CATEGORY: Record<Category, LucideIcon> = {
 	'make-notes': Metronome,

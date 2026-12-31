@@ -12,11 +12,12 @@ var gain = { |loud| (loud / 5) ** 1.5 }; // 5 changes nothing.
 var starts = { |start| 0.001 * (1500 ** (start / 10)) }; // 0 is 1 ms, 10 is 1.5 s.
 var seconds = { |fade| 0.04 * (100 ** (fade / 10)) }; // 0 is 40 ms, 5 is 0.4 s, 10 is 4 s.
 
+// Each bus has two sides, left and right. A sound is the same on both until an effect moves it.
 // A changer reads one bus and writes a different bus. The gate removes it without a click.
 var fx = { |name, func|
 defs.add(SynthDef(name, { |in, out, gate = 1, amount = 5, loud = 5|
 var env = EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2);
-Out.ar(out, SynthDef.wrap(func, nil, [In.ar(in), (amount / 10).clip(0, 1).lag(0.05)]) * env * gain.(loud).lag(0.05));
+Out.ar(out, SynthDef.wrap(func, nil, [In.ar(in, 2), (amount / 10).clip(0, 1).lag(0.05)]) * env * gain.(loud).lag(0.05));
 }));
 };
 // A maker starts one synth for each note. The synth removes itself.
@@ -28,7 +29,7 @@ var shape = Env([0, 1, (stay / 10) ** 1.5, 0], [starts.(start), long, long], [0,
 var env = EnvGen.ar(shape, gate * Trig1.kr(1, dur), doneAction: 2);
 var sig = SynthDef.wrap(func, nil, [freq.lag(0.04), (amount / 10).clip(0, 1), env, t_hit, long]);
 // OffsetOut starts the sound on the exact sample, not at the start of a block.
-OffsetOut.ar(out, sig * env * level);
+OffsetOut.ar(out, (sig * env * level) ! 2);
 }));
 };
 
@@ -36,11 +37,11 @@ OffsetOut.ar(out, sig * env * level);
 
 // InFeedback lets a cable go back to an earlier box. That cable is one block late.
 defs.add(SynthDef(\bgWire, { |in, out, gate = 1|
-Out.ar(out, InFeedback.ar(in) * EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2));
+Out.ar(out, InFeedback.ar(in, 2) * EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2));
 }));
-defs.add(SynthDef(\bgScope, { |in, out| Out.ar(out, InFeedback.ar(in)) }));
+defs.add(SynthDef(\bgScope, { |in, out| Out.ar(out, InFeedback.ar(in, 2).sum * 0.5) }));
 defs.add(SynthDef(\bgMaster, { |in, out = 0, vol = 0.4|
-var sig = LeakDC.ar(Sanitize.ar(In.ar(in))) * vol.lag(0.05);
+var sig = LeakDC.ar(Sanitize.ar(In.ar(in, 2))) * vol.lag(0.05);
 // The limiter and the clip keep the sound below half of the full scale.
 Out.ar(out, Limiter.ar(sig, 0.45, 0.003).clip2(0.5));
 }));
@@ -50,7 +51,16 @@ fx.(\bgPass, { |sig| sig });
 defs.add(SynthDef(\bgEcho, { |in, out, gate = 1, time = 0.3, feedback = 4, loud = 5, maxtime = 1|
 var env = EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2);
 var move = (SinOsc.ar(0.6) * 0.0007) + (SinOsc.ar(1.62) * 0.0001);
-var sig = DelayC.ar(In.ar(in) + LocalIn.ar(1), maxtime, (time.lag(0.15) + move).clip(0.003, maxtime));
+var sig = DelayC.ar(In.ar(in, 2) + LocalIn.ar(2), maxtime, (time.lag(0.15) + move).clip(0.003, maxtime));
+LocalOut.ar(HPF.ar(Sanitize.ar(sig).tanh, 40) * (feedback / 10 * 0.95).lag(0.05));
+Out.ar(out, sig * env * gain.(loud).lag(0.05));
+}, [nil, nil, nil, nil, nil, nil, \ir]));
+
+// The first echo is on the left. Each echo goes into the delay line of the other side.
+defs.add(SynthDef(\bgPingpong, { |in, out, gate = 1, time = 0.3, feedback = 6, loud = 5, maxtime = 1|
+var env = EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2);
+var back = LocalIn.ar(2);
+var sig = DelayC.ar([(In.ar(in, 2).sum * 0.5) + back[1], back[0]], maxtime, time.lag(0.15).clip(0.003, maxtime));
 LocalOut.ar(HPF.ar(Sanitize.ar(sig).tanh, 40) * (feedback / 10 * 0.95).lag(0.05));
 Out.ar(out, sig * env * gain.(loud).lag(0.05));
 }, [nil, nil, nil, nil, nil, nil, \ir]));

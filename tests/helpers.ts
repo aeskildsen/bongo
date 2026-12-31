@@ -64,3 +64,30 @@ export const PEAK = () => {
 /** The loudest sample until now. It cannot miss a short note, also when the computer is busy. */
 export const peak = (page: Page) =>
 	page.evaluate(() => (window as unknown as { peak: number }).peak);
+
+/** Records how much the left and the right side of the sound differ, from the start of the page. */
+export const SIDES = () => {
+	const state = window as unknown as { apart: number };
+	state.apart = 0;
+	const connect = AudioNode.prototype.connect as (...args: unknown[]) => AudioNode;
+	AudioNode.prototype.connect = function (this: AudioNode, ...args: unknown[]) {
+		if (args[0] instanceof AudioDestinationNode) {
+			const split = new ChannelSplitterNode(this.context, { numberOfOutputs: 2 });
+			connect.call(this, split);
+			const [left, right] = [0, 1].map((side) => {
+				const analyser = new AnalyserNode(this.context, { fftSize: 32768 });
+				connect.call(split, analyser, side);
+				return { analyser, wave: new Float32Array(analyser.fftSize) };
+			});
+			const loudest = (wave: Float32Array) =>
+				wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+			setInterval(() => {
+				for (const { analyser, wave } of [left, right]) analyser.getFloatTimeDomainData(wave);
+				state.apart = Math.max(state.apart, loudest(left.wave.map((s, i) => s - right.wave[i])));
+			}, 100);
+		}
+		return connect.apply(this, args);
+	} as typeof AudioNode.prototype.connect;
+};
+export const apart = (page: Page) =>
+	page.evaluate(() => (window as unknown as { apart: number }).apart);

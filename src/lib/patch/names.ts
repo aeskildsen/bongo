@@ -14,6 +14,7 @@ const NAMES: Record<ShelfName | 'Speaker', () => string> = {
 	Snare: m.box_snare,
 	Hat: m.box_hat,
 	Echo: m.box_echo,
+	'Ping pong': m.box_pingpong,
 	Empty: m.box_empty,
 	Speaker: m.box_speaker
 };

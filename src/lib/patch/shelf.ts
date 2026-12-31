@@ -18,6 +18,7 @@ export const SHELF = {
 	Snare: ['snare 5'],
 	Hat: ['hat 5'],
 	Echo: ['echo 1/2 3/4'],
+	'Ping pong': ['pingpong 1/2'],
 	Empty: ['']
 } satisfies Record<string, string[]>;
 

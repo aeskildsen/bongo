@@ -91,6 +91,7 @@ test('the bars and all keys fit on the screen, lying down', async ({ page }) => 
 });
 
 test('build, connect, open a recipe and hear a change', async ({ page }) => {
+	await page.addInitScript(PEAK);
 	await open(page);
 	await take(page, 'Kick', 'tap');
 	const kick = box(page, 'Stortromme');
@@ -108,7 +109,7 @@ test('build, connect, open a recipe and hear a change', async ({ page }) => {
 	await inside(page, '[aria-label="Opskrift"] [data-line]');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeInViewport();
 	await page.getByRole('button', { name: 'Prik til Stortromme' }).tap();
-	await isLoud(page);
+	await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.02);
 	await page.getByRole('button', { name: 'Luk' }).tap();
 	await expect(page.getByRole('navigation')).toBeVisible();
 });

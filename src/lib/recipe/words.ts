@@ -109,6 +109,7 @@ export const WORDS: Record<string, Word> = {
 	noise: sound('noise', 1, 3, 3),
 
 	echo: changeSound('echo 1/2', [beats(0.5)], [param('feedback', 0, 10, 4, 0.5)]),
+	pingpong: changeSound('pingpong 1/2', [beats(0.5)], [param('feedback', 0, 10, 6, 0.5)]),
 	wobble: effect('wobble'),
 	lowpass: effect('lowpass'),
 	highpass: effect('highpass'),
