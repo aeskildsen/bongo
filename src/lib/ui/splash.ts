@@ -1,4 +1,3 @@
-import { cubicOut } from 'svelte/easing';
 import type { TransitionConfig } from 'svelte/transition';
 
 /**
@@ -9,10 +8,11 @@ import type { TransitionConfig } from 'svelte/transition';
 export function splash(element: Element): TransitionConfig {
 	const active = getComputedStyle(element).getPropertyValue('--active');
 	const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-	const light = (part: number, rest: number) => {
+	const light = (_part: number, rest: number) => {
+		// The ring grows fast at first, and the color goes away slowly.
 		const color = (much: number) => `color-mix(in srgb, ${active} ${rest * much}%, transparent)`;
-		const ring = still ? 0 : 4 + part * 18;
+		const ring = still ? 0 : 22 * (1 - rest ** 3);
 		return `background: ${color(100)}; box-shadow: 0 0 0 ${ring}px ${color(70)}; border-radius: 8px;`;
 	};
-	return { duration: 1100, easing: cubicOut, css: light };
+	return { duration: 1400, css: light };
 }

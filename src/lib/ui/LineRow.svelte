@@ -14,8 +14,6 @@
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
 	import EnvelopeEditor from './EnvelopeEditor.svelte';
-	import LineSignal from './LineSignal.svelte';
-	import { narrow } from './screen.ts';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
 	import type { Stage } from './stage.svelte.ts';
@@ -213,11 +211,6 @@
 				<SettingsPicture {settings} />
 			</button>
 		{/if}
-		{#if word && !narrow.current}<LineSignal
-				player={stage.player}
-				line={line.id}
-				flow={word.gives}
-			/>{/if}
 		<button
 			type="button"
 			class="icon plain"
