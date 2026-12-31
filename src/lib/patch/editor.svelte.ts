@@ -1,7 +1,8 @@
 import type { Flow } from '../recipe/words.ts';
 import { readPatchGraph } from './graph.ts';
-import { newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
+import { MOST_PLACE, newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
 import { boxName, kindName } from './names.ts';
+import type { Steps } from './store.ts';
 
 const MOST_STEPS = 200;
 /** Changes of the same thing that follow each other in this time are one step of undo. */
@@ -20,8 +21,20 @@ export class Editor {
 	#future: Patch[] = $state.raw([]);
 	#last = { what: '', time: 0 };
 
-	constructor(patch: Patch) {
+	/** The steps of undo of the patches that were open before. */
+	readonly #others = new Map<string, Steps>();
+
+	constructor(patch: Patch, steps?: Steps) {
 		this.patch = patch;
+		if (steps) this.steps = steps;
+	}
+
+	get steps(): Steps {
+		return { past: this.#past, future: this.#future };
+	}
+	private set steps({ past, future }: Steps) {
+		this.#past = past;
+		this.#future = future;
 	}
 
 	readonly canUndo = $derived(this.#past.length > 0);
@@ -41,13 +54,18 @@ export class Editor {
 		edit(this.patch);
 	}
 
-	/** Opens a different patch. The steps of undo belong to the old one, so they go away. */
+	/** Opens a different patch. Each patch has its own steps of undo. */
 	open(patch: Patch): void {
-		this.#past = [];
-		this.#future = [];
+		this.#others.set(this.patch.id, this.steps);
+		this.steps = this.#others.get(patch.id) ?? { past: [], future: [] };
 		this.#last = { what: '', time: 0 };
 		this.#lastWords.clear();
 		this.patch = patch;
+	}
+
+	/** Shows a newer version of the same patch, for example from another tab. */
+	replace(newer: Patch): void {
+		this.change('replace', () => (this.patch = newer));
 	}
 
 	undo(): void {
@@ -104,7 +122,11 @@ export class Editor {
 	moveBox(id: string, x: number, y: number): void {
 		this.change(`move:${id}`, (patch) => {
 			const box = id === SPEAKER ? patch.speaker : patch.boxes.find((box) => box.id === id);
-			if (box) Object.assign(box, { x: Math.max(8, x), y: Math.max(28, y) });
+			if (box)
+				Object.assign(box, {
+					x: Math.min(MOST_PLACE, Math.max(8, x)),
+					y: Math.min(MOST_PLACE, Math.max(28, y))
+				});
 		});
 	}
 

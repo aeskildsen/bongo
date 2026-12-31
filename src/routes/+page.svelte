@@ -15,9 +15,10 @@
 
 	const SAVE_DELAY = 150;
 	const build = __BONGO_BUILD__;
-	const store = new PatchStore(localStorage, () => narrow.current);
+	const store = new PatchStore(localStorage, () => narrow.current, sessionStorage);
 	const player = new Player();
-	const editor = new Editor(store.open());
+	const first = store.open();
+	const editor = new Editor(first, store.steps(first.id));
 	const stage = new Stage(editor, player);
 	let running = $state(false);
 	let saved = $state(true);
@@ -39,6 +40,16 @@
 	$effect(() => player.volume(editor.patch.volume));
 	$effect(() => player.clock(running));
 
+	function leave() {
+		save();
+		store.saveSteps(editor.patch.id, editor.steps);
+	}
+	/** Another tab saved something. */
+	function changed({ key }: StorageEvent) {
+		const newer = store.changed(key, $state.snapshot(editor.patch));
+		if (newer) editor.replace(newer);
+	}
+
 	function keydown(event: KeyboardEvent) {
 		// The patch menu has its own keys.
 		if ((event.target as Element).closest?.('dialog')) return;
@@ -55,7 +66,7 @@
 	}
 </script>
 
-<svelte:window onkeydown={keydown} onpagehide={save} />
+<svelte:window onkeydown={keydown} onpagehide={leave} onstorage={changed} />
 
 <div class="app">
 	<header>

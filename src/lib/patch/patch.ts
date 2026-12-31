@@ -111,7 +111,9 @@ const list = (value: unknown): Data[] => (Array.isArray(value) ? value.filter(is
 const text = (value: unknown, other = ''): string => (typeof value === 'string' ? value : other);
 const number = (value: unknown, min: number, max: number, other: number): number =>
 	typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : other;
-const place = (value: unknown) => number(value, 0, 10_000, 40);
+/** A box cannot go farther away than this. */
+export const MOST_PLACE = 10_000;
+const place = (value: unknown) => number(value, 0, MOST_PLACE, 40);
 
 /**
  * Reads a patch from any version of Bongo. It repairs or drops the parts that it cannot use, and
@@ -164,5 +166,9 @@ export function readPatch(data: unknown): Patch | null {
 		cables: list(data.cables)
 			.map(({ from, to }) => ({ from: text(from), to: text(to) }))
 			.filter(({ from, to }) => starts.has(from) && (starts.has(to) || to === SPEAKER))
+			.filter(
+				({ from, to }, i, all) =>
+					all.findIndex((other) => other.from === from && other.to === to) === i
+			)
 	};
 }

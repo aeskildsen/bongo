@@ -90,3 +90,18 @@ test.fails('many clicks on Stop do not break a large patch', () => {
 	for (let i = 0; i < 12; i++) machine.silence();
 	expect(sent.filter(({ args }) => args.includes(undefined as never))).toEqual([]);
 });
+
+test.fails('many long notes do not stop the drum of another machine', () => {
+	const boxes = [
+		newBox('', ['metro 8', 'chord 0 4 7 12', 'bell 3'], 0, 0),
+		newBox('', ['metro 8', 'chord 0 4 7 12', 'strings 3'], 0, 0),
+		newBox('', ['metro 4', 'kick 5'], 0, 0)
+	];
+	const cables = boxes.map(({ id }) => ({ from: id, to: SPEAKER }));
+	const { machine, server, sounds } = play({ ...startPatch(), boxes, cables });
+	machine.tempo(120);
+	machine.clock(true);
+	for (server.time = 0; server.time < 10; server.time += 0.025) machine.tick();
+	// Two beats in a second.
+	expect(sounds('kick').length).toBeGreaterThanOrEqual(19);
+});

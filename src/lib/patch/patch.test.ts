@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { readPatchGraph } from './graph.ts';
 import { readPatch, SPEAKER, startPatch } from './patch.ts';
 import { PatchStore, type PatchStorage } from './store.ts';
@@ -113,12 +113,12 @@ describe('many patches', () => {
 		expect(names).toEqual(Array.from({ length: 11 }, (_, i) => `Bongo ${i + 1}`));
 	});
 
-	test('do not include a damaged one, and do not remove it', () => {
+	test('include a damaged one, and tell that it is damaged', () => {
 		const storage = memory();
 		const store = new PatchStore(storage);
 		storage.setItem('bongo:patch:bad', '{"boxes":');
 		store.save(store.fresh());
-		expect(store.list()).toHaveLength(1);
+		expect(store.list().map(({ damaged }) => damaged)).toEqual([true, undefined]);
 		expect(storage.getItem('bongo:patch:bad')).toBe('{"boxes":');
 	});
 
@@ -127,12 +127,58 @@ describe('many patches', () => {
 		const [one, two] = [startPatch('One'), startPatch('Two')];
 		store.save(one);
 		store.save(two);
-		store.remove(one.id);
+		store.remove(one);
+		expect(store.bin()).toEqual([{ id: one.id, name: 'One' }]);
 		expect(store.list().map(({ name }) => name)).toEqual(['Two']);
-		store.putBack(one);
+		store.putBack(one.id);
+		expect(store.bin()).toEqual([]);
 		expect(store.load(one.id)).toEqual(one);
 		expect(store.open().id).toBe(two.id);
 	});
+});
+
+describe('two tabs', () => {
+	test('a tab without changes does not write', () => {
+		const storage = memory();
+		const patch = startPatch();
+		new PatchStore(storage).save(patch);
+		const old = new PatchStore(storage);
+		const seen = old.open();
+		new PatchStore(storage).save({ ...patch, tempo: 200 });
+		old.save(seen);
+		expect(old.load(patch.id)!.tempo).toBe(200);
+		expect(old.changed(`bongo:patch:${patch.id}`, seen)!.tempo).toBe(200);
+	});
+
+	test('a tab with a change keeps its own version', () => {
+		const storage = memory();
+		const store = new PatchStore(storage);
+		const patch = startPatch();
+		store.save(patch);
+		expect(store.changed(`bongo:patch:${patch.id}`, { ...patch, tempo: 90 })).toBeNull();
+	});
+});
+
+test('work stays in memory when the browser cannot save it', () => {
+	const store = new PatchStore(memory(10));
+	const [one, two] = [startPatch('One'), startPatch('Two')];
+	expect(store.save(one)).toBe(false);
+	expect(store.save(two)).toBe(false);
+	expect(store.load(one.id)).toEqual(one);
+	expect(store.list()).toHaveLength(2);
+});
+
+test('a deleted patch goes away after some weeks', () => {
+	vi.useFakeTimers({ now: 0 });
+	const store = new PatchStore(memory());
+	const patch = startPatch();
+	store.save(patch);
+	store.remove(patch);
+	vi.setSystemTime(20 * 24 * 3600 * 1000);
+	expect(store.bin()).toHaveLength(1);
+	vi.setSystemTime(40 * 24 * 3600 * 1000);
+	expect(store.bin()).toHaveLength(0);
+	vi.useRealTimers();
 });
 
 test('an older patch has the kind of a box in its name', () => {
