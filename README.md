@@ -15,4 +15,4 @@ This is a proof of concept. Your work stays in your own browser, and a later ver
 
 ## Licence
 
-AGPL-3.0-or-later. The sound comes from [flux-engine](https://github.com/aeskildsen/flux-engine), which contains SuperSonic and SuperCollider's scsynth.
+AGPL-3.0-or-later. The sound comes from [flux-engine](https://github.com/aeskildsen/flux-engine), which contains SuperSonic and SuperCollider's scsynth. The icons come from [Lucide](https://lucide.dev/) (ISC licence).
