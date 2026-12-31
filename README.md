@@ -1,6 +1,6 @@
 # Bongo
 
-Bongo is a tool in the browser for building sounding things that are your own, however strange: instruments that you play, machines that play themselves, and all things between. It is made for young people of 7 to 15 years in [Coding Pirates](https://codingpirates.dk/), and for everyone else who likes to try.
+Bongo is a tool in the browser for building sounding things that are your own, however strange: instruments that you play, music that plays itself, and all things between. It is made for young people of 7 to 15 years in [Coding Pirates](https://codingpirates.dk/), and for everyone else who likes to try.
 
 **Try it: [aeskildsen.github.io/bongo](https://aeskildsen.github.io/bongo/)**. Use a new version of Firefox, Chrome or Edge, on a computer or a phone.
 

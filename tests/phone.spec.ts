@@ -131,7 +131,7 @@ test('a finger on a box moves the canvas, and not the box', async ({ page, brows
 	await send('touchStart');
 	for (let by = 10; by <= 150; by += 10) await send('touchMove', by);
 	await send('touchEnd');
-	const canvas = page.getByRole('region', { name: 'Dine bokse' });
+	const canvas = page.getByRole('region', { name: 'Dine maskiner' });
 	await expect.poll(() => canvas.evaluate((element) => element.scrollTop)).toBeGreaterThan(80);
 	await page.waitForTimeout(300);
 	expect(await patch(page)).toEqual(before);

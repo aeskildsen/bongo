@@ -25,7 +25,7 @@ test('the language changes, stays after a reload, and keeps the patch', async ({
 test('boxes follow the language until a person names them', async ({ page }) => {
 	await open(page);
 	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
-	const name = page.getByRole('textbox', { name: 'Boksens navn' });
+	const name = page.getByRole('textbox', { name: 'Maskinens navn' });
 	await expect(name).toHaveAttribute('placeholder', 'Lydkilde');
 	await name.fill('Monster');
 	await page.getByRole('button', { name: 'Luk' }).click();

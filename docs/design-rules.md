@@ -14,11 +14,11 @@ This is a draft. The rules come from research on children, on coding tools and o
 
 ## Start
 
-| #   | Rule                                                                                              | Basis                    | Check  |
-| --- | ------------------------------------------------------------------------------------------------- | ------------------------ | ------ |
-| 1   | The first screen is a small machine that works. One key press gives a sound. No tour comes first. | strong [1], practice [2] | test   |
-| 2   | A new box or line has values that give a result immediately.                                      | practice [2]             | test   |
-| 3   | Help never blocks the screen. A coding pirate can close it, and it stays closed.                  | strong [3], practice [4] | person |
+| #   | Rule                                                                                                 | Basis                    | Check  |
+| --- | ---------------------------------------------------------------------------------------------------- | ------------------------ | ------ |
+| 1   | The first screen is a small instrument that works. One key press gives a sound. No tour comes first. | strong [1], practice [2] | test   |
+| 2   | A new machine or line has values that give a result immediately.                                     | practice [2]             | test   |
+| 3   | Help never blocks the screen. A coding pirate can close it, and it stays closed.                     | strong [3], practice [4] | person |
 
 ## Pictures and words
 
@@ -41,6 +41,7 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 
 | Say                            | Do not say                       | Why                                                         |
 | ------------------------------ | -------------------------------- | ----------------------------------------------------------- |
+| machine                        | box, module, object              | It does something, and you build it                         |
 | `echo`                         | delay line, feedback coefficient | Everyone knows an echo                                      |
 | `wobble`                       | wow and flutter, LFO             | You hear it at once                                         |
 | `dirt`                         | waveshaping, saturation          | It sounds dirty                                             |
@@ -54,29 +55,29 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 | #   | Rule                                                                                  | Basis           | Check |
 | --- | ------------------------------------------------------------------------------------- | --------------- | ----- |
 | 10  | A change is audible at once. There is no "run" button between a change and its sound. | practice [2]    | test  |
-| 11  | Each box and cable shows its signal, and which way it goes.                           | practice [8]    | test  |
-| 12  | A closed box shows its most important values. They are always the current ones.       | practice [2, 8] | test  |
+| 11  | Each machine and cable shows its signal, and which way it goes.                       | practice [8]    | test  |
+| 12  | A closed machine shows its most important values. They are always the current ones.   | practice [2, 8] | test  |
 
 ## Trying things safely
 
-| #   | Rule                                                                                                                   | Basis              | Check |
-| --- | ---------------------------------------------------------------------------------------------------------------------- | ------------------ | ----- |
-| 13  | Every change can be undone. Work is saved without a button.                                                            | practice, some [9] | test  |
-| 14  | A button that stops all sound is always visible.                                                                       | some [9]           | test  |
-| 15  | Prevent mistakes: show where a cable can go, and keep numbers inside their limits.                                     | practice [2]       | test  |
-| 16  | A problem is shown at the box or line that has it, with what to do. No codes and no blame. The rest continues to play. | some [10]          | test  |
-| 17  | A loose cable end looks loose. Moving a box never makes a connection.                                                  | practice [4]       | test  |
-| 18  | The volume has a limit that no patch can pass.                                                                         | some [11]          | test  |
+| #   | Rule                                                                                                                       | Basis              | Check |
+| --- | -------------------------------------------------------------------------------------------------------------------------- | ------------------ | ----- |
+| 13  | Every change can be undone. Work is saved without a button.                                                                | practice, some [9] | test  |
+| 14  | A button that stops all sound is always visible.                                                                           | some [9]           | test  |
+| 15  | Prevent mistakes: show where a cable can go, and keep numbers inside their limits.                                         | practice [2]       | test  |
+| 16  | A problem is shown at the machine or line that has it, with what to do. No codes and no blame. The rest continues to play. | some [10]          | test  |
+| 17  | A loose cable end looks loose. Moving a machine never makes a connection.                                                  | practice [4]       | test  |
+| 18  | The volume has a limit that no patch can pass.                                                                             | some [11]          | test  |
 
 ## Hands
 
-| #   | Rule                                                                                                                                        | Basis                         | Check |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----- |
-| 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                   | strong [12], standard (2.5.7) | test  |
-| 20  | Everything works with only the keyboard, and the focus is always visible.                                                                   | standard (2.1.1, 2.4.7)       | test  |
-| 21  | Things that you press or grab are 44 pixels or more. Text buttons inside a recipe can be 32 pixels high.                                    | some [12], the sizes are ours | test  |
-| 22  | A letter plays a note only while the keyboard box is active. The whole box then clearly shows that it is active, not only with a thin line. | standard (2.1.4, 2.4.7), ours | test  |
-| 23  | Movement on the screen stops when the computer asks for less movement.                                                                      | standard (2.2.2)              | test  |
+| #   | Rule                                                                                                                                                | Basis                         | Check |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----- |
+| 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                           | strong [12], standard (2.5.7) | test  |
+| 20  | Everything works with only the keyboard, and the focus is always visible.                                                                           | standard (2.1.1, 2.4.7)       | test  |
+| 21  | Things that you press or grab are 44 pixels or more. Text buttons inside a recipe can be 32 pixels high.                                            | some [12], the sizes are ours | test  |
+| 22  | A letter plays a note only while the keyboard machine is active. The whole machine then clearly shows that it is active, not only with a thin line. | standard (2.1.4, 2.4.7), ours | test  |
+| 23  | Movement on the screen stops when the computer asks for less movement.                                                                              | standard (2.2.2)              | test  |
 
 ## Respect
 
@@ -92,7 +93,7 @@ Automatic tools find only a part of the accessibility problems. A person must al
 ## What we do not know
 
 - No study compares icons with and without words for ages 7 to 15. Show the icons to some coding pirates and ask what they do.
-- No study tests how children connect boxes with cables. The nearest is a small one with Pure Data [11].
+- No study tests how children connect machines with cables. The nearest is a small one with Pure Data [11].
 - The words in the recipes are English by choice. A study of Minecraft Education in Thailand found that limited English was a difficulty for about a fifth of the pupils [15]. Look for this in the class.
 
 ## Sources

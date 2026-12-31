@@ -8,7 +8,7 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 
 ### Added
 
-- Boxes with cables between them. The inside of a box is a recipe, with one word on each line.
+- Machines with cables between them. The inside of a machine is a recipe, with one word on each line.
 - Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
 - Editors for envelopes, rhythms and echoes.
 - Many patches, which the browser saves without a button.
