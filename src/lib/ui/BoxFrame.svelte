@@ -82,18 +82,19 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	bind:this={frame}
-	class={['box', { carried, opened: stage.opened === id }]}
+	class={['box', 'plate', { carried, opened: stage.opened === id }]}
 	style:left="{place.x}px"
 	style:top="{place.y}px"
 	style:width="{stage.widthOf(id)}px"
+	style:--tint={stage.colorOf(id)}
 	data-box={id}
 	bind:clientHeight={stage.heights[id]}
 	onpointerdown={pointerdown}
 >
-	<header style:background={stage.colorOf(id)}>
+	<header>
 		<button
 			type="button"
-			class="name"
+			class="name flat"
 			aria-label={m.move_box({ name })}
 			aria-pressed={carried}
 			onclick={click}
@@ -114,53 +115,46 @@
 <style>
 	.box {
 		position: absolute;
-		background: var(--card);
-		outline: 3px solid var(--ink);
+		outline: var(--stroke) solid var(--rim);
 		touch-action: manipulation;
 		cursor: grab;
 		scroll-margin: 24px;
 	}
 	.opened {
+		--rim: var(--ink);
 		z-index: 5;
-		outline-width: 6px;
+		outline-width: var(--stroke-this);
 	}
 	.body {
-		padding: 10px 14px 26px;
+		padding: var(--space-3) var(--space-4) var(--space-5);
 	}
+	/* The dark edge makes the yellow visible on the canvas. */
 	.carried {
-		outline: 6px solid var(--active);
+		--rim: var(--active-edge);
+		outline: var(--stroke-this) solid var(--active);
+		box-shadow:
+			0 0 0 6px var(--rim),
+			0 10px 0 var(--rim),
+			var(--float);
 	}
 	header {
 		display: flex;
-		gap: 4px;
-		padding: 12px 10px 8px 14px;
-		border-bottom: 3px solid var(--ink);
+		gap: var(--space-2);
+		padding: var(--space-4) var(--space-3) var(--space-3) var(--space-4);
 	}
-	.name {
+	header .name {
+		--face: none;
+		--face-hover: none;
 		flex: 1;
 		min-width: 0;
 		border: 0;
-		border-radius: 0;
 		padding: 0;
-		background: none;
 		justify-content: start;
-		gap: 8px;
+		font-weight: 700;
 		text-align: left;
 		line-height: 1.1;
 		cursor: grab;
 		touch-action: none;
-	}
-	/* These buttons are on a color. */
-	header :global(button.icon) {
-		background: var(--card);
-	}
-	@media (hover: hover) {
-		header :global(button.icon:hover:not(:disabled)) {
-			background: var(--button-hover);
-		}
-		.name:hover:not(:disabled) {
-			background: none;
-		}
 	}
 	.name span {
 		overflow-wrap: anywhere;

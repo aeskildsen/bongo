@@ -15,7 +15,7 @@
 	const span = $derived(Math.max(12, Math.max(...sounding) - low));
 </script>
 
-<div data-bars aria-hidden="true">
+<div data-bars class="display" aria-hidden="true">
 	{#each notes as note, step (step)}
 		<span
 			class={{ now: light.step === step, rest: note === null }}
@@ -28,11 +28,10 @@
 	div {
 		display: flex;
 		align-items: end;
-		gap: 3px;
+		gap: var(--space-1);
 		height: 70px;
-		padding: 6px;
-		margin-bottom: 4px;
-		background: var(--paper);
+		padding: var(--space-3);
+		margin-bottom: var(--space-2);
 	}
 	span {
 		flex: 1;

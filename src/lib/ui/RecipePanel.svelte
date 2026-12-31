@@ -14,8 +14,10 @@
 	import { placeFor } from '#lib/recipe/place.js';
 	import { inputOf, outputOf, type Hint } from '#lib/recipe/recipe.js';
 	import { iconFor } from './icons.ts';
+	import IconButton from './IconButton.svelte';
 	import LookPicker from './LookPicker.svelte';
 	import FlowDots from './FlowDots.svelte';
+	import Socket from './Socket.svelte';
 	import SoundLanes from './SoundLanes.svelte';
 	import LineRow from './LineRow.svelte';
 	import WordPicker from './WordPicker.svelte';
@@ -180,15 +182,17 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <section bind:this={panel} aria-label={m.recipe()} onkeydown={keydown}>
 	<!-- The frame is the box itself, seen from the inside. -->
-	<div class="frame" data-frame>
+	<div class="frame plate" style:--tint={stage.colorOf(box.id)} data-frame>
 		{#each recipe?.takes ?? [] as flow (flow)}
 			<i
 				class={['socket', 'in', flow]}
 				data-node={inputOf(box.id, flow)}
 				data-sound={flow === 'sound' ? inputOf(box.id, flow) : undefined}
-			></i>
+			>
+				<Socket {flow} />
+			</i>
 		{/each}
-		<header style:background={stage.colorOf(box.id)}>
+		<header>
 			<Picture size={26} aria-hidden="true" />
 			<input
 				type="text"
@@ -202,27 +206,20 @@
 					editor.change(`name:${box.id}`, () => (box.name = name));
 				}}
 			/>
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.look()}
-				title={m.look()}
+			<IconButton
+				icon={Palette}
+				label={m.look()}
+				class={{ chosen: styling }}
 				aria-expanded={styling}
 				onclick={() => (styling = !styling)}
-			>
-				<Palette aria-hidden="true" />
-			</button>
+			/>
 			<!-- A change must be easy to hear, also when the recipe hides the box. -->
 			{#if recipe?.takes.includes('notes')}
-				<button
-					type="button"
-					class="icon"
-					aria-label={m.poke({ name: boxName(box) })}
-					title={m.poke({ name: boxName(box) })}
+				<IconButton
+					icon={Pointer}
+					label={m.poke({ name: boxName(box) })}
 					onclick={() => stage.player.poke(inputOf(box.id, 'notes'))}
-				>
-					<Pointer aria-hidden="true" />
-				</button>
+				/>
 			{/if}
 			<button type="button" onclick={() => stage.close()}>
 				<X size={20} aria-hidden="true" /><span class="wide">{m.close()}</span>
@@ -299,7 +296,9 @@
 				class={['socket', 'out', recipe.gives]}
 				data-node={outputOf(box.id)}
 				data-sound={recipe.gives === 'sound' ? outputOf(box.id) : undefined}
-			></i>
+			>
+				<Socket flow={recipe.gives} />
+			</i>
 		{/if}
 	</div>
 	<!-- The help is always at the same place, so that nothing moves when the cursor goes to a different line. -->
@@ -313,27 +312,28 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		/* The sockets are on the edge of the frame. */
-		padding: 26px 14px 0;
+		padding: 0 var(--space-4);
 		background: var(--bench);
-		border-left: 3px solid var(--ink);
 	}
 	.frame {
+		/* The lanes of data and of sound, and the text beside them. */
 		--lane-notes: 67px;
 		--lane-sound: 87px;
+		--beside-lanes: 106px;
+		/* The sockets are on the edge of the frame. */
+		--socket-room: 26px;
 		position: relative;
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		background: var(--card);
-		border: 3px solid var(--ink);
+		margin-top: var(--socket-room);
+		border: var(--stroke) solid var(--rim);
 	}
 	header {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		padding: 12px 8px 8px 10px;
-		border-bottom: 3px solid var(--ink);
+		gap: var(--space-2);
+		padding: var(--space-4) var(--space-3) var(--space-3);
 	}
 	header > :global(svg) {
 		flex: none;
@@ -342,18 +342,17 @@
 		flex: 1;
 		min-width: 0;
 		min-height: var(--press);
-		padding: 0 6px;
-		font: 700 20px system-ui;
+		padding: 0 var(--space-2);
+		font: 700 var(--text-code) var(--font);
 		color: inherit;
 		background: none;
 		border: 0;
+		/* You can write here. */
+		border-bottom: var(--stroke-quiet) solid var(--rim);
 	}
 	header input::placeholder {
 		color: inherit;
 		opacity: 1;
-	}
-	header button {
-		background: var(--card);
 	}
 	.recipe {
 		min-height: 0;
@@ -361,7 +360,7 @@
 	}
 	.inside {
 		position: relative;
-		padding-right: 6px;
+		padding-right: var(--space-2);
 	}
 	ol {
 		list-style: none;
@@ -374,45 +373,16 @@
 	}
 	.end p {
 		margin: 0;
-		padding: 9px 0 9px 108px;
+		padding: var(--space-3) 0 var(--space-3) var(--beside-lanes);
 		font-weight: 600;
 	}
 	.socket {
 		position: absolute;
-		left: var(--lane-sound);
-	}
-	.socket.notes {
-		left: var(--lane-notes);
-	}
-	/* The lane of the data. */
-	.choice {
-		position: relative;
-		padding: 4px 0 10px 104px;
-	}
-	.end i,
-	.add i,
-	.choice > i {
-		position: absolute;
-		left: var(--lane-notes);
-		background: var(--notes);
-		top: 0;
-		bottom: 0;
-		width: 5px;
-		margin-left: -2.5px;
-	}
-	.socket {
 		z-index: 4;
-		width: 22px;
-		height: 22px;
-		margin-left: -11px;
-		border: 3px solid var(--card);
-		outline: 2px solid var(--ink);
-		background: var(--sound);
-		border-radius: 50%;
+		left: calc(var(--lane-sound) - 11px);
 	}
 	.socket.notes {
-		background: var(--notes);
-		border-radius: 0;
+		left: calc(var(--lane-notes) - 11px);
 	}
 	.in {
 		top: -13px;
@@ -420,19 +390,34 @@
 	.out {
 		bottom: -13px;
 	}
+	.choice {
+		position: relative;
+		padding: var(--space-2) 0 var(--space-3) var(--beside-lanes);
+	}
+	/* The lane of the data. */
+	.end i,
+	.add i,
+	.choice > i {
+		position: absolute;
+		left: calc(var(--lane-notes) - 2.5px);
+		background: var(--notes);
+		top: 0;
+		bottom: 0;
+		width: 5px;
+	}
 	.add {
 		position: relative;
-		padding: 4px 0 6px 106px;
+		padding: var(--space-2) 0 var(--space-3) var(--beside-lanes);
 	}
 	.help {
 		min-height: 46px;
-		margin: 24px 0 0;
-		padding: 0 0 10px;
+		margin: var(--space-6) 0 0;
+		padding: 0 0 var(--space-3);
 	}
 	/* The words need all of a narrow panel. */
 	@media (max-width: 1300px), (max-height: 500px) {
 		.choice {
-			padding-left: 6px;
+			padding-left: var(--space-2);
 		}
 	}
 	@media (max-width: 860px), (max-height: 500px) {
@@ -440,13 +425,14 @@
 			position: absolute;
 			inset: 0;
 			z-index: 5;
-			padding: 20px 8px 0;
-			border: 0;
+			padding: 0 var(--space-3);
+		}
+		.frame {
+			--socket-room: 20px;
 		}
 		.help {
 			min-height: 30px;
-			margin-top: 18px;
-			padding-bottom: 6px;
+			padding-bottom: var(--space-2);
 		}
 	}
 	/* A phone on its side has little height, so all of it moves together. */
@@ -460,8 +446,7 @@
 		/* The button that closes the recipe is always there. */
 		header {
 			position: sticky;
-			/* The space above the header must not show the lines that move below it. */
-			top: -20px;
+			top: 0;
 			z-index: 5;
 		}
 	}

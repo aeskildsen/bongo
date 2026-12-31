@@ -26,7 +26,7 @@
 	svg {
 		display: block;
 		height: 84px;
-		margin: 2px auto 6px;
+		margin: var(--space-1) auto var(--space-3);
 	}
 	path,
 	circle {
@@ -37,7 +37,7 @@
 		stroke-linejoin: round;
 	}
 	.body {
-		fill: var(--paper);
+		fill: var(--well);
 	}
 	.lit {
 		fill: var(--notes);

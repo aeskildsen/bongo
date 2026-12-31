@@ -9,6 +9,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { FIRST_NAME, type Patch } from '#lib/patch/patch.js';
 	import type { PatchName, PatchStore } from '#lib/patch/store.js';
+	import IconButton from './IconButton.svelte';
 	import LetterSetting from './LetterSetting.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import { once } from './press.ts';
@@ -140,15 +141,11 @@
 					</button>
 				{/if}
 				{#if !removed.includes(patch.id)}
-					<button
-						type="button"
-						class="icon"
-						aria-label={m.remove_patch({ name: nameOf(patch) })}
-						title={m.remove_patch({ name: nameOf(patch) })}
+					<IconButton
+						icon={Trash}
+						label={m.remove_patch({ name: nameOf(patch) })}
 						onclick={once(() => remove(patch))}
-					>
-						<Trash aria-hidden="true" />
-					</button>
+					/>
 				{/if}
 			</li>
 		{/each}
@@ -178,7 +175,7 @@
 <style>
 	@media (max-width: 860px), (max-height: 500px) {
 		.open {
-			padding: 0 10px;
+			padding: 0 var(--space-3);
 		}
 	}
 	.open span {
@@ -190,31 +187,33 @@
 	dialog {
 		width: min(460px, calc(100vw - 24px));
 		max-height: 85dvh;
-		padding: 16px;
+		padding: var(--space-5);
 		color: inherit;
-		border: 3px solid var(--ink);
+		border: 0;
+		border-radius: var(--round-plate);
+		box-shadow: var(--float);
 	}
 	dialog::backdrop {
-		background: #23252f99;
+		background: var(--shade-strong);
 	}
 	.title,
 	li {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 8px;
+		gap: var(--space-3);
 	}
 	h2 {
 		margin: 0;
-		font-size: 22px;
+		font-size: var(--text-title);
 	}
 	.new {
 		width: 100%;
-		margin: 14px 0 10px;
+		margin: var(--space-4) 0;
 	}
 	ul {
 		display: grid;
-		gap: 8px;
+		gap: var(--space-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -224,28 +223,31 @@
 		flex: 1;
 		min-width: 0;
 		min-height: var(--press);
-		padding: 0 12px;
+		padding: 0 var(--space-4);
 		justify-content: start;
 		overflow-wrap: anywhere;
 		text-align: left;
 	}
+	/* The name of the open patch. A line below it says that you can write here. */
 	input {
-		font: 700 16px system-ui;
+		font: 700 var(--text) var(--font);
 		color: inherit;
-		background: var(--card);
-		border: 3px solid var(--ink);
+		background: var(--well);
+		border: 0;
+		border-bottom: var(--stroke) solid var(--line);
+		border-radius: var(--round-small) var(--round-small) 0 0;
 	}
 	.gone {
-		padding: 0 12px;
+		padding: 0 var(--space-4);
 		color: var(--quiet);
 		overflow-wrap: anywhere;
 	}
 	h3 {
-		margin: 18px 0 8px;
-		font-size: 16px;
+		margin: var(--space-5) 0 var(--space-3);
+		font-size: var(--text);
 	}
 	.more {
-		margin-top: 14px;
+		margin-top: var(--space-4);
 	}
 	.more :global(a) {
 		color: var(--sound);

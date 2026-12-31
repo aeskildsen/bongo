@@ -14,21 +14,26 @@ These are the shared commands. `just test` needs podman.
 
 These are the commands behind them:
 
-| Command             | What it does                                              |
-| ------------------- | --------------------------------------------------------- |
-| `pnpm install`      | Gets the packages                                         |
-| `pnpm dev`          | Starts the site for development                           |
-| `pnpm build`        | Makes the site in `build/`                                |
-| `pnpm check`        | Checks the types and the accessibility warnings of Svelte |
-| `pnpm lint`         | Checks the format and the code rules                      |
-| `pnpm test`         | Runs the tests that need no browser                       |
-| `pnpm test:browser` | Runs the tests in all browsers, without sound in the room |
+| Command             | What it does                                                            |
+| ------------------- | ----------------------------------------------------------------------- |
+| `pnpm install`      | Gets the packages                                                       |
+| `pnpm dev`          | Starts the site for development                                         |
+| `pnpm build`        | Makes the site in `build/`                                              |
+| `pnpm check`        | Checks the types and the accessibility warnings of Svelte               |
+| `pnpm lint`         | Checks the format and the code rules                                    |
+| `pnpm test`         | Runs the tests that need no browser                                     |
+| `pnpm test:browser` | Runs the tests in all browsers, without sound in the room               |
+| `pnpm screens`      | Takes pictures of the most important states, for a computer and a phone |
 
 `pnpm test:browser` tests the built site at `/bongo/`, the same as GitHub Pages. Build it first with `BASE_PATH=/bongo pnpm build`. Firefox needs `libpulse` and a sound server; without them its audio clock stands still and the sound tests fail.
 
 The browser tests have four projects: `chromium` and `firefox` for a computer, and `android` and `iphone` for a phone. `iphone` uses WebKit, the engine of Safari. It is not a real iPhone, so try a real one before a release. To run one project, add `--project=iphone`.
 
 `tests/misuse.spec.ts` and `src/lib/sound/misuse.test.ts` have the things that children do and that the interface does not expect. Each test tells what must happen. For a problem that you cannot correct now, use `test.fails` (Vitest) or `test.fail` (Playwright). Such a test tells you when the problem is gone.
+
+`pnpm screens` puts its pictures in `test-results/screens/`, or in a folder that you name. Take them before and after a change in the interface, and compare. The two `sheet-` pictures show all states at once. It starts the site itself, so it needs no build.
+
+Colors, text sizes, spaces, corners and strokes are in `src/tokens.css`. The lint finds other values in the components. [Look](docs/design-rules.md#look) tells what each of them means.
 
 Interface text goes in `messages/da.json` and `messages/en.json`, never in the code. The lint finds text in the markup.
 

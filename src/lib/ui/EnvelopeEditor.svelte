@@ -131,7 +131,7 @@
 		stroke-width: 2;
 	}
 	.fill {
-		fill: #2467c922;
+		fill: var(--sound-pale);
 	}
 	.curve {
 		fill: none;
@@ -162,23 +162,21 @@
 		stroke-width: 4;
 	}
 	.dot {
-		fill: var(--active);
+		fill: var(--card);
 		stroke: var(--ink);
 		stroke-width: 3;
 	}
+	g:focus .dot {
+		fill: var(--active);
+	}
 	text {
-		font: 600 14px system-ui;
+		font: 600 var(--text-small) var(--font);
 		fill: var(--ink);
 	}
 	label {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--space-3);
 		min-height: var(--press);
-	}
-	input {
-		width: 22px;
-		height: 22px;
-		accent-color: var(--sound);
 	}
 </style>

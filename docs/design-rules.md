@@ -22,14 +22,14 @@ This is a draft. The rules come from research on children, on coding tools and o
 
 ## Pictures and words
 
-| #   | Rule                                                                                                                                                                                                                                                | Basis                          | Check  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ------ |
-| 4   | If a picture can show it, show it. Do not add a sentence that says the same.                                                                                                                                                                        | some [5]                       | person |
-| 5   | Buttons with only an icon are few. Use one only if it is easy to recognise and can mean only one thing, because each new icon makes the others harder to find. Play, stop, volume and trash can work alone. Other icons have one word next to them. | some [6], ours                 | person |
-| 6   | A sentence in the interface is short: 12 words at most.                                                                                                                                                                                             | some [7], the limit is ours    | test   |
-| 7   | All interface text comes from `messages/`, Danish first. The words in the recipes are English.                                                                                                                                                      | ours                           | lint   |
-| 8   | Use the word that a coding pirate can explain after they hear the sound once. See [Words for sounds](#words-for-sounds). No baby talk, praise or points.                                                                                            | some [7], ours                 | person |
-| 9   | Two things that act differently also look different, in shape and not only in colour. Things that you press have round corners. All other things, also machines, have sharp corners.                                                                | practice [4], standard (1.4.1) | person |
+| #   | Rule                                                                                                                                                                                                                                                | Basis                                | Check  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------ |
+| 4   | If a picture can show it, show it. Do not add a sentence that says the same.                                                                                                                                                                        | some [5]                             | person |
+| 5   | Buttons with only an icon are few. Use one only if it is easy to recognise and can mean only one thing, because each new icon makes the others harder to find. Play, stop, volume and trash can work alone. Other icons have one word next to them. | some [6], ours                       | person |
+| 6   | A sentence in the interface is short: 12 words at most.                                                                                                                                                                                             | some [7], the limit is ours          | test   |
+| 7   | All interface text comes from `messages/`, Danish first. The words in the recipes are English.                                                                                                                                                      | ours                                 | lint   |
+| 8   | Use the word that a coding pirate can explain after they hear the sound once. See [Words for sounds](#words-for-sounds). No baby talk, praise or points.                                                                                            | some [7], ours                       | person |
+| 9   | Two things that act differently also look different, in shape and not only in colour. Things that you press are raised, and go down when you press them. Displays are sunk. Machines are plates with a thick lower edge. See [Look](#look).         | practice [4], standard (1.4.1), ours | person |
 
 ### Words for sounds
 
@@ -49,6 +49,49 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 | `kick`, `snare`, `hat`         | low drum, noise drum             | Short, and used in all music programs                       |
 | `attack`, `sustain`, `release` | starts, stays, fades             | Used in all music programs, and you see them in the picture |
 | `cloud` (an idea)              | stochastic granular synthesis    | Many small sounds together                                  |
+
+## Look
+
+Bongo looks like a painted machine: solid, clear and a little playful, but never babyish. **The frame is quiet and the sound is loud.** The strongest thing on the screen is what a coding pirate builds and hears.
+
+The values are in `src/tokens.css`, and the basic styles are in `src/app.css`. The lint finds colours, text sizes, spaces, corners and strokes that do not come from there. The reasons are our own choice, after a look at five coding tools for children and at music tools. The thin coloured edge and the one shape for "you can press this" are common there.
+
+The text is in Atkinson Hyperlegible Next, and the lines of a recipe are in Atkinson Hyperlegible Mono. The Braille Institute made them so that similar letters look different, such as I, l and 1, or O and 0. The fonts come with the site (rule 24).
+
+### What a colour means
+
+| Colour                  | It means                                                          | It never means          |
+| ----------------------- | ----------------------------------------------------------------- | ----------------------- |
+| Orange, with a square   | Data                                                              | A warning               |
+| Blue, with a circle     | Sound                                                             | "Press here"            |
+| Yellow                  | This one, now: it listens, plays, is selected, or waits for you   | "You can drag this"     |
+| Red                     | A problem, with what to do                                        | Delete                  |
+| Ink                     | Text, drawings, the open machine, and the one main button         | The frame of each thing |
+| The eight machine tints | Nothing. The coding pirate chose it, and it fills only the header | A type of machine       |
+
+The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. The tempo is not data and not sound, so its slider is ink.
+
+### What a shape means
+
+| It is                  | It looks like                                                          | In the code                                        |
+| ---------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| A thing that you press | Raised, with round corners. It goes down when you press it             | `button`, `IconButton.svelte`                      |
+| The main button        | The same, but ink. One on each screen                                  | `button` with `main`                               |
+| A quiet button         | Only a picture. For tools that repeat on each line                     | `flat`                                             |
+| The open or chosen one | White, with an ink edge                                                | `chosen`                                           |
+| A display              | Sunk. It shows something                                               | `display`                                          |
+| A machine              | A plate. Its edge is a dark version of the colour of its header        | `plate` with `--tint`                              |
+| A socket               | A square or a circle                                                   | `Socket.svelte`                                    |
+| A slider               | A thick bar with a cap                                                 | `Slider.svelte`, or `Range.svelte` without a label |
+| A volume               | A wedge with a speaker, next to the socket that the sound comes out of | `VolumeSlider.svelte`                              |
+
+A trash can always removes something. An X only closes.
+
+### What Bongo never does
+
+- A dark line around each thing. If all things have a strong edge, no thing is important.
+- A new colour, size or shape for one place. Use one that is there, or change it everywhere.
+- Mascots, gradients, or decoration that shows nothing.
 
 ## Seeing the sound
 
@@ -71,13 +114,13 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 
 ## Hands
 
-| #   | Rule                                                                                                                                                                                                                   | Basis                         | Check |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----- |
-| 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                                                                                              | strong [12], standard (2.5.7) | test  |
-| 20  | Everything works with only the keyboard, and the focus is always visible.                                                                                                                                              | standard (2.1.1, 2.4.7)       | test  |
-| 21  | Things that you press or grab are 44 pixels or more. Text buttons inside a recipe can be 32 pixels high, and the steps of a rhythm 30 pixels wide.                                                                     | some [12], the sizes are ours | test  |
-| 22  | The letters play the last keyboard machine that a coding pirate used, but not while they write. The machine clearly shows it, not only with a thin line. A setting limits the letters to when the piano has the focus. | standard (2.1.4, 2.4.7), ours | test  |
-| 23  | Movement on the screen stops when the computer asks for less movement.                                                                                                                                                 | standard (2.2.2)              | test  |
+| #   | Rule                                                                                                                                                                                                                                                                               | Basis                         | Check |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----- |
+| 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                                                                                                                                                          | strong [12], standard (2.5.7) | test  |
+| 20  | Everything works with only the keyboard, and the focus is always visible.                                                                                                                                                                                                          | standard (2.1.1, 2.4.7)       | test  |
+| 21  | Things that you press or grab are 44 pixels or more. Sliders and text buttons inside a recipe can be 32 pixels high, and the steps of a rhythm 30 pixels wide. The sign of a line and the button between two lines are smaller, because there is also a larger way to do the same. | some [12], the sizes are ours | test  |
+| 22  | The letters play the last keyboard machine that a coding pirate used, but not while they write. The machine clearly shows it, not only with a thin line. A setting limits the letters to when the piano has the focus.                                                             | standard (2.1.4, 2.4.7), ours | test  |
+| 23  | Movement on the screen stops when the computer asks for less movement.                                                                                                                                                                                                             | standard (2.2.2)              | test  |
 
 ## Respect
 
@@ -92,6 +135,8 @@ Automatic tools find only a part of the accessibility problems. A person must al
 
 ## What we do not know
 
+- No child has seen the painted machines yet. Ask one of the youngest and one of the oldest who Bongo is for, and what they can press.
+- The buttons for a lower and a higher octave are only a minus and a plus, and that does not follow rule 5.
 - No study compares icons with and without words for ages 7 to 15. Show the icons to some coding pirates and ask what they do.
 - No study tests how children connect machines with cables. The nearest is a small one with Pure Data [11].
 - The words in the recipes are English by choice. A study of Minecraft Education in Thailand found that limited English was a difficulty for about a fifth of the pupils [15]. Look for this in the class.

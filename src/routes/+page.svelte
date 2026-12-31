@@ -192,27 +192,28 @@
 		pointer-events: none;
 	}
 	.shown {
-		margin: 8px 0 0;
-		padding: 12px 18px;
-		color: #fff;
+		margin: var(--space-3) 0 0;
+		padding: var(--space-4) var(--space-5);
+		color: var(--on-strong);
 		background: var(--ink);
+		border-radius: var(--round-plate);
 		/* The display of the speaker is also dark. */
-		outline: 2px solid var(--card);
+		outline: var(--stroke) solid var(--card);
+		box-shadow: var(--float);
 		text-align: center;
 	}
 	div.shown {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 18px;
+		gap: var(--space-5);
 	}
 	.messages p[role='status'] {
 		margin: 0;
 	}
 	.messages button {
+		--face: var(--card);
 		flex: none;
-		color: var(--ink);
-		background: var(--card);
 		pointer-events: auto;
 	}
 	.shown[role='alert'] {
@@ -221,11 +222,12 @@
 	footer {
 		display: flex;
 		align-items: center;
-		gap: 4px 24px;
-		/* The button for a new machine is at the left. */
+		gap: var(--space-2) var(--space-6);
 		min-height: 52px;
-		padding: 4px 14px 4px 200px;
-		font-size: 14px;
+		padding: var(--space-2) var(--space-4);
+		/* The button for a new machine is at the left. */
+		padding-left: calc(200px + var(--space-1));
+		font-size: var(--text-small);
 		color: var(--quiet);
 		background: var(--card);
 	}
@@ -246,7 +248,7 @@
 		}
 		footer {
 			min-height: 0;
-			padding: 2px 8px;
+			padding: var(--space-1) var(--space-3);
 		}
 	}
 	/* A phone on its side has no bar at the bottom, and the button is at the right. */

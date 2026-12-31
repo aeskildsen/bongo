@@ -13,6 +13,8 @@
 	import { parseLine, spliceNumbers, valuesOf, within, writeBeats } from '#lib/recipe/line.js';
 	import { WORDS } from '#lib/recipe/words.js';
 
+	import IconButton from './IconButton.svelte';
+
 	let { editor, line }: { editor: Editor; line: Line } = $props();
 
 	const WIDTH = 268;
@@ -115,7 +117,7 @@
 	<!-- The button with the plus does the same as a click here. -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<svg data-control bind:this={svg} viewBox="0 0 {WIDTH} {HEIGHT}" onclick={click}>
-		<rect width={WIDTH} height={HEIGHT} rx="8" />
+		<rect width={WIDTH} height={HEIGHT} rx="4" />
 		{#each Array(span * 4 + 1).keys() as i (i)}
 			<path
 				class={['time', { beat: i % 4 === 0 }]}
@@ -151,46 +153,30 @@
 		{/each}
 	</svg>
 	<div class="tools">
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.earlier({ number: selected + 1 })}
-			title={m.earlier({ number: selected + 1 })}
+		<IconButton
+			icon={ArrowLeft}
+			label={m.earlier({ number: selected + 1 })}
 			disabled={taps[selected].beats <= range.min}
 			onclick={() => step(selected, -1)}
-		>
-			<ArrowLeft aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.later({ number: selected + 1 })}
-			title={m.later({ number: selected + 1 })}
+		/>
+		<IconButton
+			icon={ArrowRight}
+			label={m.later({ number: selected + 1 })}
 			disabled={taps[selected].beats >= range.max}
 			onclick={() => step(selected, 1)}
-		>
-			<ArrowRight aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.remove_tap({ number: selected + 1 })}
-			title={m.remove_tap({ number: selected + 1 })}
+		/>
+		<IconButton
+			icon={Trash}
+			label={m.remove_tap({ number: selected + 1 })}
 			disabled={taps.length < 2}
 			onclick={() => remove(selected)}
-		>
-			<Trash aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.add_tap()}
-			title={m.add_tap()}
+		/>
+		<IconButton
+			icon={Plus}
+			label={m.add_tap()}
 			disabled={taps.length >= MOST_ECHOES}
 			onclick={addNext}
-		>
-			<Plus aria-hidden="true" />
-		</button>
+		/>
 	</div>
 </div>
 
@@ -202,25 +188,26 @@
 		cursor: copy;
 	}
 	rect {
-		fill: var(--paper);
+		fill: var(--well);
 	}
 	path {
 		fill: none;
 		stroke-linecap: round;
 	}
 	.time {
-		stroke: #b9bcae;
+		stroke: var(--line);
 		stroke-width: 1.5;
+		opacity: 0.5;
 	}
 	.beat {
-		stroke: var(--line);
+		opacity: 1;
 	}
 	.itself {
 		stroke: var(--ink);
 		stroke-width: 8;
 	}
 	.repeat {
-		stroke: #8fb2e6;
+		stroke: var(--sound-echo);
 		stroke-width: 4;
 	}
 	.echo {
@@ -249,10 +236,10 @@
 	}
 	.tools {
 		display: flex;
-		gap: 6px;
-		margin: 6px 0;
+		gap: var(--space-2);
+		margin: var(--space-3) 0;
 	}
-	.tools button:last-child {
+	.tools :global(button:last-child) {
 		margin-left: auto;
 	}
 </style>

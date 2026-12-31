@@ -1,0 +1,94 @@
+/*
+ * The design tokens. All sizes and colors of the interface come from here, and the lint finds
+ * other values. Each color has one meaning: see "Look" in docs/design-rules.md.
+ */
+:root {
+	/* Text and drawings. */
+	--ink: #23252f;
+	--quiet: #565b68;
+	/* Text on a strong color. */
+	--on-strong: #fff;
+
+	/* Surfaces, from the back to the front. */
+	--paper: #e8eadf;
+	--card: #fff;
+	/* A display is sunk into a machine. */
+	--well: #eceee6;
+	--screen: #23252f;
+	/* Behind the open recipe. */
+	--bench: #d5dacb;
+	--shade: rgb(35 37 47 / 0.32);
+	--shade-strong: rgb(35 37 47 / 0.6);
+	/* Thin lines, and the edge of small parts. */
+	--line: #757b6d;
+	--line-soft: #cfd5c4;
+
+	/* Data and sound. The square and the circle say the same without color. */
+	--notes: #b84a00;
+	--notes-soft: #ffbf94;
+	--sound: #2467c9;
+	--sound-soft: #a9c8f7;
+	--sound-pale: rgb(36 103 201 / 0.13);
+	--sound-echo: #6f9ade;
+	/* The wave on the dark screen of the speaker. */
+	--trace: #8fc1ff;
+	/* A machine that is not for data or sound. */
+	--plain: #cfd5c4;
+
+	/* "This one, now": what listens, plays, waits for you or is selected. */
+	--active: #ffd84d;
+	--active-edge: #7a5e00;
+	/* The step that plays now. */
+	--notes-lit: #ff9b4a;
+	--focus: #2467c9;
+	--bad: #b3261e;
+
+	/* Buttons. */
+	--button: #e6e8f0;
+	--button-hover: #d3d9e8;
+	--button-off: #eceef3;
+	/* A button on a color lets some of the color through. */
+	--glass: rgb(255 255 255 / 0.72);
+	--main-hover: #3d4152;
+
+	/* Text. 16 is normal. 12 is only for numbers on keys and signs. */
+	--text-tiny: 12px;
+	--text-small: 14px;
+	--text: 16px;
+	--text-code: 18px;
+	--text-title: 22px;
+	/* In these fonts, similar letters look different, such as I, l and 1, or O and 0. */
+	--font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+	--font-code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+
+	/* Space. */
+	--space-1: 2px;
+	--space-2: 4px;
+	--space-3: 8px;
+	--space-4: 12px;
+	--space-5: 16px;
+	--space-6: 24px;
+
+	/* Corners: displays and small cells, machines, things that you press. */
+	--round-small: 4px;
+	--round-plate: 6px;
+	--round-press: 10px;
+
+	/* Strokes: a quiet edge, a normal edge, and the edge of "this one". */
+	--stroke-quiet: 1.5px;
+	--stroke: 2px;
+	--stroke-this: 4px;
+
+	/* Depth: a button goes up, a display goes down, a menu floats. */
+	--raised: inset 0 -3px 0 rgb(35 37 47 / 0.16);
+	--sunk: inset 0 2px 3px rgb(35 37 47 / 0.22);
+	--plate-shadow: 0 10px 18px rgb(35 37 47 / 0.22);
+	--float: 0 6px 24px rgb(35 37 47 / 0.3);
+	--lift: 0 3px 8px rgb(35 37 47 / 0.45);
+
+	/* The size of things that you press or grab: design rule 21. */
+	--press: 44px;
+
+	--fast: 0.1s;
+	--calm: 0.18s;
+}

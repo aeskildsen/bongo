@@ -21,6 +21,9 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 - A reason for each silence: a line that Bongo cannot read, a volume of zero, a socket without a cable, or a sound engine that did not load.
 - Limits for circles of cables and for many long sounds, so that one machine does not silence the others.
 - Rows with small numbers that count from the middle key, so `steps 0 4 7` is a melody. Older patches keep their notes.
+- Machines that look like painted plates, with buttons that go down when you press them, and one meaning for each color.
+- Sliders that show their value as a thick bar, and a volume next to the socket that the sound comes out of.
+- A font in which similar letters look different, the same on all computers.
 - Danish and English.
 - Use with a mouse, a finger or only the keyboard, on a computer or a phone.
 

@@ -1,29 +1,10 @@
+/* The fonts are part of the site, so no browser asks another site for them. */
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/atkinson-hyperlegible-mono';
+@import './tokens.css';
+
 :root {
-	--ink: #23252f;
-	--quiet: #565b68;
-	--line: #868c7d;
-	--paper: #eef0e9;
-	--card: #fff;
-	--active: #ffd84d;
-	--notes: #b84a00;
-	--sound: #2467c9;
-	/* The step that plays now is brighter than the others, and a shadow lifts it. */
-	--notes-lit: #ff9b4a;
-	--lift: 0 3px 8px rgb(35 37 47 / 0.45);
-	/* Light backgrounds for things that belong to data or to sound. */
-	--notes-soft: #ffd9bf;
-	--sound-soft: #cfe0fb;
-	--plain: #e0e3d8;
-	/* The place behind the open recipe. */
-	--bench: #d2e3cb;
-	--button: #dfe3ee;
-	--button-hover: #c9d0e2;
-	--bad: #b3261e;
-	/* The size of things that you press or grab: design rule 21. */
-	--press: 44px;
-	font:
-		16px/1.4 system-ui,
-		sans-serif;
+	font: var(--text) / 1.4 var(--font);
 	color: var(--ink);
 	background: var(--paper);
 }
@@ -38,7 +19,14 @@ body {
 	margin: 0;
 	overscroll-behavior: none;
 }
+
+/*
+ * A thing that you press is raised, and goes down when you press it: design rule 9. A component
+ * changes its color with --face and --face-hover, and nothing else.
+ */
 button {
+	--face: var(--button);
+	--face-hover: var(--button-hover);
 	/* A long press on a key must not select its text or open a menu. */
 	-webkit-user-select: none;
 	user-select: none;
@@ -48,43 +36,108 @@ button {
 	font: inherit;
 	font-weight: 600;
 	color: var(--ink);
-	background: var(--button);
-	border: 2px solid transparent;
-	/* Only things that you press have round corners: design rule 9. */
-	border-radius: 10px;
+	background: var(--face);
+	border: var(--stroke) solid transparent;
+	border-radius: var(--round-press);
+	box-shadow: var(--raised);
 	min-height: var(--press);
 	min-width: var(--press);
-	padding: 0 12px;
+	padding: 0 var(--space-4);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
+	gap: var(--space-3);
 	cursor: pointer;
 }
 /* After a tap, a phone keeps the hover color, so only a mouse gets it. */
 @media (hover: hover) {
 	button:hover:not(:disabled) {
-		background: var(--button-hover);
+		background: var(--face-hover);
 	}
+}
+button:active:not(:disabled, .flat) {
+	box-shadow: var(--sunk);
+	translate: 0 1px;
 }
 button:disabled {
 	color: var(--quiet);
-	background: #eceef3;
+	background: var(--button-off);
+	box-shadow: none;
 	cursor: default;
 }
 button.icon {
 	padding: 0;
 }
-input[type='range'] {
-	/* A finger that goes up or down moves the page, and to the side it moves the slider. */
-	touch-action: pan-y;
-	accent-color: var(--sound);
-	min-height: 32px;
-	margin: 0;
+/* The most important button of a screen. There is one. */
+button.main {
+	--face: var(--ink);
+	--face-hover: var(--main-hover);
+	color: var(--on-strong);
 }
+/* A quiet button: it is only a picture until the pointer comes. */
+button.flat {
+	--face: none;
+	box-shadow: none;
+}
+/* The part that is open or chosen now. */
+button.chosen {
+	--face: var(--card);
+	--face-hover: var(--card);
+	border-color: var(--ink);
+	box-shadow: none;
+}
+
+/*
+ * A machine is a painted plate with a thick lower edge. --tint is the color of its header, and the
+ * edge is a dark version of the same color.
+ */
+.plate {
+	--tint: var(--plain);
+	--rim: color-mix(in oklab, var(--tint) 60%, black);
+	background: var(--card);
+	border-radius: var(--round-plate);
+	box-shadow:
+		0 6px 0 var(--rim),
+		var(--plate-shadow);
+}
+/* Newer browsers can also make the edge stronger, and not only darker. */
+@supports (color: oklch(from red l c h)) {
+	.plate {
+		--rim: oklch(from var(--tint) calc(l - 0.33) calc(c * 1.25) h);
+	}
+}
+.plate > header {
+	background: var(--tint);
+	border-radius: var(--round-small) var(--round-small) 0 0;
+}
+.plate > header button {
+	--face: var(--glass);
+	--face-hover: var(--card);
+}
+
+/* A display shows something. You cannot press it, so it is sunk. */
+.display {
+	background: var(--well);
+	border-radius: var(--round-small);
+	box-shadow: var(--sunk);
+}
+
+input[type='checkbox'] {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	margin: 0;
+	accent-color: var(--ink);
+}
+/* A white gap and a white edge make the ring visible on all colors. */
 :focus-visible {
-	outline: 4px solid var(--sound);
-	outline-offset: 2px;
+	outline: var(--stroke-this) solid var(--focus);
+	outline-offset: var(--space-1);
+}
+button:focus-visible {
+	box-shadow:
+		0 0 0 2px var(--card),
+		0 0 0 8px var(--card);
 }
 .hidden {
 	position: absolute;

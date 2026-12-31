@@ -109,8 +109,7 @@
 		position: absolute;
 		inset: 0;
 		z-index: 4;
-		background: var(--ink);
-		opacity: 0.32;
+		background: var(--shade);
 		pointer-events: none;
 	}
 </style>

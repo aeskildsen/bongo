@@ -12,7 +12,7 @@ export function splash(element: Element): TransitionConfig {
 		// The ring grows fast at first, and the color goes away slowly.
 		const color = (much: number) => `color-mix(in srgb, ${active} ${rest * much}%, transparent)`;
 		const ring = still ? 0 : 22 * (1 - rest ** 3);
-		return `background: ${color(100)}; box-shadow: 0 0 0 ${ring}px ${color(70)}; border-radius: 8px;`;
+		return `background: ${color(100)}; box-shadow: 0 0 0 ${ring}px ${color(70)}; border-radius: var(--round-press);`;
 	};
 	return { duration: 1400, css: light };
 }

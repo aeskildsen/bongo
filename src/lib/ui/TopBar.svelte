@@ -8,6 +8,7 @@
 	import type { PatchStore } from '#lib/patch/store.js';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import PatchMenu from './PatchMenu.svelte';
+	import Range from './Range.svelte';
 	import { small } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -46,16 +47,14 @@
 	</button>
 	<label>
 		<span>{m.tempo()}</span>
-		<input
-			type="range"
-			min="40"
-			max="240"
-			value={editor.patch.tempo}
-			oninput={(event) => {
-				const tempo = +event.currentTarget.value;
-				editor.change('tempo', (patch) => (patch.tempo = tempo));
-			}}
-		/>
+		<span class="tempo">
+			<Range
+				min={40}
+				max={240}
+				value={editor.patch.tempo}
+				change={(tempo) => editor.change('tempo', (patch) => (patch.tempo = tempo))}
+			/>
+		</span>
 		<span class="number">{editor.patch.tempo}</span>
 	</label>
 	<button type="button" data-undo disabled={!editor.canUndo} onclick={() => editor.undo()}>
@@ -72,23 +71,29 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 10px;
-		padding: 8px 14px;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-4);
 		background: var(--card);
 	}
 	h1 {
-		margin: 0 8px 0 0;
-		font-size: 24px;
+		margin: 0 var(--space-3) 0 0;
+		font-size: var(--text-title);
 	}
-	.running,
-	.running:hover:not(:disabled) {
-		background: #bfe8b8;
+	.running {
+		--face: var(--active);
+		--face-hover: var(--active);
+		border-color: var(--ink);
+		box-shadow: var(--sunk);
 	}
 	label {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--space-3);
 		min-height: var(--press);
+	}
+	.tempo {
+		display: flex;
+		width: 130px;
 	}
 	.number {
 		min-width: 3ch;
@@ -97,11 +102,11 @@
 	@media (max-width: 860px), (max-height: 500px) {
 		.bar {
 			flex-wrap: nowrap;
-			gap: 5px;
-			padding: 8px;
+			gap: var(--space-2);
+			padding: var(--space-3);
 		}
 		.bar > button {
-			padding: 0 10px;
+			padding: 0 var(--space-3);
 		}
 		label {
 			flex: 1;
@@ -109,16 +114,14 @@
 			max-width: 220px;
 			display: grid;
 			grid-template-columns: 1fr auto;
-			gap: 0 4px;
-			font-size: 14px;
+			gap: 0 var(--space-2);
+			font-size: var(--text-small);
 			line-height: 1;
 		}
-		label input {
+		.tempo {
 			grid-row: 2;
 			grid-column: 1 / -1;
 			width: 100%;
-			min-width: 0;
-			min-height: 26px;
 		}
 	}
 </style>

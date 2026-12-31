@@ -4,6 +4,7 @@
 	import type { Flow } from '#lib/recipe/words.js';
 	import { follow } from './drag.ts';
 	import { inputPoint, outputPoint } from './geometry.ts';
+	import Socket from './Socket.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -79,7 +80,7 @@
 
 <button
 	type="button"
-	class={['port', flow, side, { mine, accepts, lonely }]}
+	class={['port', 'flat', flow, side, { mine, accepts, lonely }]}
 	style:left="{spot.x}px"
 	style:top="{spot.y}px"
 	aria-label={label}
@@ -89,61 +90,52 @@
 	onpointerdown={pointerdown}
 	onclick={click}
 >
-	<span></span>
+	<span><Socket {flow} /></span>
 </button>
 
 <style>
 	.port {
+		--face-hover: none;
 		position: absolute;
 		translate: -50% -50%;
-		width: var(--press);
-		height: var(--press);
 		padding: 0;
 		border: 0;
-		background: none;
 		touch-action: none;
 		cursor: crosshair;
 		z-index: 2;
 	}
-	.port:hover:not(:disabled) {
-		background: none;
-	}
+	/* The ring has the shape of the socket, and a dark edge that makes the yellow visible. */
 	span {
-		width: 22px;
-		height: 22px;
-		border: 3px solid var(--card);
-		outline: 2px solid var(--ink);
-		background: var(--sound);
-		border-radius: 50%;
+		--ring: 0 0 0 7px var(--active), 0 0 0 9px var(--active-edge);
 	}
-	.notes span {
-		background: var(--notes);
-		border-radius: 0;
+	.sound span {
+		border-radius: 50%;
 	}
 	.port:hover span,
 	.accepts span,
 	.mine span {
-		width: 30px;
-		height: 30px;
+		scale: 1.3;
+	}
+	.accepts span {
+		box-shadow: var(--ring);
+	}
+	.mine span {
+		box-shadow: 0 0 0 6px var(--ink);
+	}
+	.lonely:not(.mine) span {
+		box-shadow: var(--ring);
 	}
 	/* Design rule 23: the ring moves only when the person permits it. */
-	.lonely span {
-		box-shadow: 0 0 0 7px var(--active);
-	}
 	@media (prefers-reduced-motion: no-preference) {
-		.lonely span {
+		.lonely:not(.mine, .accepts) span {
 			animation: call 1.4s ease-in-out infinite;
 		}
 	}
 	@keyframes call {
 		50% {
-			box-shadow: 0 0 0 2px transparent;
+			box-shadow:
+				0 0 0 2px transparent,
+				0 0 0 2px transparent;
 		}
-	}
-	.accepts span {
-		outline: 6px solid var(--active);
-	}
-	.mine span {
-		outline: 6px solid var(--ink);
 	}
 </style>
