@@ -542,3 +542,36 @@ test.describe('one machine cannot make the others silent', () => {
 		return async () => wait(loudest).toBeGreaterThan(0.05);
 	});
 });
+
+test.describe('the message about a machine that is deleted', () => {
+	const back = (page: Page) =>
+		page.locator('.messages').getByRole('button', { name: 'Fortryd', exact: true });
+
+	must('has a button that brings the machine back', async (page) => {
+		await open(page);
+		const before = await patch(page);
+		await button(page, 'Smid Rytme ud').click();
+		await expect(page.getByRole('status')).toHaveText('Rytme er slettet.');
+		await expect(box(page, 'Rytme')).toHaveCount(0);
+		await back(page).click();
+		return async () => {
+			await expect(box(page, 'Rytme')).toHaveCount(1);
+			await expect(page.getByRole('status')).toBeEmpty();
+			await expect(button(page, 'Åbn Rytme')).toBeFocused();
+			await wait.poll(async () => (await patch(page)).cables).toEqual(before.cables);
+		};
+	});
+
+	must('goes away after a different change, so that it does not undo that one', async (page) => {
+		await open(page);
+		await button(page, 'Smid Rytme ud').click();
+		await expect(back(page)).toBeVisible();
+		const name = box(page, 'Keyboard').locator('.name');
+		const { x, y } = await middle(name);
+		await drag(page, name, { x: x + 60, y });
+		return async () => {
+			await expect(back(page)).toHaveCount(0);
+			await expect(page.getByRole('status')).toBeEmpty();
+		};
+	});
+});

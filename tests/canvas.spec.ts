@@ -4,7 +4,8 @@ import { box, drag, isLoud, isSilent, middle, open, openMenu, patch, take } from
 import { SHELF_NAMES } from '../src/lib/patch/shelf.ts';
 
 const cables = async (page: Page) => (await patch(page)).cables.length;
-const undo = (page: Page) => page.getByRole('button', { name: 'Fortryd' });
+/** The button in the top bar. A message can have one too. */
+const undo = (page: Page) => page.locator('[data-undo]');
 
 test.beforeEach(async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 1000 });

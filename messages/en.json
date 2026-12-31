@@ -15,7 +15,7 @@
 	"box_name": "Name of the machine",
 	"box_note_changer": "Repeat",
 	"box_pingpong": "Ping pong",
-	"box_removed": "{name} is gone. You can undo this.",
+	"box_removed": "{name} is deleted.",
 	"box_snare": "Snare",
 	"box_sound_maker": "Sound maker",
 	"box_speaker": "Speaker",

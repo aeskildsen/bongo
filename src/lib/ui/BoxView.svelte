@@ -80,10 +80,7 @@
 	const echo = $derived(lineWith('echo'));
 
 	function remove() {
-		const name = boxName(box);
-		if (opened) stage.opened = null;
-		editor.removeBox(box.id);
-		stage.say(m.box_removed({ name }));
+		stage.remove(box.id);
 		document.querySelector<HTMLElement>('[data-undo]')?.focus();
 	}
 </script>

@@ -1,6 +1,6 @@
 import { m } from '../paraglide/messages.js';
 import type { Editor } from '../patch/editor.svelte.ts';
-import { SPEAKER, type Line } from '../patch/patch.ts';
+import { SPEAKER, type Line, type Patch } from '../patch/patch.ts';
 import { parseLine, valuesOf, within, withNumber } from '../recipe/line.ts';
 import { WORDS, type Flow } from '../recipe/words.ts';
 import type { Player } from '../sound/player.svelte.ts';
@@ -12,6 +12,7 @@ import {
 	type Point,
 	type Rect
 } from './geometry.ts';
+import { tick } from 'svelte';
 import { innerWidth } from 'svelte/reactivity/window';
 import { colorValue } from './colors.ts';
 import { hasKeys } from './faces.ts';
@@ -36,7 +37,9 @@ export class Stage {
 	/** The box that goes to the next place that the person clicks. */
 	carried: string | null = $state(null);
 	#opened: string | null = $state(null);
-	message = $state('');
+	#message = $state('');
+	/** The steps of undo just after a box went away. A different change makes different steps. */
+	#removed: { box: string; past: Patch[] } | null = $state.raw(null);
 	/** The line of the keyboard that a person used last. */
 	#played: string | null = $state(null);
 	/** Is the text cursor in a field? Then the letters are text. */
@@ -72,10 +75,39 @@ export class Stage {
 	}
 
 	/** Shows a short message, and a screen reader reads it. */
-	say(message: string): void {
-		this.message = message;
+	say(message: string, time = 6000): void {
+		this.#removed = null;
+		this.#message = message;
 		clearTimeout(this.#timer);
-		this.#timer = setTimeout(() => (this.message = ''), 6000);
+		this.#timer = setTimeout(() => (this.message = ''), time);
+	}
+	get message(): string {
+		return this.#removed && !this.canPutBack ? '' : this.#message;
+	}
+	set message(message: string) {
+		this.#removed = null;
+		this.#message = message;
+	}
+
+	/** Removes a box. The message has a button that brings the box back. */
+	remove(id: string): void {
+		const name = this.editor.nameOf(id);
+		if (this.opened === id) this.opened = null;
+		this.editor.removeBox(id);
+		this.say(m.box_removed({ name }), 10_000);
+		this.#removed = { box: id, past: this.editor.steps.past };
+	}
+	/** Only the last change can go back. After a different change, the button must not undo that one. */
+	get canPutBack(): boolean {
+		return this.#removed !== null && this.#removed.past === this.editor.steps.past;
+	}
+	async putBack(): Promise<void> {
+		if (!this.#removed || !this.canPutBack) return;
+		const { box } = this.#removed;
+		this.editor.undo();
+		this.message = '';
+		await tick();
+		document.querySelector<HTMLElement>(`[data-open="${box}"]`)?.focus();
 	}
 
 	/** All keys of a keyboard must fit on a phone. */

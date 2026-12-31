@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Undo from '@lucide/svelte/icons/undo-2';
 	import { untrack } from 'svelte';
 	import { pushState } from '$app/navigation';
 	import { page } from '$app/state';
@@ -134,7 +135,14 @@
 		{/key}
 	</main>
 	<div class="messages">
-		<p class={{ shown: message }} role="status">{message}</p>
+		<div class={{ shown: message }}>
+			<p role="status">{message}</p>
+			{#if message && !slow && stage.canPutBack}
+				<button type="button" onclick={() => stage.putBack()}>
+					<Undo size={20} aria-hidden="true" />{m.undo()}
+				</button>
+			{/if}
+		</div>
 		{#if !saved}<p class="shown" role="alert">{m.not_saved()}</p>{/if}
 		{#if player.state === 'offline'}<p class="shown" role="alert">{m.sound_offline()}</p>{/if}
 		{#if player.state === 'broken'}<p class="shown" role="alert">{m.no_sound()}</p>{/if}
@@ -177,6 +185,8 @@
 		position: fixed;
 		left: 50%;
 		bottom: 48px;
+		width: max-content;
+		max-width: calc(100vw - 16px);
 		translate: -50%;
 		z-index: 10;
 		pointer-events: none;
@@ -186,7 +196,24 @@
 		padding: 12px 18px;
 		color: #fff;
 		background: var(--ink);
+		/* The display of the speaker is also dark. */
+		outline: 2px solid var(--card);
 		text-align: center;
+	}
+	div.shown {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 18px;
+	}
+	.messages p[role='status'] {
+		margin: 0;
+	}
+	.messages button {
+		flex: none;
+		color: var(--ink);
+		background: var(--card);
+		pointer-events: auto;
 	}
 	.shown[role='alert'] {
 		background: var(--bad);
@@ -209,6 +236,10 @@
 		.app {
 			grid-template-rows: auto minmax(200px, 1fr) auto;
 		}
+		/* Above the button for a new machine. */
+		.messages {
+			bottom: 124px;
+		}
 		/* The recipe covers the boxes. */
 		.open {
 			grid-template-columns: minmax(0, 1fr);
@@ -216,6 +247,12 @@
 		footer {
 			min-height: 0;
 			padding: 2px 8px;
+		}
+	}
+	/* A phone on its side has no bar at the bottom, and the button is at the right. */
+	@media (max-height: 500px) {
+		.messages {
+			bottom: 14px;
 		}
 	}
 </style>
