@@ -301,8 +301,8 @@ test.describe('the recipe helps', () => {
 		await button(page, 'Ny linje').click();
 		await page.getByRole('tab', { name: 'Lydkilder' }).click();
 		await card(page, 'square').click();
-		await wait.poll(async () => (await texts(page)).length).toBe(2);
-		return async () => wait(await texts(page)).toEqual(['square 5', 'lowpass 4']);
+		// The browser saves a moment after the change.
+		return () => wait.poll(() => texts(page)).toEqual(['square 5', 'lowpass 4']);
 	});
 
 	must('a new pattern goes above the sound that uses it', async (page) => {
@@ -310,8 +310,7 @@ test.describe('the recipe helps', () => {
 		await button(page, 'Ny linje').click();
 		await page.getByRole('tab', { name: 'Mønstre' }).click();
 		await card(page, 'chord').click();
-		await wait.poll(async () => (await texts(page)).length).toBe(3);
-		return async () => wait(await texts(page)).toEqual(['chord 0 4 7', 'saw 3', 'lowpass 4']);
+		return () => wait.poll(() => texts(page)).toEqual(['chord 0 4 7', 'saw 3', 'lowpass 4']);
 	});
 
 	must('a melody comes back after a person tries a different word', async (page) => {
@@ -322,7 +321,7 @@ test.describe('the recipe helps', () => {
 			await card(page, word).click();
 			await wait.poll(async () => (await texts(page))[0]).toContain(word);
 		}
-		return async () => wait((await texts(page))[0]).toBe('steps 48 60 55 62');
+		return () => wait.poll(async () => (await texts(page))[0]).toBe('steps 48 60 55 62');
 	});
 
 	must('no message about a loose cable after the cable fits again', async (page) => {
