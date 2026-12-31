@@ -29,8 +29,10 @@ const compiled = path.join(root, 'static', 'synthdefs');
 
 function copyEngine() {
 	const target = path.join(root, 'static', 'flux-engine');
-	// Bongo does not load the sample pack and the test SynthDefs. They are most of the size.
-	const unused = ['samples', 'synthdefs'].map((folder) => path.join(engine, 'dist', folder));
+	// Bongo does not load these: the SynthDefs for tests, and a second copy of one sample.
+	const unused = ['synthdefs', 'samples/bd_haus.aiff'].map((name) =>
+		path.join(engine, 'dist', name)
+	);
 	rmSync(target, { recursive: true, force: true });
 	cpSync(path.join(engine, 'dist'), path.join(target, 'dist'), {
 		recursive: true,

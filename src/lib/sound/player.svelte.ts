@@ -14,6 +14,8 @@ export class Player {
 	>();
 	/** "offline" can become better, and the next press tries again. */
 	state = $state<'silent' | 'starting' | 'ready' | 'offline' | 'broken'>('silent');
+	/** Called when a recorded sound did not load. */
+	onSampleLost: () => void = () => {};
 	readonly preload = preload;
 	#engine: Engine | null = null;
 	#machine: Machine | null = null;
@@ -151,6 +153,7 @@ export class Player {
 			machine.onStep = (node, time, step) => {
 				for (const listener of this.stepListeners) listener(node, delay(time), step);
 			};
+			machine.onSampleLost = () => this.onSampleLost();
 			machine.onVoice = (node, id, start, end) => {
 				const now = performance.now();
 				const at = (time: number) => now + (time - this.#engine!.now()) * 1000;

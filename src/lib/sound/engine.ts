@@ -5,8 +5,11 @@
 import { resolve } from '$app/paths';
 import type { SuperSonic } from 'flux-engine';
 import type { Arg, Server } from './machine.ts';
+import { gainFor, mix, toWav } from './wav.ts';
 
 const OUTPUTS = 32;
+/** How long a sound file that did not load waits for the next try, in milliseconds. */
+const RETRY = 500;
 
 /**
  * A phone permits sound when the finger goes up, not when it goes down. It also stops the sound
@@ -139,6 +142,42 @@ export class Engine implements Server {
 			return analyser;
 		});
 		return new Engine(server, module.SuperSonic.osc, audio, outputs);
+	}
+
+	private readonly samples = new Map<string, number | Promise<boolean>>();
+	private buffers = 0;
+
+	/** Loads a recorded sound at its first use. After an error, a later use tries again. */
+	sample(name: string): number | Promise<boolean> {
+		const known = this.samples.get(name);
+		if (known !== undefined) return known;
+		const loading = this.loadSample(name).then(
+			(buffer) => {
+				this.samples.set(name, buffer);
+				return true;
+			},
+			(error: unknown) => {
+				console.error(error);
+				setTimeout(() => this.samples.delete(name), RETRY);
+				return false;
+			}
+		);
+		this.samples.set(name, loading);
+		return loading;
+	}
+
+	/** The engine can also get the file, but it tries for many seconds before it tells about an error. */
+	private async loadSample(name: string): Promise<number> {
+		const file = await fetch(`${distURL()}samples/${name}.flac`);
+		if (!file.ok) throw new Error(`No sound file for ${name}: ${file.status}`);
+		const buffer = this.buffers++;
+		const sound = await this.audio.decodeAudioData(await file.arrayBuffer());
+		const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
+		const samples = mix(sides);
+		const { sampleRate } = sound;
+		const wav = toWav(samples, sampleRate, gainFor(samples, sampleRate));
+		await this.server.loadSample(buffer, wav);
+		return buffer;
 	}
 
 	now(): number {

@@ -10,6 +10,7 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 
 - Machines with cables between them. The inside of a machine is a recipe, with one word on each line.
 - Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
+- A machine that plays recorded sounds: the 206 samples of Sonic Pi, in groups. The number is where in the sound it starts.
 - Editors for envelopes, rhythms and echoes.
 - The numbers on their way through a recipe, and a hint at a line that has no effect.
 - Colors and icons for the machines, and a picture for each word.

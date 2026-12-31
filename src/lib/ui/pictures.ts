@@ -4,6 +4,7 @@ import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 import Bell from '@lucide/svelte/icons/bell';
 import Bot from '@lucide/svelte/icons/bot';
+import CassetteTape from '@lucide/svelte/icons/cassette-tape';
 import CircleDot from '@lucide/svelte/icons/circle-dot';
 import Cuboid from '@lucide/svelte/icons/cuboid';
 import Dice from '@lucide/svelte/icons/dice-5';
@@ -12,16 +13,22 @@ import Disc from '@lucide/svelte/icons/disc-3';
 import Drum from '@lucide/svelte/icons/drum';
 import Footprints from '@lucide/svelte/icons/footprints';
 import Guitar from '@lucide/svelte/icons/guitar';
+import Hammer from '@lucide/svelte/icons/hammer';
+import Hand from '@lucide/svelte/icons/hand';
 import HatGlasses from '@lucide/svelte/icons/hat-glasses';
 import Hourglass from '@lucide/svelte/icons/hourglass';
+import Laugh from '@lucide/svelte/icons/laugh';
 import Layers from '@lucide/svelte/icons/layers';
 import Grid from '@lucide/svelte/icons/layout-grid';
 import Metronome from '@lucide/svelte/icons/metronome';
 import Piano from '@lucide/svelte/icons/piano';
 import Puzzle from '@lucide/svelte/icons/puzzle';
 import Repeat from '@lucide/svelte/icons/repeat';
+import Speaker from '@lucide/svelte/icons/speaker';
 import Speech from '@lucide/svelte/icons/speech';
 import Warehouse from '@lucide/svelte/icons/warehouse';
+import Zap from '@lucide/svelte/icons/zap';
+import type { SampleGroup } from '../recipe/samples.ts';
 
 export const WORD_ICONS: Record<string, LucideIcon> = {
 	keys: Piano,
@@ -44,8 +51,23 @@ export const WORD_ICONS: Record<string, LucideIcon> = {
 	kick: CircleDot,
 	snare: Drum,
 	hat: Disc,
+	sample: CassetteTape,
 	pingpong: ArrowLeftRight,
 	room: Warehouse
+};
+
+export const SAMPLE_ICONS: Record<SampleGroup, LucideIcon> = {
+	drums: Drum,
+	kicks: CircleDot,
+	cymbals: Disc,
+	tabla: Hand,
+	hits: Hammer,
+	electric: Zap,
+	bass: Speaker,
+	tones: Guitar,
+	robots: Bot,
+	loops: Repeat,
+	odd: Laugh
 };
 
 const turn = 2 * Math.PI;

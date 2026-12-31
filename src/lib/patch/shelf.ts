@@ -17,6 +17,7 @@ export const SHELF = {
 	Kick: ['kick 5'],
 	Snare: ['snare 5'],
 	Hat: ['hat 5'],
+	Sample: ['sample 0'],
 	Echo: ['echo 1/2 3/4'],
 	'Ping pong': ['pingpong 1/2'],
 	Empty: ['']

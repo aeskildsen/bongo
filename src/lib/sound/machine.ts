@@ -18,6 +18,8 @@ export interface Server {
 	nextId(): number;
 	send(address: string, ...args: Arg[]): void;
 	sendAt(time: number, address: string, ...args: Arg[]): void;
+	/** The buffer of a recorded sound. While it loads: a promise that tells if it worked. */
+	sample(name: string): number | Promise<boolean>;
 }
 
 export interface Note {
@@ -115,6 +117,9 @@ export class Machine {
 
 	/** Called when a sound of a node starts, and again when its end is known. A held sound has no end yet. */
 	onVoice: (node: string, id: number, start: number, end: number | null) => void = () => {};
+
+	/** Called when a recorded sound that must play did not load. */
+	onSampleLost: () => void = () => {};
 
 	private graph: Graph = { nodes: new Map(), links: [], levels: new Map() };
 	private readonly nodes = new Map<string, Node>();
@@ -250,7 +255,13 @@ export class Machine {
 			this.nodes.get(to)?.note({ ...note, trail: [...trail, from] });
 	}
 
-	private play(name: string, node: Node, instruction: Instruction, note: Note): void {
+	private play(
+		name: string,
+		node: Node,
+		instruction: Instruction,
+		note: Note,
+		more: Record<string, number>
+	): void {
 		const controls = valuesOf(instruction);
 		const now = this.server.now();
 		const time = Math.max(note.time, now);
@@ -281,6 +292,7 @@ export class Machine {
 				out: node.output,
 				freq: midiToHz(note.midi),
 				...controls,
+				...more,
 				dur: held ? HELD : length
 			})
 		);
@@ -358,7 +370,30 @@ export class Machine {
 	private makeSound(name: string, node: Node): void {
 		// With "never", one synth plays always. New notes only move its pitch.
 		let drone: number | null = null;
+		let { sample } = node.instruction!;
 		let started = 0;
+		/** The last note that came while the recorded sound loads. It plays when the sound is there. */
+		let waiting: Note | null = null;
+		/** The controls of the recorded sound. It gives null while the sound loads. */
+		const sampleControls = (note?: Note): Record<string, number> | null => {
+			const { sample } = node.instruction!;
+			if (sample === undefined) return {};
+			const buffer = this.server.sample(sample);
+			if (typeof buffer === 'number') return { buffer };
+			if (note && waiting) waiting = note;
+			else if (note) {
+				waiting = note;
+				buffer.then((loaded) => {
+					const last = waiting!;
+					waiting = null;
+					if (loaded && this.nodes.get(name) === node) node.note(last);
+					else if (!loaded) this.onSampleLost();
+				});
+			}
+			return null;
+		};
+		// The file starts to load now, so that it is there for the first note.
+		sampleControls();
 		const stop = () => {
 			if (drone) {
 				this.server.send('/n_set', drone, 'gate', 0);
@@ -368,21 +403,29 @@ export class Machine {
 		};
 		node.note = (note) => {
 			const { never, ...controls } = valuesOf(node.instruction!);
+			const more = sampleControls(note);
+			if (!more) return;
 			// A sound that does not stay cannot play always.
-			if (!never || !controls.stay) return this.play(name, node, node.instruction!, note);
+			if (!never || !controls.stay) return this.play(name, node, node.instruction!, note, more);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
 			if (drone) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
 			drone = this.server.nextId();
 			started = time;
 			this.onVoice(name, drone, time, null);
-			const all = { out: node.output, freq, ...controls, dur: HELD };
+			// A recorded sound has an end, so it starts again and again.
+			const loop: Record<string, number> = sample === undefined ? {} : { loop: 1 };
+			const all = { out: node.output, freq, ...controls, ...more, ...loop, dur: HELD };
 			const def = `bg_${node.instruction!.word}`;
 			this.server.sendAt(time, '/s_new', def, drone, TAIL, node.group, ...flat(all));
 		};
 		node.update = (next) => {
 			const { never, ...controls } = valuesOf(next);
-			if (!never || !controls.stay) stop();
+			const changed = next.sample !== sample;
+			sample = next.sample;
+			sampleControls();
+			// The next note starts the new recorded sound.
+			if (!never || !controls.stay || changed) stop();
 			else if (drone) this.server.send('/n_set', drone, ...flat(controls));
 		};
 		node.clock = (running) => {

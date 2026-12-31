@@ -28,6 +28,8 @@ export interface Word {
 	example: string;
 	/** The word has a row of x and - in place of numbers. */
 	pattern?: boolean;
+	/** The word plays a recorded sound, which the line names. */
+	sample?: boolean;
 	/** The word gives each note a new number, or it moves the number that comes in. */
 	number?: 'new' | 'moved';
 }
@@ -116,6 +118,13 @@ export const WORDS: Record<string, Word> = {
 	snare: sound('snare', 0, 0, 3.5),
 	hat: sound('hat', 0, 0, 2),
 	noise: sound('noise', 1, 3, 3),
+	// Its number is a place and not an amount, so it does not come from the word that was there before.
+	sample: {
+		...sound('sample', 0, 10, 7),
+		example: 'sample 0',
+		numbers: [param('place', 0, 10, 0, 0.5)],
+		sample: true
+	},
 
 	echo: changeSound('echo 1/2', [beats(0.5)], [param('feedback', 0, 10, 4, 0.5)]),
 	pingpong: changeSound('pingpong 1/2', [beats(0.5)], [param('feedback', 0, 10, 6, 0.5)]),

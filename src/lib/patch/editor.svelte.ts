@@ -185,6 +185,11 @@ export class Editor {
 		this.change(`setting:${line.id}:${name}`, () => (line.settings[name] = value));
 	}
 
+	/** Chooses the recorded sound of a line. */
+	setSample(line: Line, name: string): void {
+		this.change(`sample:${line.id}:${name}`, () => (line.sample = name));
+	}
+
 	/** Puts lines into a box. If the line at that place is empty, they replace it. Gives the last one. */
 	addLines(box: Box, at: number, texts: string[]): Line {
 		const lines = texts.map((text) => newLine(text));

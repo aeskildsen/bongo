@@ -6,6 +6,8 @@ export interface Instruction {
 	/** The numbers in the text. A null is a rest. In a row of x and -, each x is 1. */
 	numbers: (number | null)[];
 	settings: Record<string, number>;
+	/** The recorded sound, for a word that plays one. */
+	sample?: string;
 }
 
 export interface ParsedLine {

@@ -51,7 +51,9 @@ export class Stage {
 	constructor(
 		readonly editor: Editor,
 		readonly player: Player
-	) {}
+	) {
+		player.onSampleLost = () => this.say(m.sound_offline());
+	}
 
 	/** The box with an open recipe. */
 	get opened(): string | null {

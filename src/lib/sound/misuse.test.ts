@@ -18,7 +18,8 @@ function play(patch: Patch) {
 		now: () => server.time,
 		nextId: () => id++,
 		send: (address: string, ...args: Arg[]) => void sent.push({ address, args }),
-		sendAt: (_: number, address: string, ...args: Arg[]) => void sent.push({ address, args })
+		sendAt: (_: number, address: string, ...args: Arg[]) => void sent.push({ address, args }),
+		sample: () => 0
 	};
 	const machine = new Machine(server, 0.4);
 	machine.set(readPatchGraph(patch));

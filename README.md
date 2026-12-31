@@ -15,4 +15,4 @@ This is a proof of concept. Your work stays in your own browser, and a later ver
 
 ## Licence
 
-AGPL-3.0-or-later. The sound comes from [flux-engine](https://github.com/aeskildsen/flux-engine), which contains SuperSonic and SuperCollider's scsynth. The icons come from [Lucide](https://lucide.dev/) (ISC licence). The fonts are [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) Next and Mono, from the Braille Institute, with the SIL Open Font License 1.1.
+AGPL-3.0-or-later. The sound comes from [flux-engine](https://github.com/aeskildsen/flux-engine), which contains SuperSonic and SuperCollider's scsynth. The icons come from [Lucide](https://lucide.dev/) (ISC licence). The fonts are [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) Next and Mono, from the Braille Institute, with the SIL Open Font License 1.1. The recorded sounds are the [samples of Sonic Pi](https://github.com/sonic-pi-net/sonic-pi/blob/dev/etc/samples/README.md), in the public domain (CC0). They come with SuperSonic.

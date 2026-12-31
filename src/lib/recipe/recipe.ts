@@ -7,6 +7,7 @@
  */
 import type { Box, Line } from '../patch/patch.ts';
 import { parseLine, type Instruction } from './line.ts';
+import { sampleOf } from './samples.ts';
 import { findWord, type Flow } from './words.ts';
 
 export type Hint =
@@ -75,7 +76,12 @@ export function readRecipe(
 
 		lines.push({
 			id: line.id,
-			instruction: { word: name, numbers, settings: { ...line.settings } }
+			instruction: {
+				word: name,
+				numbers,
+				settings: { ...line.settings },
+				...(known.sample && { sample: sampleOf(line.sample) })
+			}
 		});
 		if (word.takes) for (const source of above[word.takes]) links.push([source, line.id]);
 		if (word.takes === word.gives) above[word.gives] = [line.id];

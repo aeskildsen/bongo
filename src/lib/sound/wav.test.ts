@@ -1,0 +1,24 @@
+import { expect, test } from 'vitest';
+import { gainFor, mix, toWav } from './wav.ts';
+
+const tone = (level: number, seconds = 1) =>
+	Float32Array.from({ length: 8000 * seconds }, (_, i) => level * Math.sin(i / 3));
+
+test('a quiet sound and a loud sound get the same level, and no sound passes the limit', () => {
+	expect(0.1 * gainFor(tone(0.1), 8000)).toBeCloseTo(0.8 * gainFor(tone(0.8), 8000), 2);
+	const click = new Float32Array(8000);
+	click[10] = 0.5;
+	expect(0.5 * gainFor(click, 8000)).toBeCloseTo(0.9);
+	expect(gainFor(new Float32Array(100), 8000)).toBe(1);
+});
+
+test('two sides become one', () => {
+	expect([...mix([Float32Array.of(1, 0), Float32Array.of(0, -0.5)])]).toEqual([0.5, -0.25]);
+});
+
+test('the file has the correct size, rate and samples', () => {
+	const view = new DataView(toWav(Float32Array.of(0, 0.5, -2), 48000));
+	expect(view.byteLength).toBe(50);
+	expect(view.getUint32(24, true)).toBe(48000);
+	expect([44, 46, 48].map((at) => view.getInt16(at, true))).toEqual([0, 16383, -32767]);
+});

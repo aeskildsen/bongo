@@ -131,6 +131,17 @@ var rq = x.linexp(0, 1, 0.01, 3);
 BPF.ar(WhiteNoise.ar, (freq * 3).min(12000), rq) * (rq ** -0.4) * 5;
 });
 
+// A recorded sound. Middle C is its own speed. The place is where it starts, from 0 to 10.
+voice.(\bg_sample, { |freq, x, env, hit|
+var buffer = \buffer.kr(0), frames = BufFrames.kr(buffer);
+var from = frames * (\place.kr(0) / 10).clip(0, 0.98), length = frames - from;
+var played = Sweep.ar(T2A.ar(hit), BufSampleRate.kr(buffer) * freq / middleC);
+var at = Select.ar(\loop.kr(0) > 0, [played.min(length), played.wrap(0, length)]);
+// The last 5 ms fade, so that there is no click.
+var ends = ((length - at) / (BufSampleRate.kr(buffer) * 0.005)).clip(0, 1);
+BufRd.ar(1, buffer, from + at, 0, 4) * ends;
+}, 0.9);
+
 if (plaits.notNil) {
 // Plaits model 22 is a string machine. Model 7 speaks.
 voice.(\bg_strings, { |freq, x| LPF.ar(plaits.ar(freq.cpsmidi, 22, 0.1, x, 0.8)[0], 700 * (20 ** x)) }, 0.75);

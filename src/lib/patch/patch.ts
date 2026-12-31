@@ -16,6 +16,8 @@ export interface Line {
 	text: string;
 	/** Settings that are not in the text, such as the envelope. */
 	settings: Record<string, number>;
+	/** The name of a recorded sound. It stays when the line gets a different word. */
+	sample?: string;
 }
 
 export interface Box {
@@ -170,7 +172,15 @@ export function readPatch(data: unknown): Patch | null {
 				)
 			);
 			if (format < 3 && isExact(written)) settings.exact = 1;
-			return { ...line, id: unique(line.id), text: written, settings };
+			// A name that this version does not know stays, so that a newer version finds it again.
+			const { sample, ...rest } = line;
+			return {
+				...rest,
+				...(typeof sample === 'string' && { sample }),
+				id: unique(line.id),
+				text: written,
+				settings
+			};
 		})
 	}));
 	const starts = new Set(boxes.map((box) => box.id));

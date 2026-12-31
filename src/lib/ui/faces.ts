@@ -3,6 +3,7 @@ import type { LucideIcon } from '@lucide/svelte';
 import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import AudioLines from '@lucide/svelte/icons/audio-lines';
 import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
+import CassetteTape from '@lucide/svelte/icons/cassette-tape';
 import CircleDot from '@lucide/svelte/icons/circle-dot';
 import Dices from '@lucide/svelte/icons/dices';
 import Disc from '@lucide/svelte/icons/disc-3';
@@ -28,6 +29,7 @@ const BY_WORD: Record<string, LucideIcon> = {
 	kick: CircleDot,
 	snare: Drum,
 	hat: Disc,
+	sample: CassetteTape,
 	echo: AudioLines,
 	pingpong: ArrowLeftRight
 };

@@ -86,6 +86,14 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
 	'8-cable-message': async (page) => {
 		await page.locator('[data-port="out:notes"]').first().click();
 		await page.mouse.move(300, 300);
+	},
+	'9-sample': async (page) => {
+		await press(page, 'Ny maskine');
+		await press(page, 'Lydkilder');
+		await page.locator('[data-kind=Sample]').click();
+		await press(page, 'Åbn Sample');
+		await press(page, 'sjove');
+		await press(page, 'crow');
 	}
 };
 const SIZES = {

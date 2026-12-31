@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { readPatchGraph } from '../patch/graph.ts';
 import { newBox, SPEAKER, type Patch, startPatch } from '../patch/patch.ts';
 import { Machine, type Arg, type Server } from './machine.ts';
@@ -13,6 +13,25 @@ class FakeServer implements Server {
 	send = (address: string, ...args: Arg[]) => this.sendAt(this.time, address, ...args);
 	sendAt = (time: number, address: string, ...args: Arg[]) =>
 		void this.messages.push({ time, address, args });
+
+	/** The sounds that are there. The others wait for "load". */
+	loaded = new Map<string, number>();
+	private loading = new Map<string, { promise: Promise<boolean>; end: (ok: boolean) => void }>();
+	sample = (name: string) => {
+		if (this.loaded.has(name)) return this.loaded.get(name)!;
+		if (!this.loading.has(name)) {
+			const { promise, resolve } = Promise.withResolvers<boolean>();
+			this.loading.set(name, { promise, end: resolve });
+		}
+		return this.loading.get(name)!.promise;
+	};
+	load = async (name: string, ok = true) => {
+		if (ok) this.loaded.set(name, this.loaded.size);
+		this.loading.get(name)!.end(ok);
+		this.loading.delete(name);
+		await Promise.resolve();
+		await Promise.resolve();
+	};
 
 	started = (def: string) =>
 		this.messages.filter(({ address, args }) => address === '/s_new' && args[0] === def);
@@ -179,4 +198,80 @@ test('the number of a metronome is its ticks in one round', () => {
 	const times = (def: string) => server.started(def).map(({ time }) => +time.toFixed(3));
 	expect(times('bg_kick').slice(0, 3)).toEqual([2, 2.667, 3.333]);
 	expect(times('bg_hat').slice(0, 4)).toEqual([2, 2.5, 3, 3.5]);
+});
+
+describe('a recorded sound', () => {
+	const samplePatch = (sample?: string) => {
+		const patch = oneBox('sample 5');
+		if (sample) patch.boxes[0].lines[0].sample = sample;
+		return patch;
+	};
+	const input = (patch: Patch) => `${patch.boxes[0].id}:in:notes`;
+
+	test('starts to load before the first note, and plays from its place', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'buffer')).toBe(0);
+		expect(control(args, 'place')).toBe(5);
+		expect(args).not.toContain('loop');
+	});
+
+	test('plays only the last note that came while it loaded', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		for (let i = 0; i < 5; i++) machine.poke(input(patch));
+		expect(server.started('bg_sample')).toEqual([]);
+		server.time = 3;
+		await server.load('misc_crow');
+		expect(server.started('bg_sample').map(({ time }) => time)).toEqual([3]);
+	});
+
+	test('does not play a note that waited, after a stop', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		machine.poke(input(patch));
+		machine.silence();
+		await server.load('misc_crow');
+		expect(server.started('bg_sample')).toEqual([]);
+	});
+
+	test('tells when it did not load', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		const lost = vi.fn();
+		machine.onSampleLost = lost;
+		machine.poke(input(patch));
+		await server.load('misc_crow', false);
+		expect(lost).toHaveBeenCalledOnce();
+		expect(server.started('bg_sample')).toEqual([]);
+	});
+
+	test('that never ends goes around, and a new choice stops it', async () => {
+		const patch = samplePatch('misc_crow');
+		patch.boxes[0].lines[0].settings.never = 1;
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'loop')).toBe(1);
+		patch.boxes[0].lines[0].sample = 'perc_door';
+		set(patch);
+		expect(server.set(args[1]).at(-1)?.args).toEqual([args[1], 'gate', 0]);
+		await server.load('perc_door');
+		machine.poke(input(patch));
+		expect(control(server.started('bg_sample')[1].args, 'buffer')).toBe(1);
+	});
+
+	test('without a name, or with an unknown name, is the first one', async () => {
+		for (const name of [undefined, '../secret']) {
+			const patch = samplePatch(name);
+			set(patch);
+			machine.poke(input(patch));
+			if (!name) await server.load('elec_bell');
+		}
+		expect(server.started('bg_sample')).toHaveLength(2);
+	});
 });

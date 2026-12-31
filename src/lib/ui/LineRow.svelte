@@ -17,6 +17,7 @@
 	import EnvelopeEditor from './EnvelopeEditor.svelte';
 	import IconButton from './IconButton.svelte';
 	import { LastNumber, StepLight } from './lights.svelte.ts';
+	import SamplePicker from './SamplePicker.svelte';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
 	import WordPicture from './WordPicture.svelte';
@@ -212,7 +213,7 @@
 			>
 				{#if word?.gives === 'notes' && shownNumber}
 					<b class={{ long: shownNumber.length > 3 }}>{shownNumber}</b>
-				{:else if word}<WordPicture word={parsed.word} size={16} />
+				{:else if word}<WordPicture word={parsed.word} sample={line.sample} size={16} />
 				{:else}<Plus size={16} aria-hidden="true" />{/if}
 			</button>
 		</span>
@@ -272,6 +273,7 @@
 			})}
 		/>
 	</div>
+	{#if word?.sample}<div class="fold display"><SamplePicker {stage} {line} /></div>{/if}
 	{#if unfolded && word?.settings.length}
 		<div class="fold display">
 			{#if 'start' in settings}
