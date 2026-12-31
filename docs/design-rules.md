@@ -56,6 +56,8 @@ Bongo looks like a painted machine: solid, clear and a little playful, but never
 
 The values are in `src/tokens.css`, and the basic styles are in `src/app.css`. The lint finds colours, text sizes, spaces, corners and strokes that do not come from there. The reasons are our own choice, after a look at five coding tools for children and at music tools. The thin coloured edge and the one shape for "you can press this" are common there.
 
+The text is in Atkinson Hyperlegible Next, and the lines of a recipe are in Atkinson Hyperlegible Mono. The Braille Institute made them so that similar letters look different, such as I, l and 1, or O and 0. The fonts come with the site (rule 24).
+
 ### What a colour means
 
 | Colour                  | It means                                                          | It never means          |

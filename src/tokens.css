@@ -57,8 +57,9 @@
 	--text: 16px;
 	--text-code: 18px;
 	--text-title: 22px;
-	--font: system-ui, sans-serif;
-	--font-code: ui-monospace, monospace;
+	/* In these fonts, similar letters look different, such as I, l and 1, or O and 0. */
+	--font: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+	--font-code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
 
 	/* Space. */
 	--space-1: 2px;
