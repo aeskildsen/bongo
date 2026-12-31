@@ -62,7 +62,13 @@
 	const lineWith = (word: string) => box.lines.find((line) => parseLine(line.text).word === word);
 	const keysLine = $derived(lineWith('keys'));
 	const metro = $derived(lineWith('metro'));
-	const steps = $derived(lineWith('steps'));
+	const hints = $derived(editor.graph.recipes.get(box.id)?.hints);
+	/** The bars show notes that a person can hear, so a row without effect has no bars. */
+	const steps = $derived(
+		box.lines.find(
+			({ id, text }) => parseLine(text).word === 'steps' && hints?.get(id)?.kind !== 'replaced'
+		)
+	);
 	const beat = $derived(lineWith('beat'));
 	const echo = $derived(lineWith('echo'));
 

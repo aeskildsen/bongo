@@ -137,6 +137,8 @@ test('each line shows its number, and a line without effect says why', async ({ 
 	await page.keyboard.press('Enter');
 	await page.keyboard.type('random 50 50');
 	await expect(hint).toBeVisible();
+	const bars = box(page, 'Lydkilde').locator('[data-bars]');
+	await expect(bars).toHaveCount(0);
 	await page.keyboard.press('Enter');
 	await page.keyboard.type('saw 3');
 
@@ -156,6 +158,7 @@ test('each line shows its number, and a line without effect says why', async ({ 
 	await expect(hint).toBeVisible();
 	await line(page, 2).fill('chance 10');
 	await expect(hint).toHaveCount(0);
+	await expect(bars).toHaveCount(1);
 	await expect(row(2).locator('.sign')).toHaveText('~');
 });
 

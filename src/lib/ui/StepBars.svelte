@@ -15,7 +15,7 @@
 	const span = $derived(Math.max(12, Math.max(...sounding) - low));
 </script>
 
-<div aria-hidden="true">
+<div data-bars aria-hidden="true">
 	{#each notes as note, step (step)}
 		<span
 			class={{ now: light.step === step, rest: note === null }}
