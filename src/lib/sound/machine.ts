@@ -330,7 +330,8 @@ export class Machine {
 		};
 		node.note = (note) => {
 			const { never, ...controls } = valuesOf(node.instruction!);
-			if (!never) return this.play(name, node, node.instruction!, note);
+			// A sound that does not stay cannot play always.
+			if (!never || !controls.stay) return this.play(name, node, node.instruction!, note);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
 			if (drone) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
@@ -343,7 +344,7 @@ export class Machine {
 		};
 		node.update = (next) => {
 			const { never, ...controls } = valuesOf(next);
-			if (!never) stop();
+			if (!never || !controls.stay) stop();
 			else if (drone) this.server.send('/n_set', drone, ...flat(controls));
 		};
 		node.clock = (running) => {

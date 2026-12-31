@@ -9,7 +9,7 @@ import { newBox, type Box } from './patch.ts';
 export const SHELF = {
 	Keyboard: ['keys 4'],
 	Metronome: ['metro 4'],
-	Steps: ['steps 48 48 60 - 55 - 58 60'],
+	Steps: ['metro 4', 'steps 48 48 60 - 55 - 58 60'],
 	Beat: ['metro 16', 'beat x---x---'],
 	Dice: ['chance 7', 'random 48 84', 'penta'],
 	'Note changer': ['repeat 3', 'up 7'],

@@ -78,7 +78,10 @@ describe('a recipe', () => {
 	});
 
 	test('tells which lines have a number that a line below replaces', () => {
-		const replaced = (...lines: string[]) => Object.keys(read(...lines).hints).map(Number);
+		const replaced = (...lines: string[]) =>
+			Object.entries(read(...lines).hints)
+				.filter(([, kind]) => kind === 'replaced')
+				.map(([i]) => Number(i));
 		expect(replaced('chance 10', 'steps 48 60', 'steps 43', 'random 48 84', 'penta')).toEqual([
 			1, 2
 		]);

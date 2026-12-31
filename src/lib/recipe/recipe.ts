@@ -14,6 +14,10 @@ export type Hint =
 	| { kind: 'extra-word'; word: string }
 	/** No line below uses the notes of this line. */
 	| { kind: 'unused-notes' }
+	/** This line stops all notes. */
+	| { kind: 'silent' }
+	/** This line changes a sound, but the sound is below it. */
+	| { kind: 'early' }
 	/** This line only changes the number, and the word below gives a new one. */
 	| { kind: 'replaced'; word: string }
 	/** Two sounds in one box have the same volume. */
@@ -81,6 +85,15 @@ export function readRecipe(
 		}
 	}
 
+	const socket = inputOf(box.id, 'sound');
+	for (const { id, instruction } of lines) {
+		if (hints.has(id)) continue;
+		if (stopsAll(instruction)) hints.set(id, { kind: 'silent' });
+		else if (sounds && links.some(([from, to]) => from === socket && to === id)) {
+			hints.set(id, { kind: 'early' });
+		}
+	}
+
 	const gives = present.sound ? 'sound' : present.notes ? 'notes' : null;
 	if (gives) for (const source of above[gives]) links.push([source, outputOf(box.id)]);
 	if (gives === 'sound') {
@@ -90,6 +103,13 @@ export function readRecipe(
 		if (!hints.has(id)) hints.set(id, { kind: 'replaced', word });
 	}
 	return { takes: takes.sort(), gives, lines, links, hints };
+}
+
+/** Does no note get through this line? */
+function stopsAll({ word, numbers }: Instruction): boolean {
+	if (word === 'chance') return numbers[0] === 0;
+	if (word !== 'steps' && word !== 'beat' && word !== 'chord') return false;
+	return numbers.every((number) => number === null);
 }
 
 function unusedNotes(lines: Recipe['lines'], links: Recipe['links']): Line['id'][] {

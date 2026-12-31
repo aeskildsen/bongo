@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { boxName } from '#lib/patch/names.js';
+	import Alert from '@lucide/svelte/icons/triangle-alert';
 	import Code from '@lucide/svelte/icons/code-xml';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -59,6 +60,7 @@
 			})
 			.slice(0, MOST_SLIDERS)
 	);
+	const opened = $derived(stage.opened === box.id);
 	const drum = $derived(drumOf(box));
 	const lineWith = (word: string) => box.lines.find((line) => parseLine(line.text).word === word);
 	const keysLine = $derived(lineWith('keys'));
@@ -70,10 +72,12 @@
 			({ id, text }) => parseLine(text).word === 'steps' && hints?.get(id)?.kind !== 'replaced'
 		)
 	);
+	/** A closed box shows the lines that it cannot read, so that a person finds them. */
+	const wrong = $derived(
+		opened ? [] : box.lines.filter(({ id }) => hints?.get(id)?.kind === 'unknown-word')
+	);
 	const beat = $derived(lineWith('beat'));
 	const echo = $derived(lineWith('echo'));
-
-	const opened = $derived(stage.opened === box.id);
 
 	function remove() {
 		const name = boxName(box);
@@ -149,6 +153,16 @@
 	{#if echo}<div in:splash><EchoEditor {editor} line={echo} /></div>{/if}
 	{#if steps}<div in:splash><StepBars player={stage.player} line={steps} /></div>{/if}
 	{#if drum}<div in:splash><DrumPad player={stage.player} {box} {drum} /></div>{/if}
+	{#each wrong as { id, text } (id)}
+		<button
+			type="button"
+			class="wrong"
+			aria-label={m.wrong_line({ text })}
+			onclick={() => (stage.opened = box.id)}
+		>
+			<Alert size={20} aria-hidden="true" />{text}
+		</button>
+	{/each}
 	{#each sliders as { line, param, index, label, value, flow } (`${line.id}:${index}`)}
 		<div in:splash>
 			<Slider
@@ -182,5 +196,14 @@
 <style>
 	.opened {
 		border-color: var(--ink);
+	}
+	.wrong {
+		width: 100%;
+		justify-content: start;
+		color: var(--bad);
+		border-color: var(--bad);
+		background: var(--card);
+		overflow-wrap: anywhere;
+		text-align: left;
 	}
 </style>

@@ -26,6 +26,27 @@ function keepAwake(audio: AudioContext): void {
 	wake();
 }
 
+/** The large files of the engine. */
+const FILES = [
+	'supersonic.js',
+	'wasm/clockwork-scsynth.wasm',
+	'workers/clockwork_audio_worklet.js'
+];
+const siteURL = () => new URL(resolve('/'), location.href).href;
+const distURL = () => `${siteURL()}flux-engine/dist/`;
+
+/** Gets the files when the page opens, so that the first note does not wait for them. */
+export function preload(): void {
+	for (const file of FILES) fetch(distURL() + file).catch(() => {});
+}
+
+/** Can the browser get the files of the engine now? */
+export const canLoad = (): Promise<boolean> =>
+	fetch(distURL() + FILES[0], { method: 'HEAD', cache: 'no-store' }).then(
+		({ ok }) => ok,
+		() => false
+	);
+
 function isRunning(audio: AudioContext): Promise<void> {
 	return new Promise((done) => {
 		const look = () => {
@@ -67,15 +88,26 @@ export class Engine implements Server {
 		// The context must start in the event itself, so nothing can wait before this line.
 		const audio = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
 		keepAwake(audio);
-		const base = new URL(resolve('/'), location.href).href;
-		const dist = `${base}flux-engine/dist/`;
+		try {
+			return await Engine.connect(audio, synthDefs);
+		} catch (error) {
+			audio.close().catch(() => {});
+			throw error;
+		}
+	}
+
+	private static tries = 0;
+	private static async connect(audio: AudioContext, synthDefs: string[]): Promise<Engine> {
+		const dist = distURL();
+		// A browser can remember that a module did not load, so each new try has a new address.
+		const again = Engine.tries++ ? `?${Engine.tries}` : '';
 		const module: { SuperSonic: typeof SuperSonic } = await import(
-			/* @vite-ignore */ `${dist}supersonic.js`
+			/* @vite-ignore */ `${dist}supersonic.js${again}`
 		);
 		const server = new module.SuperSonic({
 			baseURL: dist,
 			coreBaseURL: dist,
-			synthdefBaseURL: `${base}synthdefs/`,
+			synthdefBaseURL: `${siteURL()}synthdefs/`,
 			audioContext: audio,
 			autoConnect: false,
 			scsynthOptions: {

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { box, isLoud, isSilent, open, patch, take } from './helpers.ts';
 
-const text = async (page: Page, line: number) => (await patch(page)).boxes[2]?.lines[line].text;
+const text = async (page: Page, line: number) => (await patch(page)).boxes[3]?.lines[line].text;
 
 test.beforeEach(async ({ page }) => {
 	await page.setViewportSize({ width: 1366, height: 768 });
@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 
 test('squares turn the steps of a rhythm on and off, by mouse and keyboard', async ({ page }) => {
 	await take(page, 'Beat');
-	const beat = box(page, 'Rytme');
+	const beat = box(page, 'Rytme').last();
 	const second = beat.getByRole('button', { name: 'Trin 2', exact: true });
 	await second.click();
 	await expect(second).toHaveAttribute('aria-pressed', 'true');
@@ -31,13 +31,10 @@ test('squares turn the steps of a rhythm on and off, by mouse and keyboard', asy
 test('a rhythm plays a drum, and the step that plays has a light', async ({ page }) => {
 	await take(page, 'Beat');
 	await take(page, 'Kick');
-	const beat = box(page, 'Rytme');
+	const beat = box(page, 'Rytme').last();
 	await beat.locator('[data-port]').last().click();
 	await box(page, 'Stortromme').locator('[data-port]').first().click();
-	await expect.poll(async () => (await patch(page)).cables.length).toBe(3);
-	await box(page, 'Stortromme').locator('[data-port]').last().click();
-	await box(page, 'Højttaler').locator('[data-port]').first().click();
-	await expect.poll(async () => (await patch(page)).cables.length).toBe(4);
+	await expect.poll(async () => (await patch(page)).cables.length).toBe(5);
 	await page.getByRole('button', { name: 'Start', exact: true }).click();
 	await isLoud(page);
 	await expect(beat.locator('.now')).toHaveCount(1);
@@ -81,7 +78,7 @@ test('echoes: add, move and remove with only the keyboard', async ({ page }) => 
 test('axe finds no problems in the editors', async ({ page }) => {
 	await take(page, 'Beat');
 	await take(page, 'Echo');
-	await page.getByRole('button', { name: 'Åbn Rytme' }).click();
+	await page.getByRole('button', { name: 'Åbn Rytme' }).last().click();
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.options({ rules: { 'target-size': { enabled: true } } })

@@ -166,7 +166,7 @@ test('the sockets follow the recipe, and a cable that comes loose says so', asyn
 	await expect(page.getByRole('status')).toHaveText('Kablet fra Lydkilde til Højttaler er løst.');
 	await line(page, 1).fill('sine 4');
 	await expect(page.locator('path.loose')).toHaveCount(0);
-	expect((await patch(page)).cables).toHaveLength(2);
+	expect((await patch(page)).cables).toHaveLength(3);
 });
 
 test('the recipe has the sockets of its box, and shows the data on its way', async ({ page }) => {

@@ -50,10 +50,12 @@
 	"gap": "Time between the repeats",
 	"hide_words": "Hide the words",
 	"highest": "{word} to",
+	"hint_early": "No effect: there is no sound above.",
 	"hint_extra": "There is room for only one word on a line.",
 	"hint_mean": "Do you mean:",
 	"hint_replaced": "No effect: \"{word}\" replaces the number.",
 	"hint_second": "Do you want to mix the sounds? Give each its own machine.",
+	"hint_silent": "No data gets through here.",
 	"hint_split": "Give \"{word}\" its own line",
 	"hint_unknown": "I do not know the word \"{word}\".",
 	"hint_unused": "No line below uses data from here. Move this line up.",
@@ -286,7 +288,9 @@
 	"show_wave": "Show wave",
 	"sound": "sound",
 	"sound_in": "sound in",
+	"sound_offline": "The sound could not load. Check the network, and play again.",
 	"sound_out": "sound out",
+	"sound_starting": "The sound wakes up …",
 	"source_code": "Source code",
 	"start": "Start",
 	"step": "Step {number}",
@@ -333,5 +337,6 @@
 	"word_wait": "Sends each number later.",
 	"word_wobble": "An old tape that goes too fast and too slow.",
 	"word_wood": "Wood that you hit. Large numbers are hard.",
-	"words": "Words"
+	"words": "Words",
+	"wrong_line": "Correct the line \"{text}\""
 }

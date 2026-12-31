@@ -42,10 +42,10 @@ describe('the document', () => {
 		patch.cables.push({ from: 'nobody', to: SPEAKER }, 3);
 		patch.tempo = null;
 		const read = readPatch(patch)!;
-		expect(read.boxes).toHaveLength(3);
-		expect(read.boxes[2]).toMatchObject({ name: '', volume: 10, lines: [] });
-		expect(new Set(read.boxes.map((box) => box.id)).size).toBe(3);
-		expect(read.cables).toHaveLength(2);
+		expect(read.boxes).toHaveLength(4);
+		expect(read.boxes[3]).toMatchObject({ name: '', volume: 10, lines: [] });
+		expect(new Set(read.boxes.map((box) => box.id)).size).toBe(4);
+		expect(read.cables).toHaveLength(3);
 		expect(read.tempo).toBe(110);
 	});
 
@@ -73,11 +73,12 @@ describe('the graph', () => {
 
 	test('leaves out a cable without a socket, and the patch keeps it', () => {
 		const patch = startPatch();
+		patch.boxes = patch.boxes.slice(0, 2);
 		patch.boxes[1].lines = [];
 		const [keyboard] = patch.boxes;
 		// Only the link inside the keyboard is left.
 		expect(readPatchGraph(patch).links).toEqual([[keyboard.lines[0].id, `${keyboard.id}:out`]]);
-		expect(patch.cables).toHaveLength(2);
+		expect(patch.cables).toHaveLength(3);
 	});
 });
 
@@ -96,7 +97,7 @@ describe('the store', () => {
 		const store = new PatchStore(storage);
 		const patch = store.open();
 		store.save(patch);
-		expect(patch.boxes).toHaveLength(2);
+		expect(patch.boxes).toHaveLength(3);
 		expect(storage.getItem('bongo:patch:a')).toBe('{"boxes": [');
 	});
 

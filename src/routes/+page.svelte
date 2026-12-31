@@ -26,6 +26,19 @@
 	let saved = $state(true);
 	let view = $state<HTMLElement>();
 
+	/** The sound is usually there at once. Only a longer time needs a message. */
+	let slow = $state(false);
+	$effect(() => {
+		if (player.state !== 'starting') return;
+		const timer = setTimeout(() => (slow = true), 500);
+		return () => {
+			clearTimeout(timer);
+			slow = false;
+		};
+	});
+	const message = $derived(slow ? m.sound_starting() : stage.message);
+	player.preload();
+
 	const openBox = $derived(stage.opened === null ? undefined : editor.box(stage.opened));
 
 	/** On a small screen, an open recipe takes all the place below the top bar. */
@@ -91,8 +104,9 @@
 		{/key}
 	</main>
 	<div class="messages">
-		<p class={{ shown: stage.message }} role="status">{stage.message}</p>
+		<p class={{ shown: message }} role="status">{message}</p>
 		{#if !saved}<p class="shown" role="alert">{m.not_saved()}</p>{/if}
+		{#if player.state === 'offline'}<p class="shown" role="alert">{m.sound_offline()}</p>{/if}
 		{#if player.state === 'broken'}<p class="shown" role="alert">{m.no_sound()}</p>{/if}
 	</div>
 	{#if !covered && !low.current}

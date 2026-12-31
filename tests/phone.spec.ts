@@ -95,15 +95,13 @@ test('build, connect, open a recipe and hear a change', async ({ page }) => {
 	await open(page);
 	await take(page, 'Kick', 'tap');
 	const kick = box(page, 'Stortromme');
-	await kick.locator('[data-port="out:sound"]').tap();
-	await box(page, 'Højttaler').locator('[data-port="in:sound"]').tap();
-	await expect.poll(async () => (await patch(page)).cables.length).toBe(3);
+	await expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 
 	await kick.getByRole('button', { name: 'Åbn Stortromme' }).tap();
 	await page.getByRole('button', { name: 'Ny linje' }).tap();
 	await page.getByRole('tabpanel').getByRole('button', { name: 'echo' }).tap();
 	await expect
-		.poll(async () => (await patch(page)).boxes[2].lines.map(({ text }: { text: string }) => text))
+		.poll(async () => (await patch(page)).boxes[3].lines.map(({ text }: { text: string }) => text))
 		.toEqual(['kick 5', 'echo 1/2']);
 	// No text field has the focus, so the keyboard of the phone stays away.
 	expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');

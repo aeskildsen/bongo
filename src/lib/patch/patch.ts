@@ -72,14 +72,20 @@ export const newBox = (kind: string, lines: string[], x: number, y: number): Box
 	lines: lines.map(newLine)
 });
 
-/** The first patch: one key makes one sound. */
+/** The first patch: one key makes one sound, and Start plays a rhythm. */
 export function startPatch(name = `${FIRST_NAME} 1`, column = false): Patch {
 	// In a column, all boxes are below each other, for a phone that stands up.
 	const places = column
-		? { keyboard: [12, 24], maker: [12, 330], speaker: [12, 580] }
-		: { keyboard: [60, 40], maker: [60, 290], speaker: [440, 290] };
+		? { keyboard: [12, 24], maker: [12, 330], speaker: [12, 580], rhythm: [12, 830] }
+		: { keyboard: [60, 40], maker: [60, 290], speaker: [500, 388], rhythm: [500, 40] };
 	const [x, y] = places.speaker;
 	const keyboard = newBox('Keyboard', ['keys 4'], places.keyboard[0], places.keyboard[1]);
+	const rhythm = newBox(
+		'Beat',
+		['metro 16', 'beat x--x--x-', 'kick 5'],
+		places.rhythm[0],
+		places.rhythm[1]
+	);
 	const maker = newBox('Sound maker', ['saw 3', 'lowpass 4'], places.maker[0], places.maker[1]);
 	return {
 		format: FORMAT,
@@ -88,10 +94,11 @@ export function startPatch(name = `${FIRST_NAME} 1`, column = false): Patch {
 		tempo: 110,
 		volume: 4,
 		speaker: { x, y },
-		boxes: [keyboard, maker],
+		boxes: [keyboard, maker, rhythm],
 		cables: [
 			{ from: keyboard.id, to: maker.id },
-			{ from: maker.id, to: SPEAKER }
+			{ from: maker.id, to: SPEAKER },
+			{ from: rhythm.id, to: SPEAKER }
 		]
 	};
 }

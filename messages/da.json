@@ -50,10 +50,12 @@
 	"gap": "Tid mellem gentagelserne",
 	"hide_words": "Skjul ordene",
 	"highest": "{word} til",
+	"hint_early": "Uden effekt: der er ingen lyd ovenover.",
 	"hint_extra": "Der er kun plads til ét ord på en linje.",
 	"hint_mean": "Mener du:",
 	"hint_replaced": "Uden effekt: \"{word}\" bytter tallet ud.",
 	"hint_second": "Vil du mikse lydene? Så giv dem hver sin maskine.",
+	"hint_silent": "Her slipper ingen data igennem.",
 	"hint_split": "Giv \"{word}\" sin egen linje",
 	"hint_unknown": "Jeg kender ikke ordet \"{word}\".",
 	"hint_unused": "Ingen linje nedenunder bruger data herfra. Flyt linjen op.",
@@ -286,7 +288,9 @@
 	"show_wave": "Vis bølge",
 	"sound": "lyd",
 	"sound_in": "lyd ind",
+	"sound_offline": "Lyden kunne ikke hentes. Tjek nettet, og spil igen.",
 	"sound_out": "lyd ud",
+	"sound_starting": "Lyden vågner …",
 	"source_code": "Kildekode",
 	"start": "Start",
 	"step": "Trin {number}",
@@ -333,5 +337,6 @@
 	"word_wait": "Sender hvert tal af sted senere.",
 	"word_wobble": "Et gammelt bånd, der kører for hurtigt og for langsomt.",
 	"word_wood": "Træ, du slår på. Store tal er hårde.",
-	"words": "Ord"
+	"words": "Ord",
+	"wrong_line": "Ret linjen \"{text}\""
 }

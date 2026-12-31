@@ -24,6 +24,11 @@
 	const mine = $derived(
 		stage.end?.box === box && stage.end.side === side && stage.end.flow === flow
 	);
+	/** Nothing hears what this box gives. */
+	const lonely = $derived(
+		side === 'out' &&
+			!stage.editor.patch.cables.some(({ from, to }) => from === box && stage.editor.fits(from, to))
+	);
 	const accepts = $derived(stage.accepts(box, side, flow));
 	const spot = $derived(
 		side === 'in'
@@ -83,7 +88,7 @@
 
 <button
 	type="button"
-	class={['port', flow, side, { mine, accepts }]}
+	class={['port', flow, side, { mine, accepts, lonely }]}
 	style:left="{spot.x}px"
 	style:top="{spot.y}px"
 	aria-label={label}
@@ -129,6 +134,20 @@
 	.mine span {
 		width: 30px;
 		height: 30px;
+	}
+	/* Design rule 23: the ring moves only when the person permits it. */
+	.lonely span {
+		box-shadow: 0 0 0 7px var(--active);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.lonely span {
+			animation: call 1.4s ease-in-out infinite;
+		}
+	}
+	@keyframes call {
+		50% {
+			box-shadow: 0 0 0 2px transparent;
+		}
 	}
 	.accepts span {
 		outline: 6px solid var(--active);

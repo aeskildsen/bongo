@@ -1,4 +1,5 @@
 <script lang="ts">
+	import VolumeX from '@lucide/svelte/icons/volume-x';
 	import type { Flow, Param } from '#lib/recipe/words.js';
 
 	interface Props {
@@ -10,6 +11,7 @@
 		/** The value as the person sees it, if it is not a plain number. */
 		shown?: string;
 		change: (value: number) => void;
+		/** The volume of a box. At zero, a picture shows that there is no sound. */
 		strong?: boolean;
 		/** What the slider changes. Data has a different color from sound. */
 		flow?: Flow;
@@ -38,7 +40,13 @@
 		aria-valuetext={shown}
 		oninput={(event) => change(+event.currentTarget.value)}
 	/>
-	<span class="value" aria-hidden="true">{shown ?? Math.round(value * 100) / 100}</span>
+	<span class="value" aria-hidden="true">
+		{#if strong && value === 0}
+			<VolumeX size={24} />
+		{:else}
+			{shown ?? Math.round(value * 100) / 100}
+		{/if}
+	</span>
 </label>
 
 <style>
@@ -56,6 +64,11 @@
 	.value {
 		text-align: right;
 		font-variant-numeric: tabular-nums;
+	}
+	.value :global(svg) {
+		display: block;
+		margin-left: auto;
+		color: var(--bad);
 	}
 	input {
 		width: 100%;

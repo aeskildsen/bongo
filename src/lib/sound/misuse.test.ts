@@ -44,7 +44,7 @@ test.fails('a row that starts at 1 has notes that a person can hear', () => {
 	expect(Math.min(...pitches)).toBeGreaterThan(30);
 });
 
-test.fails('a drum plays each time, also with "never stops" from the sound before it', () => {
+test('a drum plays each time, also with "never stops" from the sound before it', () => {
 	const patch = oneBox('kick 5');
 	const [line] = patch.boxes[0].lines;
 	line.settings = { never: 1 };
@@ -62,14 +62,14 @@ test.fails.each([
 	expect(parseLine(text)).toMatchObject({ numbers, extra: null });
 });
 
-test.fails.each(['steps', 'steps - -', 'chord', 'beat ----', 'chance 0'])(
+test.each(['steps', 'steps - -', 'chord', 'beat ----', 'chance 0'])(
 	'"%s" lets no note through, and the recipe tells it',
 	(text) => {
 		expect(hints(text, 'saw 3')).not.toEqual([]);
 	}
 );
 
-test.fails('an effect above the sound does nothing, and the recipe tells it', () => {
+test('an effect above the sound does nothing, and the recipe tells it', () => {
 	expect(hints('lowpass 4', 'square 5')).not.toEqual([]);
 });
 

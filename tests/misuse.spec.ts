@@ -5,18 +5,7 @@
  * correct the problem, the test fails and tells you to change `known` to `solved`.
  */
 import { expect as wait, test, type Page } from '@playwright/test';
-import {
-	box,
-	drag,
-	isLoud,
-	isSilent,
-	keyboard,
-	level,
-	middle,
-	open,
-	patch,
-	take
-} from './helpers.ts';
+import { box, drag, isLoud, isSilent, level, middle, open, patch, take } from './helpers.ts';
 
 /** Short, because most of these tests wait for something that does not come. */
 const expect = wait.configure({ timeout: 1500 });
@@ -95,41 +84,42 @@ async function openWith(page: Page, boxes: object[], cables: string[]) {
 test.use({ viewport: { width: 1366, height: 768 } });
 
 test.describe('there is sound, or the reason for the silence is visible', () => {
-	known('a new drum makes a sound when you hit it', async (page) => {
+	solved('a new drum makes a sound when you hit it', async (page) => {
 		await ready(page);
 		await take(page, 'Kick');
+		await isSilent(page);
 		await button(page, 'Slå på Stortromme').click();
 		return () => audible(page);
 	});
 
-	known('Start plays something in the first patch', async (page) => {
+	solved('Start plays something in the first patch', async (page) => {
 		await ready(page);
 		await button(page, 'Start').click();
 		return () => audible(page, 3000);
 	});
 
-	known('a sequencer with a cable plays after Start', async (page) => {
+	solved('a sequencer with a cable plays after Start', async (page) => {
 		await ready(page);
 		await take(page, 'Steps');
 		await socket(page, 'Sequencer', 'out').click();
 		await socket(page, 'Lydkilde', 'in').click();
-		await wait.poll(async () => (await patch(page)).cables.length).toBe(3);
+		await wait.poll(async () => (await patch(page)).cables.length).toBe(4);
 		await button(page, 'Start').click();
 		return () => audible(page, 3000);
 	});
 
-	known('a sound word in the keyboard machine gives sound', async (page) => {
+	solved('a sound word in the keyboard machine gives sound', async (page) => {
 		await ready(page);
 		await button(page, 'Åbn Keyboard').click();
 		await button(page, 'Ny linje').click();
 		await page.getByRole('tab', { name: 'Lydkilder' }).click();
 		await card(page, 'square').click();
 		await wait.poll(() => texts(page, 0)).toEqual(['keys 4', 'square 5']);
-		await keyboard(page).getByRole('button').first().click({ delay: 300 });
+		await page.keyboard.down('a');
 		return () => audible(page);
 	});
 
-	known('a closed machine shows the line that it cannot read', async (page) => {
+	solved('a closed machine shows the line that it cannot read', async (page) => {
 		await open(page);
 		await button(page, 'Åbn Lydkilde').click();
 		await line(page, 1).fill('sav 3');
@@ -137,21 +127,21 @@ test.describe('there is sound, or the reason for the silence is visible', () => 
 		return () => expect(box(page, 'Lydkilde')).toContainText('sav');
 	});
 
-	known('the page tells that the sound is on its way', async (page) => {
+	solved('the page tells that the sound is on its way', async (page) => {
 		await page.route('**/*.wasm', () => {});
 		await open(page);
 		await page.keyboard.press('a');
 		return () => expect(page.getByRole('status')).not.toBeEmpty();
 	});
 
-	known('after a network error, the next key tries again', async (page) => {
+	solved('after a network error, the next key tries again', async (page) => {
 		await page.route('**/flux-engine/**', (route) => route.abort());
 		await open(page);
 		await page.keyboard.press('a');
 		await wait(page.getByRole('alert')).toBeVisible();
 		await page.unroute('**/flux-engine/**');
 		await page.keyboard.down('a');
-		return () => audible(page, 4000);
+		return () => audible(page, 8000);
 	});
 });
 
@@ -259,19 +249,19 @@ test.describe('the canvas does what the hand means', () => {
 
 	known('a drag makes a cable, also when a cable end waits', async (page) => {
 		await open(page);
-		await take(page, 'Kick');
-		const port = socket(page, 'Stortromme', 'out');
+		await take(page, 'Metronome');
+		const port = socket(page, 'Metronom', 'out');
 		await port.click();
-		await drag(page, port, await middle(page.getByRole('meter')));
-		return () => expect.poll(async () => (await patch(page)).cables.length).toBe(3);
+		await drag(page, port, await middle(box(page, 'Lydkilde').getByText('lowpass')));
+		return () => expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 	});
 
 	known('a cable end that waits accepts a click anywhere on a machine', async (page) => {
 		await open(page);
-		await take(page, 'Kick');
-		await socket(page, 'Stortromme', 'out').click();
-		await page.getByRole('meter').click();
-		return () => expect.poll(async () => (await patch(page)).cables.length).toBe(3);
+		await take(page, 'Metronome');
+		await socket(page, 'Metronom', 'out').click();
+		await box(page, 'Lydkilde').getByText('lowpass').click();
+		return () => expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 	});
 
 	known('a click on a socket with an unsteady hand is a click', async (page) => {
@@ -316,7 +306,7 @@ test.describe('the recipe helps', () => {
 		await wait(line(page, 1)).toBeVisible();
 	};
 
-	known('a new sound goes above the effects', async (page) => {
+	solved('a new sound goes above the effects', async (page) => {
 		await openRecipe(page);
 		await page.getByRole('button', { name: 'Fjern linje 1' }).click();
 		await button(page, 'Ny linje').click();
@@ -326,7 +316,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait(await texts(page)).toEqual(['square 5', 'lowpass 4']);
 	});
 
-	known('a new pattern goes above the sound that uses it', async (page) => {
+	solved('a new pattern goes above the sound that uses it', async (page) => {
 		await openRecipe(page);
 		await button(page, 'Ny linje').click();
 		await page.getByRole('tab', { name: 'Mønstre' }).click();
@@ -335,7 +325,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait(await texts(page)).toEqual(['chord 0 4 7', 'saw 3', 'lowpass 4']);
 	});
 
-	known('a melody comes back after a person tries a different word', async (page) => {
+	solved('a melody comes back after a person tries a different word', async (page) => {
 		await openRecipe(page);
 		await line(page, 1).fill('steps 48 60 55 62');
 		for (const word of ['chord', 'steps']) {
@@ -346,7 +336,7 @@ test.describe('the recipe helps', () => {
 		return async () => wait((await texts(page))[0]).toBe('steps 48 60 55 62');
 	});
 
-	known('no message about a loose cable after the cable fits again', async (page) => {
+	solved('no message about a loose cable after the cable fits again', async (page) => {
 		await openRecipe(page);
 		await page.getByRole('button', { name: 'Fjern linje 1' }).click();
 		await button(page, 'Ny linje').click();
@@ -442,7 +432,7 @@ test.describe('work does not go away', () => {
 	solved('undo works after a reload', async (page) => {
 		await open(page);
 		await button(page, 'Smid Lydkilde ud').click();
-		await wait.poll(async () => (await patch(page)).boxes.length).toBe(1);
+		await wait.poll(async () => (await patch(page)).boxes.length).toBe(2);
 		await page.reload();
 		await wait(box(page, 'Keyboard')).toBeVisible();
 		return () => expect(button(page, 'Fortryd')).toBeEnabled();

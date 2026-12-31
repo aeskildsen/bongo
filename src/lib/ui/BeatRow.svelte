@@ -81,7 +81,7 @@
 	}
 	.squares button {
 		min-width: 0;
-		min-height: 34px;
+		min-height: var(--press);
 		padding: 0;
 		background: var(--card);
 		border-color: var(--ink);
@@ -112,6 +112,6 @@
 		margin-top: 6px;
 	}
 	.length button {
-		min-height: 36px;
+		min-height: var(--press);
 	}
 </style>

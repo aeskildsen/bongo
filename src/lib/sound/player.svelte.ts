@@ -1,5 +1,5 @@
 import type { Graph } from '../patch/graph.ts';
-import { Engine } from './engine.ts';
+import { canLoad, Engine, preload } from './engine.ts';
 import { Machine, SYNTH_DEFS, type HeldKey } from './machine.ts';
 
 /** The sound for the screen. It starts the engine at the first press, and remembers what to play. */
@@ -12,7 +12,9 @@ export class Player {
 	readonly voiceListeners = new Set<
 		(node: string, id: number, start: number, end: number | null) => void
 	>();
-	state = $state<'silent' | 'starting' | 'ready' | 'broken'>('silent');
+	/** "offline" can become better, and the next press tries again. */
+	state = $state<'silent' | 'starting' | 'ready' | 'offline' | 'broken'>('silent');
+	readonly preload = preload;
 	#engine: Engine | null = null;
 	#machine: Machine | null = null;
 	#graph: Graph | null = null;
@@ -50,8 +52,12 @@ export class Player {
 		const key = `${line}:${index}`;
 		if (this.#keys.has(key)) return;
 		this.#keys.set(key, null);
+		this.#lastKey = key;
+		const starting = !this.#machine;
 		if (!this.#machine) await this.start();
 		if (!this.#machine) return;
+		// Only the last of the short presses plays, or all of them would sound at the same time.
+		if (starting && this.#lastKey !== key && !this.#keys.has(key)) return;
 		if (this.#keys.has(key)) this.#keys.set(key, this.#machine.keyDown(line, index));
 		else {
 			// The key went up while the engine started. The first press must still give a sound.
@@ -59,6 +65,8 @@ export class Player {
 			setTimeout(() => this.#machine?.keyUp(held), 200);
 		}
 	}
+
+	#lastKey = '';
 
 	keyUp(line: string, index: number): void {
 		const key = `${line}:${index}`;
@@ -155,7 +163,9 @@ export class Player {
 			this.state = 'ready';
 		} catch (error) {
 			console.error(error);
-			this.state = 'broken';
+			this.state = (await canLoad()) ? 'broken' : 'offline';
+			// The next press tries again.
+			if (this.state === 'offline') this.#starting = null;
 		}
 	}
 }

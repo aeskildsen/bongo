@@ -14,21 +14,25 @@ test.beforeEach(async ({ page }) => {
 test('a cable from a new box: drag it, remove it, undo', async ({ page }) => {
 	await take(page, 'Kick');
 	const kick = box(page, 'Stortromme');
+	// A new sound already has a cable to the speaker.
+	await page.getByRole('button', { name: 'Fjern kablet fra Stortromme til Højttaler' }).focus();
+	await page.keyboard.press('Enter');
+	await expect.poll(() => cables(page)).toBe(3);
 	await drag(
 		page,
 		kick.getByRole('button', { name: 'Kabel ud af Stortromme' }),
 		// Design rule 15: the cable can fall anywhere on the box.
 		await middle(box(page, 'Højttaler').getByRole('meter'))
 	);
-	await expect.poll(() => cables(page)).toBe(3);
+	await expect.poll(() => cables(page)).toBe(4);
 	await kick.getByRole('button', { name: 'Slå på Stortromme' }).click();
 	await isLoud(page);
 	const remove = page.getByRole('button', { name: 'Fjern kablet fra Stortromme til Højttaler' });
 	await remove.focus();
 	await remove.click();
-	await expect.poll(() => cables(page)).toBe(2);
-	await undo(page).click();
 	await expect.poll(() => cables(page)).toBe(3);
+	await undo(page).click();
+	await expect.poll(() => cables(page)).toBe(4);
 });
 
 test('the same cable with two clicks', async ({ page }) => {
@@ -37,7 +41,7 @@ test('the same cable with two clicks', async ({ page }) => {
 	await expect(page.getByRole('status')).toHaveText('Vælg, hvor kablet skal hen.');
 	await page.getByRole('button', { name: 'Kabel ind i Højttaler' }).click();
 	await expect(page.getByRole('status')).toHaveText('Kablet går nu fra Stortromme til Højttaler.');
-	await expect.poll(() => cables(page)).toBe(3);
+	await expect.poll(() => cables(page)).toBe(4);
 });
 
 test('everything with only the keyboard', async ({ page }) => {
@@ -51,23 +55,23 @@ test('everything with only the keyboard', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	const name = page.getByRole('button', { name: 'Flyt Stortromme' });
 	await expect(name).toBeFocused();
-	await expect.poll(async () => (await patch(page)).boxes.length).toBe(3);
-	const before = (await patch(page)).boxes[2].x;
+	await expect.poll(async () => (await patch(page)).boxes.length).toBe(4);
+	const before = (await patch(page)).boxes[3].x;
 	await page.keyboard.press('ArrowRight');
-	await expect.poll(async () => (await patch(page)).boxes[2]?.x).toBeGreaterThan(before);
+	await expect.poll(async () => (await patch(page)).boxes[3]?.x).toBeGreaterThan(before);
 	const out = page.getByRole('button', { name: 'Kabel ud af Stortromme' });
 	await out.focus();
 	await page.keyboard.press('Enter');
 	await page.getByRole('button', { name: 'Kabel ind i Højttaler' }).focus();
 	await page.keyboard.press('Enter');
-	await expect.poll(() => cables(page)).toBe(3);
+	await expect.poll(() => cables(page)).toBe(4);
 	await page.getByRole('button', { name: 'Smid Stortromme ud' }).focus();
 	await page.keyboard.press('Enter');
-	await expect.poll(() => cables(page)).toBe(2);
+	await expect.poll(() => cables(page)).toBe(3);
 	await expect(undo(page)).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(name).toBeVisible();
-	await expect.poll(() => cables(page)).toBe(3);
+	await expect.poll(() => cables(page)).toBe(4);
 	await page.keyboard.press('Control+Shift+Z');
 	await expect(name).toBeHidden();
 });
@@ -85,7 +89,7 @@ test('a box moves with a drag, and with two clicks', async ({ page }) => {
 	await page.mouse.click(900, 500);
 	await expect.poll(place).toBeGreaterThan(700);
 	await expect(keyboard).toBeVisible();
-	expect(await cables(page)).toBe(2);
+	expect(await cables(page)).toBe(3);
 });
 
 test('a cable that does not fit says why', async ({ page }) => {
@@ -96,7 +100,7 @@ test('a cable that does not fit says why', async ({ page }) => {
 		await middle(box(page, 'Højttaler').getByRole('meter'))
 	);
 	await expect(page.getByRole('status')).toHaveText('Højttaler kan ikke bruge data.');
-	expect((await patch(page)).cables).toHaveLength(2);
+	expect((await patch(page)).cables).toHaveLength(3);
 });
 
 test('a metronome plays a drum, and Stop makes it silent', async ({ page }) => {
@@ -156,7 +160,8 @@ test('things to press are large enough, and axe finds no problems', async ({ pag
 		.evaluateAll((buttons) =>
 			buttons
 				.map((button) => ({ r: button.getBoundingClientRect(), text: button.ariaLabel }))
-				.filter(({ r }) => r.width < 44 || r.height < 44)
+				// A row of eight steps must fit in a box, so its steps are high but not wide.
+				.filter(({ r, text }) => r.height < 44 || r.width < (/^Trin \d/.test(text ?? '') ? 30 : 44))
 				.map(({ text, r }) => `${text} ${r.width}x${r.height}`)
 		);
 	expect(small).toEqual([]);
@@ -210,7 +215,7 @@ test('every box from the shelf has its own face, and sounds when it can', async 
 	}
 	expect(new Set(icons).size).toBe(names.length - 1);
 	for (const name of names) await take(page, name);
-	await expect(page.locator('[data-box]')).toHaveCount(names.length + 3);
+	await expect(page.locator('[data-box]')).toHaveCount(names.length + 4);
 	const places = await page
 		.locator('[data-box]')
 		.evaluateAll((all) => all.map((element) => element.getBoundingClientRect().toJSON()));

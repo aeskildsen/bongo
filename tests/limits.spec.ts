@@ -47,7 +47,7 @@ test.describe('with touch', () => {
 		const kick = box(page, 'Stortromme');
 		await kick.locator('[data-port="out:sound"]').tap();
 		await box(page, 'Højttaler').locator('[data-port="in:sound"]').tap();
-		await expect.poll(async () => (await patch(page)).cables.length).toBe(3);
+		await expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 		await kick.getByRole('button', { name: 'Slå på Stortromme' }).tap();
 		await isLoud(page);
 

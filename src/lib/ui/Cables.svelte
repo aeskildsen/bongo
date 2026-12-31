@@ -66,11 +66,21 @@
 
 	// Tell the person once when a cable comes loose.
 	let looseBefore: string[] | null = null;
+	let told: { key: string; text: string; timer: ReturnType<typeof setTimeout> } | null = null;
 	$effect(() => {
 		const loose = cables.filter(({ fits }) => !fits);
 		const news = looseBefore && loose.find(({ key }) => !looseBefore!.includes(key));
 		looseBefore = loose.map(({ key }) => key);
-		if (news) stage.say(m.cable_loose(names(news)));
+		// A person who changes a word often makes the cable fit again at once.
+		if (told && !loose.some(({ key }) => key === told!.key)) {
+			clearTimeout(told.timer);
+			if (stage.message === told.text) stage.message = '';
+			told = null;
+		}
+		if (!news) return;
+		clearTimeout(told?.timer);
+		const text = m.cable_loose(names(news));
+		told = { key: news.key, text, timer: setTimeout(() => stage.say(text), 700) };
 	});
 
 	/** The dots that are on their way, with the time when each of them started. */

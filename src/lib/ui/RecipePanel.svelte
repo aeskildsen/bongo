@@ -11,7 +11,8 @@
 	import { parseLine } from '#lib/recipe/line.js';
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
 	import { dataLanes, linksOf } from '#lib/recipe/lanes.js';
-	import { inputOf, outputOf } from '#lib/recipe/recipe.js';
+	import { placeFor } from '#lib/recipe/place.js';
+	import { inputOf, outputOf, type Hint } from '#lib/recipe/recipe.js';
 	import { iconFor } from './icons.ts';
 	import LookPicker from './LookPicker.svelte';
 	import FlowDots from './FlowDots.svelte';
@@ -79,7 +80,23 @@
 	 * The list of words is open for a line, or for a new line at a place. The new line comes with the
 	 * first word that a person chooses.
 	 */
-	let picker = $state.raw<{ line: string | null; place: number; id: number } | null>(null);
+	let picker = $state.raw<{
+		line: string | null;
+		place: number;
+		/** The person chose the place, so the word goes exactly there. */
+		exact: boolean;
+		id: number;
+	} | null>(null);
+	/** What a line had with each word before, so that a melody comes back with its word. */
+	const tried = new Map<string, Line>();
+	/** An effect above the sound does something when a cable brings a different sound. */
+	const hintOf = (id: string): Hint | undefined => {
+		const hint = recipe?.hints.get(id);
+		const hears = editor.patch.cables.some(
+			({ from, to }) => to === box.id && editor.gives(from) === 'sound'
+		);
+		return hint?.kind === 'early' && hears ? undefined : hint;
+	};
 	let pickers = 0;
 	const picked = $derived(box.lines.findIndex(({ id }) => id === picker?.line));
 	const pickerPlace = $derived(
@@ -100,9 +117,9 @@
 	}
 	const playsKeys = () => Boolean(document.activeElement?.closest('.keys'));
 
-	async function openPicker(place: number, line: string | null = null) {
+	async function openPicker(place: number, line: string | null = null, exact = true) {
 		if (line && picker?.line === line) return closePicker();
-		picker = { line, place, id: pickers++ };
+		picker = { line, place, exact, id: pickers++ };
 		await tick();
 		const list = panel.querySelector('.picker');
 		list?.scrollIntoView({ block: 'nearest' });
@@ -123,15 +140,21 @@
 	function choose(word: string) {
 		let line = box.lines[picked];
 		const { example, numbers } = WORDS[word];
-		if (!line) line = editor.addLines(box, pickerPlace, [example]);
-		else {
-			const { id } = line;
+		if (!line) {
+			const texts = box.lines.map(({ text }) => text);
+			const place = picker?.exact === false ? placeFor(word, texts) : pickerPlace;
+			line = editor.addLines(box, place, [example]);
+		} else {
 			const old = parseLine(line.text);
 			// An amount from 0 to 10 means "how much" for all words, so it stays.
 			const [amount] = findWord(old.word)?.numbers ?? [];
 			const same = amount?.name === 'amount' && numbers[0]?.name === 'amount';
 			const text = same && old.numbers.length ? `${word} ${old.numbers[0]}` : example;
-			if (old.word !== word) editor.change(`word:${id}:${word}`, () => (line.text = text));
+			if (old.word !== word) {
+				tried.set(`${line.id}:${old.word}`, { ...$state.snapshot(line) });
+				const before = same ? undefined : tried.get(`${line.id}:${word}`);
+				editor.setWord(line, before?.text ?? text, before?.settings);
+			}
 		}
 		closePicker(line.id);
 		showLine(line.id);
@@ -148,7 +171,7 @@
 		focusLine(box.lines[0]?.id);
 		// An empty box shows at once what can go into it.
 		if (box.lines.every(({ text }) => !text.trim())) {
-			picker = { line: box.lines[0].id, place: 0, id: pickers++ };
+			picker = { line: box.lines[0].id, place: 0, exact: true, id: pickers++ };
 		}
 	});
 </script>
@@ -230,7 +253,7 @@
 								{box}
 								line={row.line}
 								number={row.index + 1}
-								hint={recipe?.hints.get(row.line.id)}
+								hint={hintOf(row.line.id)}
 								news={news.includes(row.line.id)}
 								lane={lanes[row.index]}
 								{focusLine}
@@ -258,7 +281,7 @@
 						type="button"
 						data-add
 						onmousedown={(event) => event.preventDefault()}
-						onclick={() => openPicker(box.lines.length)}
+						onclick={() => openPicker(box.lines.length, null, false)}
 					>
 						<Plus size={20} aria-hidden="true" />{m.add_line()}
 					</button>

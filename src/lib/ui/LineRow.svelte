@@ -88,7 +88,7 @@
 	const wrong = $derived(hint?.kind === 'extra-word' || (hint?.kind === 'unknown-word' && !typing));
 
 	function use(name: string) {
-		editor.setText(line, line.text.trim().replace(/^\S+/, name));
+		editor.setWord(line, line.text.trim().replace(/^\S+/, name), { ...line.settings });
 		focusLine(line.id);
 	}
 	function splitLine(extra: string) {
@@ -321,6 +321,8 @@
 		{:else if hint?.kind === 'unused-notes'}{m.hint_unused()}
 		{:else if hint?.kind === 'replaced'}{m.hint_replaced({ word: hint.word })}
 		{:else if hint?.kind === 'second-sound'}{m.hint_second()}
+		{:else if hint?.kind === 'silent'}{m.hint_silent()}
+		{:else if hint?.kind === 'early'}{m.hint_early()}
 		{/if}
 	</p>
 	{#if number < box.lines.length}
