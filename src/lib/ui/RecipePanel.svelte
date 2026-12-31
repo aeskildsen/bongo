@@ -205,13 +205,20 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
+		margin: 10px 10px 10px 0;
+		overflow: hidden;
 		background: var(--card);
-		border-left: 3px solid var(--ink);
+		border: 3px solid var(--ink);
+		border-radius: 16px;
+		box-shadow: 0 4px 14px #23252f33;
 	}
 	header {
 		display: flex;
 		gap: 10px;
 		padding: 10px 14px;
+		margin-bottom: 10px;
+		background: var(--active);
+		border-bottom: 3px solid var(--ink);
 	}
 	header input {
 		flex: 1;
@@ -221,7 +228,7 @@
 		color: inherit;
 		background: none;
 		border: 0;
-		border-bottom: 2px solid var(--line);
+		border-bottom: 2px solid var(--ink);
 	}
 	header input::placeholder {
 		color: inherit;
@@ -388,7 +395,9 @@
 			position: absolute;
 			inset: 0;
 			z-index: 5;
+			margin: 0;
 			border: 0;
+			border-radius: 0;
 		}
 		header,
 		.help {

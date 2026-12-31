@@ -181,7 +181,6 @@
 <style>
 	.opened,
 	.opened:hover:not(:disabled) {
-		background: var(--ink);
-		color: #fff;
+		background: var(--active);
 	}
 </style>

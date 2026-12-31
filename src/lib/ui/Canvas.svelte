@@ -1,10 +1,12 @@
 <!-- The large area with the boxes and their cables. -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import BoxView from './BoxView.svelte';
 	import Cables from './Cables.svelte';
+	import EditorLink from './EditorLink.svelte';
 	import { hasKeys } from './faces.ts';
+	import { small } from './screen.ts';
 	import SpeakerBox from './SpeakerBox.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -21,6 +23,16 @@
 	$effect(() => {
 		JSON.stringify(stage.heights);
 		untrack(() => stage.settle());
+	});
+
+	// The recipe takes a part of the canvas, and its box must not go behind it.
+	$effect(() => {
+		const id = stage.opened;
+		if (!id || small.current) return;
+		tick().then(() => {
+			const box = area.querySelector(`[data-box="${id}"]`);
+			box?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		});
 	});
 
 	function toCanvas(event: MouseEvent) {
@@ -48,6 +60,7 @@
 >
 	<div bind:this={area} class="area" style:width="{width}px" style:height="{height}px">
 		<Cables {stage} />
+		{#if view && stage.opened && !small.current}<EditorLink {stage} {view} />{/if}
 		{#each patch.boxes as box (box.id)}
 			<BoxView {stage} {box} {toCanvas} first={box.id === firstKeyboard} />
 		{/each}

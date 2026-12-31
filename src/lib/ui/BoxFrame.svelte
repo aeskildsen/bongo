@@ -65,7 +65,7 @@
 <!-- The name is a button that moves the box with the keyboard. The pointer can use the whole box. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class={['box', { carried }]}
+	class={['box', { carried, opened: stage.opened === id }]}
 	style:left="{place.x}px"
 	style:top="{place.y}px"
 	style:width="{stage.widthOf(id)}px"
@@ -103,6 +103,13 @@
 		padding: 18px 14px 26px;
 		touch-action: manipulation;
 		cursor: grab;
+		scroll-margin: 24px;
+	}
+	/* The open box, the ribbon and the header of the recipe have the same color. */
+	.opened {
+		box-shadow:
+			0 0 0 11px var(--active),
+			0 0 0 13px var(--ink);
 	}
 	.carried {
 		outline: 6px solid var(--active);

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { box, isLoud, isSilent, keyboard, open, patch, SOON } from './helpers.ts';
 
 const line = (page: Page, number: number) => page.getByRole('textbox', { name: `Linje ${number}` });
@@ -125,6 +125,34 @@ test('a new line lights up its slider on the box, and the old sliders stay still
 	expect(await moves('dirt')).toBe(1);
 	expect(await moves('saw')).toBe(0);
 	await expect.poll(() => moves('dirt')).toBe(0);
+});
+
+test('a ribbon goes from the open box to its recipe, and the box stays in view', async ({
+	page
+}) => {
+	const ribbon = page.locator('[data-ribbon]');
+	await expect(ribbon).toHaveCount(1);
+	await page.getByRole('button', { name: 'Luk' }).click();
+	await expect(ribbon).toHaveCount(0);
+	// This box is at the right edge, where the recipe opens.
+	await page.evaluate(() => {
+		const key = `bongo:patch:${localStorage.getItem('bongo:open')}`;
+		const patch = JSON.parse(localStorage.getItem(key)!);
+		patch.boxes[1].x = 900;
+		patch.speaker.y = 700;
+		window.addEventListener('pagehide', () => localStorage.setItem(key, JSON.stringify(patch)));
+	});
+	await page.reload();
+	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
+	await expect(ribbon).toHaveCount(1);
+	const sidesOf = async (locator: Locator) => {
+		const { x, width } = (await locator.boundingBox())!;
+		return { left: x, right: x + width };
+	};
+	const recipe = page.getByRole('region', { name: 'Opskrift' });
+	await expect
+		.poll(async () => (await sidesOf(box(page, 'Lydkilde'))).right - (await sidesOf(recipe)).left)
+		.toBeLessThanOrEqual(0);
 });
 
 test('axe finds no problems, and nothing goes outside a small screen', async ({ page }) => {
