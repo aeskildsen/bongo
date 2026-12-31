@@ -1,4 +1,4 @@
-<!-- Three dots change how a sound starts, stays and fades. Move a dot, or use the arrow keys. -->
+<!-- Three dots change the attack, the sustain and the release of a sound. Move a dot, or use the arrow keys. -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { drawEnvelope, valueAt, type Handle } from './envelope.ts';
@@ -15,7 +15,7 @@
 	/** A sound that never ends must be loud enough to hear. */
 	const HEARD = 7;
 	const shape = $derived(drawEnvelope(settings, WIDTH, HEIGHT, EDGE));
-	const names: Record<Handle, () => string> = { start: m.starts, stay: m.stays, fade: m.fades };
+	const names: Record<Handle, () => string> = { start: m.attack, stay: m.sustain, fade: m.release };
 	const handles = $derived((['start', 'stay', 'fade'] as Handle[]).filter(isShown));
 	let svg: SVGSVGElement;
 

@@ -68,15 +68,15 @@ test('a wrong word shows what to do, and the rest still plays', async ({ page })
 test('the envelope changes with a drag and with the arrow keys', async ({ page }) => {
 	const settings = async () => (await patch(page)).boxes[1].lines[0].settings;
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
-	const starts = page.getByRole('slider', { name: 'starter' });
-	await starts.scrollIntoViewIfNeeded();
-	const { x, y, width, height } = (await starts.boundingBox())!;
+	const attack = page.getByRole('slider', { name: 'attack' });
+	await attack.scrollIntoViewIfNeeded();
+	const { x, y, width, height } = (await attack.boundingBox())!;
 	await page.mouse.move(x + width / 2, y + height / 2);
 	await page.mouse.down();
 	await page.mouse.move(x + width / 2 + 40, y + height / 2, { steps: 5 });
 	await page.mouse.up();
 	await expect.poll(async () => (await settings()).start).toBeGreaterThan(4);
-	await page.getByRole('slider', { name: 'bliver' }).press('ArrowUp');
+	await page.getByRole('slider', { name: 'sustain' }).press('ArrowUp');
 	await expect.poll(async () => (await settings()).stay).toBe(6.5);
 });
 

@@ -39,15 +39,15 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 - **Use the word of the musicians when it is short and clear.** The coding pirates meet it again in other programs.
 - **A difficult idea is welcome behind a simple word.** The sound explains it.
 
-| Say                    | Do not say                       | Why                                   |
-| ---------------------- | -------------------------------- | ------------------------------------- |
-| `echo`                 | delay line, feedback coefficient | Everyone knows an echo                |
-| `wobble`               | wow and flutter, LFO             | You hear it at once                   |
-| `dirt`                 | waveshaping, saturation          | It sounds dirty                       |
-| `beat`                 | step sequencer, pattern          | Musicians say it too                  |
-| `kick`, `snare`, `hat` | low drum, noise drum             | Short, and used in all music programs |
-| starts, stays, fades   | attack, decay, sustain, release  | You see the same thing in the picture |
-| `cloud` (an idea)      | stochastic granular synthesis    | Many small sounds together            |
+| Say                            | Do not say                       | Why                                                         |
+| ------------------------------ | -------------------------------- | ----------------------------------------------------------- |
+| `echo`                         | delay line, feedback coefficient | Everyone knows an echo                                      |
+| `wobble`                       | wow and flutter, LFO             | You hear it at once                                         |
+| `dirt`                         | waveshaping, saturation          | It sounds dirty                                             |
+| `beat`                         | step sequencer, pattern          | Musicians say it too                                        |
+| `kick`, `snare`, `hat`         | low drum, noise drum             | Short, and used in all music programs                       |
+| `attack`, `sustain`, `release` | starts, stays, fades             | Used in all music programs, and you see them in the picture |
+| `cloud` (an idea)              | stochastic granular synthesis    | Many small sounds together                                  |
 
 ## Seeing the sound
 
