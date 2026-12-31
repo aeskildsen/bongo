@@ -165,7 +165,11 @@ export class Editor {
 	}
 
 	setText(line: Line, text: string): void {
-		this.#changeRecipe(`text:${line.id}`, this.#boxOf(line), () => (line.text = text));
+		this.#changeRecipe(`text:${line.id}`, this.#boxOf(line), () => {
+			line.text = text;
+			// The person writes a new row now, so it follows the new rule for small numbers.
+			delete line.settings.exact;
+		});
 	}
 
 	/** Gives a line a different word. The settings of the old word do not fit the new one. */

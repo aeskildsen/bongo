@@ -330,7 +330,7 @@
 	"word_sine": "En blød, rund tone. Store tal gør den skarp.",
 	"word_snare": "En tromme, der rasler. Store tal rasler mere.",
 	"word_square": "Lyder som et gammelt spil. Store tal gør den tynd.",
-	"word_steps": "Sender det næste tal i rækken. - er en pause.",
+	"word_steps": "Sender det næste tal i rækken. - er en pause. Små tal tæller fra tangent 60.",
 	"word_strings": "Mange violiner. Store tal er lysere.",
 	"word_talk": "En stemme. Tallet skifter mellem å, a og i.",
 	"word_up": "Gør hver tone højere. Minus gør den lavere.",

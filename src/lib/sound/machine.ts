@@ -7,7 +7,7 @@
  */
 import { SPEAKER } from '../patch/patch.ts';
 import type { Graph } from '../patch/graph.ts';
-import { valuesOf, type Instruction } from '../recipe/line.ts';
+import { countsFromMiddle, MIDDLE_C, valuesOf, type Instruction } from '../recipe/line.ts';
 import { ROUND, SCALES, WORDS } from '../recipe/words.ts';
 
 export type Arg = string | number;
@@ -450,8 +450,12 @@ export class Machine {
 					if (row.length === 0) return;
 					const step = count++ % row.length;
 					this.onStep(name, note.time, step);
-					const midi = row[step];
-					if (midi !== null) pass(note, word === 'steps' ? { midi } : {});
+					const number = row[step];
+					if (number === null) return;
+					// A row from an older patch keeps its exact notes.
+					const { exact } = node.instruction!.settings;
+					const from = !exact && countsFromMiddle(row) ? MIDDLE_C : 0;
+					pass(note, word === 'steps' ? { midi: from + number } : {});
 				};
 				break;
 			}

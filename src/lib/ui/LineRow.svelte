@@ -6,7 +6,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Box, Line } from '#lib/patch/patch.js';
-	import { parseLine, placeOfNumber, valuesOf, writeBeats } from '#lib/recipe/line.js';
+	import { parseLine, placeOfNumber, valuesOf, writeBeats, splitExtra } from '#lib/recipe/line.js';
 	import type { Lane } from '#lib/recipe/lanes.js';
 	import type { Hint } from '#lib/recipe/recipe.js';
 	import { suggest } from '#lib/recipe/suggest.js';
@@ -89,14 +89,13 @@
 	const wrong = $derived(hint?.kind === 'extra-word' || (hint?.kind === 'unknown-word' && !typing));
 
 	function use(name: string) {
-		editor.setWord(line, line.text.trim().replace(/^\S+/, name), { ...line.settings });
+		editor.setWord(line, line.text.trim().replace(/^[^\s,]+/, name), { ...line.settings });
 		focusLine(line.id);
 	}
-	function splitLine(extra: string) {
-		const parts = line.text.trim().split(/\s+/);
-		const at = parts.findIndex((part, i) => i > 0 && part.toLowerCase() === extra);
-		editor.setText(line, parts.slice(0, at).join(' '));
-		focusLine(editor.addLines(box, number, [parts.slice(at).join(' ')]).id);
+	function splitLine() {
+		const [own, extra] = splitExtra(line.text);
+		editor.setText(line, own);
+		focusLine(editor.addLines(box, number, [extra]).id);
 	}
 
 	function keydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
@@ -316,7 +315,7 @@
 			{/if}
 		{:else if hint?.kind === 'extra-word'}
 			{m.hint_extra()}
-			<button type="button" class="small" onclick={() => splitLine(hint.word)}>
+			<button type="button" class="small" onclick={splitLine}>
 				{m.hint_split({ word: hint.word })}
 			</button>
 		{:else if hint?.kind === 'unused-notes'}{m.hint_unused()}

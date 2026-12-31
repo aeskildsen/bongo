@@ -3,11 +3,11 @@
  * engine numbers, so it can go to a file or to a different version of Bongo.
  */
 
-import { parseLine, withNumber } from '../recipe/line.ts';
+import { countsFromMiddle, parseLine, withNumber } from '../recipe/line.ts';
 import { ROUND } from '../recipe/words.ts';
 
 /** Add 1 when an older Bongo cannot read a new patch correctly. */
-export const FORMAT = 2;
+export const FORMAT = 3;
 /** The speaker is not a box. Cables use this name for it. */
 export const SPEAKER = 'speaker';
 
@@ -111,6 +111,18 @@ function newMetro(text: string): string {
 	return withNumber(text, 0, Math.round(ROUND / beats));
 }
 
+/** Before format 3, a comma in a row was the decimal sign. */
+function newRow(text: string): string {
+	if (!['steps', 'chord', 'random'].includes(parseLine(text).word)) return text;
+	return text.replace(/(?<!\S)(-?\d+),(\d+)(?!\S)/g, '$1.$2');
+}
+
+/** Before format 3, a row with small numbers did not count from the key in the middle. */
+function isExact(text: string): boolean {
+	const { word, numbers } = parseLine(text);
+	return word === 'steps' && countsFromMiddle(numbers);
+}
+
 type Data = Record<string, unknown>;
 const isData = (value: unknown): value is Data =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -148,16 +160,18 @@ export function readPatch(data: unknown): Patch | null {
 		x: place(box.x),
 		y: place(box.y),
 		volume: number(box.volume, 0, 10, 5),
-		lines: list(box.lines).map((line) => ({
-			...line,
-			id: unique(line.id),
-			text: format < 2 ? newMetro(text(line.text)) : text(line.text),
-			settings: Object.fromEntries(
+		lines: list(box.lines).map((line) => {
+			let written = text(line.text);
+			if (format < 2) written = newMetro(written);
+			if (format < 3) written = newRow(written);
+			const settings = Object.fromEntries(
 				Object.entries(isData(line.settings) ? line.settings : {}).filter(
 					(entry): entry is [string, number] => Number.isFinite(entry[1])
 				)
-			)
-		}))
+			);
+			if (format < 3 && isExact(written)) settings.exact = 1;
+			return { ...line, id: unique(line.id), text: written, settings };
+		})
 	}));
 	const starts = new Set(boxes.map((box) => box.id));
 	const speaker = isData(data.speaker) ? data.speaker : {};

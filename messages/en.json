@@ -330,7 +330,7 @@
 	"word_sine": "A soft, round tone. Large numbers make it sharp.",
 	"word_snare": "A drum that rattles. Large numbers rattle more.",
 	"word_square": "Sounds like an old game. Large numbers make it thin.",
-	"word_steps": "Sends the next number in the row. - is a rest.",
+	"word_steps": "Sends the next number in the row. - is a rest. Small numbers count from key 60.",
 	"word_strings": "Many violins. Large numbers are brighter.",
 	"word_talk": "A voice. The number goes from ooh to aah to eee.",
 	"word_up": "Makes each note higher. Minus makes it lower.",

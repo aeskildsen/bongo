@@ -205,3 +205,18 @@ test('an older patch keeps the speed of its metronomes', () => {
 	expect(read(once)).toEqual(['metro 16', 'metro 4', 'metro 1', 'metro 5', 'metro', 'wait 1/2']);
 	expect(read(readPatch(copy(once))!)).toEqual(read(once));
 });
+
+test('an older patch keeps the notes of its rows', () => {
+	const texts = ['steps 48,5 60', 'steps 1 2 3', 'chord 0,5 7', 'wait 0,5'];
+	const data = { format: 2, boxes: [{ lines: texts.map((text) => ({ text })) }] };
+	const once = readPatch(data)!;
+	const read = (patch: typeof once) =>
+		patch.boxes[0].lines.map(({ text, settings }) => [text, settings]);
+	expect(read(once)).toEqual([
+		['steps 48.5 60', {}],
+		['steps 1 2 3', { exact: 1 }],
+		['chord 0.5 7', {}],
+		['wait 0,5', {}]
+	]);
+	expect(read(readPatch(copy(once))!)).toEqual(read(once));
+});

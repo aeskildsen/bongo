@@ -22,17 +22,60 @@ export function readNumber(text: string): number | null {
 	return /^-?\d+([.,]\d+)?$/.test(text) ? +text.replace(',', '.') : null;
 }
 
+/**
+ * Splits a line into its word and its parts, with their places in the text. A comma is the decimal
+ * sign for a word that reads one number ("wait 0,5"). In a row, a comma goes between the numbers
+ * ("steps 48,60"). A phone writes long dashes, which mean the same as a short one.
+ */
+function partsOf(text: string): { text: string; start: number }[] {
+	const plain = text.replace(/[–—−]/g, '-');
+	const first = /[^\s,]+/.exec(plain);
+	if (!first) return [];
+	const { index: start, 0: name } = first;
+	const row = findWord(name.toLowerCase())?.numbers.length !== 1;
+	const parts = plain
+		.slice(start + name.length)
+		.matchAll(row ? /[^\s,]+/g : /[^\s,]+(?:,[^\s,]+)*/g);
+	return [
+		{ text: name, start },
+		...[...parts].map((part) => ({ text: part[0], start: start + name.length + part.index }))
+	];
+}
+const textsOf = (text: string): string[] => partsOf(text).map((part) => part.text);
+
+/** The number of parts after the word that the word can read. */
+function ownParts(text: string): number {
+	const [word = '', ...parts] = textsOf(text.toLowerCase());
+	// In a rhythm, a person can also write 1 and 0 in place of x and -.
+	const reads = findWord(word)?.pattern
+		? (part: string) => /^[x10-]+$/.test(part)
+		: (part: string) => part === '-' || readNumber(part) !== null;
+	const end = parts.findIndex((part) => !reads(part));
+	return end < 0 ? parts.length : end;
+}
+
 export function parseLine(text: string): ParsedLine {
-	const [word, ...parts] = text.trim().toLowerCase().split(/\s+/);
-	if (findWord(word)?.pattern) {
-		const end = parts.findIndex((part) => !/^[x-]+$/.test(part));
-		const own = end < 0 ? parts : parts.slice(0, end);
-		const numbers = [...own.join('')].map((step) => (step === 'x' ? 1 : null));
-		return { word, numbers, extra: end < 0 ? null : parts[end] };
-	}
-	const end = parts.findIndex((part) => part !== '-' && readNumber(part) === null);
-	const own = end < 0 ? parts : parts.slice(0, end);
-	return { word, numbers: own.map(readNumber), extra: end < 0 ? null : parts[end] };
+	const [word = '', ...parts] = textsOf(text.toLowerCase());
+	const count = ownParts(text);
+	const own = parts.slice(0, count);
+	const numbers = findWord(word)?.pattern
+		? [...own.join('')].map((step) => (step === 'x' || step === '1' ? 1 : null))
+		: own.map(readNumber);
+	return { word, numbers, extra: parts[count] ?? null };
+}
+
+/** The key in the middle of a keyboard: C. */
+export const MIDDLE_C = 60;
+/** A person cannot hear the notes below this number well. */
+const LOW = 24;
+
+/**
+ * A row with only small numbers counts from the key in the middle, as "chord" counts from its
+ * note. So "steps 0 4 7" is a melody, and not a rumble that nobody hears.
+ */
+export function countsFromMiddle(numbers: (number | null)[]): boolean {
+	const notes = numbers.filter((number) => number !== null);
+	return notes.length > 0 && notes.every((note) => note < LOW);
 }
 
 /** A number inside the limits of its parameter. */
@@ -54,7 +97,7 @@ export function valuesOf(line: Instruction): Record<string, number> {
 
 /** Puts a new number into the text of a line, and keeps the rest as the person wrote it. */
 export function withNumber(text: string, index: number, value: number | string): string {
-	const parts = text.trim().split(/\s+/);
+	const parts = textsOf(text);
 	const isNumber = parts[1 + index] !== undefined && readNumber(parts[1 + index]) !== null;
 	parts.splice(1 + index, isNumber ? 1 : 0, String(value));
 	return parts.join(' ');
@@ -67,7 +110,7 @@ export function spliceNumbers(
 	remove: number,
 	...added: string[]
 ): string {
-	const parts = text.trim().split(/\s+/);
+	const parts = textsOf(text);
 	const present = Math.max(0, parseLine(text).numbers.length - index);
 	parts.splice(1 + index, Math.min(remove, present), ...added);
 	return parts.join(' ');
@@ -78,7 +121,7 @@ export function spliceNumbers(
  * one makes the row longer. The spaces that a person puts between the steps stay.
  */
 export function withStep(text: string, index: number, step: 'x' | '-' | ''): string {
-	const [word, ...parts] = text.trim().split(/\s+/);
+	const [word = '', ...parts] = textsOf(text);
 	const { numbers } = parseLine(text);
 	let at = 0;
 	let own = 0;
@@ -97,13 +140,20 @@ export function withStep(text: string, index: number, step: 'x' | '-' | ''): str
 	return [word, ...parts, ...rest].filter(Boolean).join(' ');
 }
 
+/** The text before the first part that is not a number, and the text from that part to the end. */
+export function splitExtra(text: string): [string, string] {
+	const extra = partsOf(text)[1 + ownParts(text)];
+	if (!extra) return [text, ''];
+	return [text.slice(0, extra.start).replace(/[\s,]+$/, ''), text.slice(extra.start)];
+}
+
 /** Where a number is in the text of a line, in characters. */
 export function placeOfNumber(
 	text: string,
 	index: number
 ): { start: number; length: number } | null {
-	const part = [...text.matchAll(/\S+/g)][index + 1];
-	return part ? { start: part.index, length: part[0].length } : null;
+	const part = partsOf(text)[index + 1];
+	return part ? { start: part.start, length: part.text.length } : null;
 }
 
 /** Writes a number of beats as a person does: 1/2, 3/4, 2. */

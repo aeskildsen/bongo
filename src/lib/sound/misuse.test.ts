@@ -1,8 +1,5 @@
 /**
  * What children write in a recipe that the program does not expect, and what must happen then.
- *
- * `test.fails` is a problem that Bongo still has. When you correct the problem, the test fails.
- * Then change `test.fails` to `test`.
  */
 import { expect, test } from 'vitest';
 import { readPatchGraph } from '../patch/graph.ts';
@@ -35,7 +32,7 @@ const oneBox = (...lines: string[]): Patch => {
 };
 const hints = (...lines: string[]) => [...readRecipe(newBox('', lines, 0, 0)).hints.values()];
 
-test.fails('a row that starts at 1 has notes that a person can hear', () => {
+test('a row that starts at 1 has notes that a person can hear', () => {
 	const patch = oneBox('steps 1 2 3 4', 'sine 5');
 	const { machine, sounds } = play(patch);
 	for (let i = 0; i < 4; i++) machine.poke(patch.boxes[0].lines[0].id);
@@ -53,7 +50,7 @@ test('a drum plays each time, also with "never stops" from the sound before it',
 	expect(sounds('kick')).toHaveLength(3);
 });
 
-test.fails.each([
+test.each([
 	['steps 48,60', [48, 60]],
 	['steps 48, 60, 55', [48, 60, 55]],
 	['steps 48 60 – 55', [48, 60, null, 55]],
@@ -73,7 +70,7 @@ test('an effect above the sound does nothing, and the recipe tells it', () => {
 	expect(hints('lowpass 4', 'square 5')).not.toEqual([]);
 });
 
-test.fails.each([
+test.each([
 	['tromme', 'kick'],
 	['støj', 'noise'],
 	['klokke', 'bell']
@@ -141,4 +138,17 @@ test('only a cable that closes a circle has a limit on its sound', () => {
 	const { sent } = play({ ...startPatch(), boxes: [box, effect], cables });
 	const loops = sent.filter(({ args }) => args[0] === 'bgLoop');
 	expect(loops).toHaveLength(1);
+});
+
+test('a small row from an older patch plays the same notes, until a person writes a new one', () => {
+	const patch = oneBox('steps 12 14', 'sine 5');
+	const pitch = (exact: Record<string, number>) => {
+		patch.boxes[0].lines[0].settings = exact;
+		const { machine, sounds } = play(patch);
+		machine.poke(patch.boxes[0].lines[0].id);
+		const { args } = sounds('sine')[0];
+		return Number(args[args.indexOf('freq') + 1]);
+	};
+	expect(pitch({ exact: 1 })).toBeCloseTo(16.35, 1);
+	expect(pitch({})).toBeCloseTo(523.25, 1);
 });
