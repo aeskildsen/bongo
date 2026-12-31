@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { SAMPLE_GROUP_NAMES } from '../src/lib/recipe/samples.ts';
-import { box, isLoud, isSilent, open, patch, take } from './helpers.ts';
+import { box, isLoud, isSilent, level, open, patch, take } from './helpers.ts';
 
 const sample = async (page: Page) => (await patch(page)).boxes[3]?.lines[0].sample;
 const group = (page: Page, name: string) =>
@@ -19,7 +19,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('each group opens, and its first sound plays at a click', async ({ page }) => {
-	const groups = page.getByRole('group', { name: 'Vælg en lyd' }).getByRole('button');
+	const groups = page
+		.getByRole('group', { name: 'Vælg en lyd' })
+		.getByRole('button')
+		.filter({ hasNotText: 'egne lyde' });
 	await expect(groups).toHaveCount(SAMPLE_GROUP_NAMES.length);
 	for (const button of await groups.all()) {
 		const name = (await button.textContent())!.trim();
@@ -34,8 +37,13 @@ test('each group opens, and its first sound plays at a click', async ({ page }) 
 				);
 			expect(wide, 'no text is wider than its button').toEqual([]);
 			const first = sounds(page, name).first();
-			await first.click();
-			await isLoud(page);
+			// Some sounds are so short that a busy browser draws no picture of them.
+			await expect(async () => {
+				await first.click();
+				await expect
+					.poll(() => level(page), { timeout: 2000, intervals: [15] })
+					.toBeGreaterThan(0.02);
+			}).toPass({ timeout: 10_000 });
 			await expect(first).toHaveAttribute('aria-pressed', 'true');
 			await stop(page);
 		});

@@ -67,14 +67,15 @@ export const SAMPLE_GROUPS = {
 export type SampleGroup = keyof typeof SAMPLE_GROUPS;
 
 /**
- * The name of a sound that a person recorded: "own:3-1f2e3d4c" is recording 3. The sound itself is
- * only in the browser that recorded it, and never in the patch.
+ * The name of a sound that a person added: "own:3-1f2e3d4c" is a recording, and "file:4-..." comes
+ * from a file. The sound itself is only in the browser of that person, and never in the patch.
  */
-const OWN = /^own:(\d+)-[0-9a-f]+$/;
+const OWN = /^(?:own|file):(\d+)-[0-9a-f]+$/;
+export type OwnKind = 'own' | 'file';
 export const isOwn = (name: string | undefined): name is string => OWN.test(name ?? '');
 export const ownNumber = (name: string): number => Number(OWN.exec(name)?.[1] ?? 0);
-export const newOwnName = (others: string[]): string =>
-	`own:${Math.max(0, ...others.map(ownNumber)) + 1}-${crypto.randomUUID().slice(0, 8)}`;
+export const newOwnName = (kind: OwnKind, others: string[]): string =>
+	`${kind}:${Math.max(0, ...others.map(ownNumber)) + 1}-${crypto.randomUUID().slice(0, 8)}`;
 
 export const SAMPLE_GROUP_NAMES = Object.keys(SAMPLE_GROUPS) as SampleGroup[];
 

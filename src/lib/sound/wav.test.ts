@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { gainFor, mix, toWav, trim } from './wav.ts';
+import { gainFor, mix, peaksOf, toWav, trim } from './wav.ts';
 
 const tone = (level: number, seconds = 1) =>
 	Float32Array.from({ length: 8000 * seconds }, (_, i) => level * Math.sin(i / 3));
@@ -32,4 +32,11 @@ test('the silence before and after a recording goes away', () => {
 	expect(short.findIndex((sample) => sample === 0.5)).toBe(20);
 	expect(trim(new Float32Array(8000), 1000)).toBeNull();
 	expect(trim(new Float32Array(0), 1000)).toBeNull();
+});
+
+test('a picture has the loudest place of each part', () => {
+	expect(peaksOf(Float32Array.of(0, 0.1, -0.5, 0, 0.25, 0), 3).map((x) => +x.toFixed(2))).toEqual([
+		0.2, 1, 0.5
+	]);
+	expect(peaksOf(new Float32Array(3), 5)).toEqual([0, 0, 0, 0, 0]);
 });

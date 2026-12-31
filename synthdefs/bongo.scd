@@ -131,10 +131,11 @@ var rq = x.linexp(0, 1, 0.01, 3);
 BPF.ar(WhiteNoise.ar, (freq * 3).min(12000), rq) * (rq ** -0.4) * 5;
 });
 
-// A recorded sound. Middle C is its own speed. The place is where it starts, from 0 to 10.
+// A recorded sound. Middle C is its own speed. The place is where it starts, and the end is where it stops, from 0 to 10.
 voice.(\bg_sample, { |freq, x, env, hit|
 var buffer = \buffer.kr(0), frames = BufFrames.kr(buffer);
-var from = frames * (\place.kr(0) / 10).clip(0, 0.98), length = frames - from;
+var place = \place.kr(0).clip(0, 9.8), from = frames * place / 10;
+var length = frames * \end.kr(10).clip(place + 0.2, 10) / 10 - from;
 var played = Sweep.ar(T2A.ar(hit), BufSampleRate.kr(buffer) * freq / middleC);
 var at = Select.ar(\loop.kr(0) > 0, [played.min(length), played.wrap(0, length)]);
 // The last 5 ms fade, so that there is no click.

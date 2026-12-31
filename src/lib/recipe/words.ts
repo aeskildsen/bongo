@@ -122,7 +122,8 @@ export const WORDS: Record<string, Word> = {
 	sample: {
 		...sound('sample', 0, 10, 7),
 		example: 'sample 0',
-		numbers: [param('place', 0, 10, 0, 0.5)],
+		numbers: [param('place', 0, 10, 0, 0.1)],
+		settings: [...sound('sample', 0, 10, 7).settings, param('end', 0, 10, 10, 0.1)],
 		sample: true
 	},
 

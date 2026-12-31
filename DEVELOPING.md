@@ -45,7 +45,7 @@ Some features are in the site, but not ready for everyone. An address switches a
 | ---------------------------------- | --------------- | ---------------- |
 | Record a sound with the microphone | `?recording=on` | `?recording=off` |
 
-A recording stays in the browser that made it. Code that saves or shares a patch must not include a recording unless the person chooses it.
+The recordings and the sound files of a person stay in their browser. Code that saves or shares a patch must not include them unless the person chooses it.
 
 ## CI and publishing
 

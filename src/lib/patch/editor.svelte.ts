@@ -1,4 +1,4 @@
-import { parseLine } from '../recipe/line.ts';
+import { parseLine, withNumber } from '../recipe/line.ts';
 import type { Flow } from '../recipe/words.ts';
 import { readPatchGraph } from './graph.ts';
 import { MOST_PLACE, newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
@@ -187,7 +187,12 @@ export class Editor {
 
 	/** Chooses the recorded sound of a line. */
 	setSample(line: Line, name: string): void {
-		this.change(`sample:${line.id}:${name}`, () => (line.sample = name));
+		this.change(`sample:${line.id}:${name}`, () => {
+			line.sample = name;
+			// The start and the end are places in the old sound.
+			line.text = withNumber(line.text, 0, 0);
+			delete line.settings.end;
+		});
 	}
 
 	/** Puts lines into a box. If the line at that place is empty, they replace it. Gives the last one. */

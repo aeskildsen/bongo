@@ -4,10 +4,9 @@
  */
 import { resolve } from '$app/paths';
 import type { SuperSonic } from 'flux-engine';
-import { isOwn } from '../recipe/samples.ts';
 import type { Arg, Server } from './machine.ts';
-import { readRecording } from './recordings.ts';
-import { gainFor, mix, toWav } from './wav.ts';
+import { readSound } from './sounds.ts';
+import { gainFor, toWav } from './wav.ts';
 
 const OUTPUTS = 32;
 /** How long a sound file that did not load waits for the next try, in milliseconds. */
@@ -70,17 +69,6 @@ function isRunning(audio: AudioContext): Promise<void> {
  */
 async function hasTime(clock: { now(): number }): Promise<void> {
 	while (!(clock.now() > 0)) await new Promise((done) => setTimeout(done, 10));
-}
-
-async function readSample(name: string): Promise<ArrayBuffer> {
-	if (isOwn(name)) {
-		const recording = await readRecording(name);
-		if (!recording) throw new Error('This recording is not in this browser');
-		return recording;
-	}
-	const file = await fetch(`${distURL()}samples/${name}.flac`);
-	if (!file.ok) throw new Error(`No sound file for ${name}: ${file.status}`);
-	return file.arrayBuffer();
 }
 
 export class Engine implements Server {
@@ -181,12 +169,9 @@ export class Engine implements Server {
 
 	/** The engine can also get the file, but it tries for many seconds before it tells about an error. */
 	private async loadSample(name: string): Promise<number> {
-		const sound = await this.audio.decodeAudioData(await readSample(name));
+		const { samples, rate } = await readSound(name);
 		const buffer = this.buffers++;
-		const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
-		const samples = mix(sides);
-		const { sampleRate } = sound;
-		const wav = toWav(samples, sampleRate, gainFor(samples, sampleRate));
+		const wav = toWav(samples, rate, gainFor(samples, rate));
 		await this.server.loadSample(buffer, wav);
 		return buffer;
 	}

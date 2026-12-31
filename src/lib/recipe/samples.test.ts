@@ -34,8 +34,8 @@ test('an unknown name gives the first sound, and never a different address', () 
 });
 
 test('a recording has its own group and the next free number', () => {
-	const first = newOwnName([]);
-	const next = newOwnName([first, 'own:7-0123abcd']);
+	const first = newOwnName('own', []);
+	const next = newOwnName('file', [first, 'own:7-0123abcd']);
 	expect([first, next].map(ownNumber)).toEqual([1, 8]);
 	expect(sampleOf(next)).toBe(next);
 	expect(groupOf(next)).toBe('own');

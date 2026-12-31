@@ -12,6 +12,10 @@ export class Player {
 	readonly voiceListeners = new Set<
 		(node: string, id: number, start: number, end: number | null) => void
 	>();
+	/** Called when a recorded sound of a line starts at its place. The time is for performance.now(). */
+	readonly sampleListeners = new Set<
+		(node: string, voice: number, time: number, speed: number) => void
+	>();
 	/** "offline" can become better, and the next press tries again. */
 	state = $state<'silent' | 'starting' | 'ready' | 'offline' | 'broken'>('silent');
 	/** Called when a recorded sound did not load. */
@@ -176,6 +180,10 @@ export class Player {
 				for (const listener of this.voiceListeners) {
 					listener(node, id, at(start), end === null ? null : at(end));
 				}
+			};
+			machine.onSample = (node, voice, time, speed) => {
+				const at = performance.now() + (time - this.#engine!.now()) * 1000;
+				for (const listener of this.sampleListeners) listener(node, voice, at, speed);
 			};
 			setInterval(() => machine.tick(), 25);
 			this.#machine = machine;

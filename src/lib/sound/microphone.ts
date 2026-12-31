@@ -1,6 +1,4 @@
 /** Records one sound with the microphone. The microphone is open only while this runs. */
-import { mix, toWav, trim } from './wav.ts';
-
 /** The longest recording, in seconds. */
 export const LONGEST = 10;
 /** The speaker needs this time to become silent, in milliseconds. */
@@ -34,7 +32,7 @@ async function listen(stream: MediaStream, stop: AbortSignal): Promise<Blob> {
 }
 
 /**
- * Gives a sound file, or null when there was nothing to hear. "started" is called when the
+ * Gives what the browser recorded, or null when there is nothing. "started" is called when the
  * microphone listens. The signal ends the recording, and keeps what is there.
  */
 export async function record(stop: AbortSignal, started: () => void): Promise<ArrayBuffer | null> {
@@ -54,10 +52,5 @@ export async function record(stop: AbortSignal, started: () => void): Promise<Ar
 		stream?.getTracks().forEach((track) => track.stop());
 		session('playback');
 	}
-	if (!blob.size) return null;
-	const reader = new OfflineAudioContext(1, 1, 48000);
-	const sound = await reader.decodeAudioData(await blob.arrayBuffer());
-	const sides = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
-	const samples = trim(mix(sides), sound.sampleRate);
-	return samples && toWav(samples, sound.sampleRate);
+	return blob.size ? blob.arrayBuffer() : null;
 }

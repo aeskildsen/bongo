@@ -121,6 +121,9 @@ export class Machine {
 	/** Called when a recorded sound that must play did not load. */
 	onSampleLost: (name: string) => void = () => {};
 
+	/** Called when a recorded sound starts at its place. The speed is 1 for the key in the middle. */
+	onSample: (node: string, voice: number, time: number, speed: number) => void = () => {};
+
 	private graph: Graph = { nodes: new Map(), links: [], levels: new Map() };
 	private readonly nodes = new Map<string, Node>();
 	private readonly wires = new Map<string, number>();
@@ -281,6 +284,8 @@ export class Machine {
 		};
 		this.voices.push(voice);
 		this.onVoice(name, voice.id, time, held ? null : time + length);
+		if (instruction.sample !== undefined)
+			this.onSample(name, voice.id, time, midiToHz(note.midi) / midiToHz(MIDDLE_C));
 		this.server.sendAt(
 			time,
 			'/s_new',
@@ -409,10 +414,14 @@ export class Machine {
 			if (!never || !controls.stay) return this.play(name, node, node.instruction!, note, more);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
-			if (drone) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
-			drone = this.server.nextId();
-			started = time;
-			this.onVoice(name, drone, time, null);
+			const again = drone !== null;
+			drone ??= this.server.nextId();
+			if (!again) {
+				started = time;
+				this.onVoice(name, drone, time, null);
+			}
+			if (sample !== undefined) this.onSample(name, drone, time, freq / midiToHz(MIDDLE_C));
+			if (again) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
 			// A recorded sound has an end, so it starts again and again.
 			const loop: Record<string, number> = sample === undefined ? {} : { loop: 1 };
 			const all = { out: node.output, freq, ...controls, ...more, ...loop, dur: HELD };

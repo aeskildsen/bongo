@@ -1,16 +1,18 @@
 <!--
-	The sounds that a person recorded, and the button that records a new one. The microphone is open
-	only while the button is yellow.
+	The sounds that a person added, and the buttons that add one: from a file, or with the microphone.
+	The microphone is open only while its button is yellow.
 -->
 <script lang="ts">
+	import FileAudio from '@lucide/svelte/icons/file-headphone';
 	import Mic from '@lucide/svelte/icons/mic';
 	import Square from '@lucide/svelte/icons/square';
 	import Trash from '@lucide/svelte/icons/trash';
 	import { onDestroy, tick } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { LONGEST, record } from '#lib/sound/microphone.js';
+	import { prepare } from '#lib/sound/sounds.js';
 	import IconButton from './IconButton.svelte';
-	import { own, soundLabel } from './own.svelte.ts';
+	import { own, soundLabel, titleOfFile } from './own.svelte.ts';
 	import { settings } from './settings.svelte.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -22,6 +24,36 @@
 	let { stage, chosen, choose }: Props = $props();
 
 	const sounds = $derived(own.names.map((name) => ({ name, label: soundLabel(name) })));
+	/** The longest sound from a file, in seconds. */
+	const LONGEST_FILE = 30;
+	/** A larger file can use all the memory of a phone. */
+	const MOST_BYTES = 20_000_000;
+	let input: HTMLInputElement;
+
+	/** Saves a sound, chooses it and plays it. */
+	async function keep(kind: 'own' | 'file', title: string, bytes: ArrayBuffer, longest: number) {
+		const sound = await prepare(bytes, longest);
+		if (!sound) return stage.say(m.recording_empty());
+		const name = await own.add(kind, title, sound.wav).catch(() => null);
+		if (!name) return stage.say(m.not_saved());
+		if (!gone) choose(name);
+		if (sound.cut) stage.say(m.file_cut({ seconds: longest }));
+	}
+	async function openFile() {
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		if (file.size > MOST_BYTES) return stage.say(m.file_large());
+		phase = 'saves';
+		try {
+			await keep('file', titleOfFile(file.name), await file.arrayBuffer(), LONGEST_FILE);
+		} catch {
+			stage.say(m.file_wrong());
+		} finally {
+			phase = 'ready';
+		}
+	}
+
 	let phase = $state<'ready' | 'asks' | 'listens' | 'saves'>('ready');
 	let left = $state(LONGEST);
 	/** The recording that a person perhaps wants to delete. */
@@ -37,7 +69,7 @@
 		let listened = false;
 		let clock: ReturnType<typeof setInterval> | undefined;
 		try {
-			const wav = await record(stop.signal, () => {
+			const bytes = await record(stop.signal, () => {
 				phase = 'listens';
 				listened = true;
 				left = LONGEST;
@@ -47,10 +79,9 @@
 			// The person closed the recipe, or stopped before the microphone was open.
 			if (gone || !listened) return;
 			phase = 'saves';
-			if (!wav) return stage.say(m.recording_empty());
-			const name = await own.add(wav).catch(() => null);
-			if (!name) stage.say(m.not_saved());
-			else if (!gone) choose(name);
+			if (!bytes) return stage.say(m.recording_empty());
+			// The recorder can be a little late, and that is not a sound that was cut.
+			await keep('own', '', bytes, LONGEST + 1);
 		} catch (error) {
 			const { name } = error as Error;
 			stage.say(
@@ -110,8 +141,18 @@
 				<Mic size={20} aria-hidden="true" />{phase === 'asks' ? m.recording_wait() : m.record()}
 			{/if}
 		</button>
-		<p>{m.recording_stays()}</p>
 	{/if}
+	<button
+		type="button"
+		disabled={phase !== 'ready'}
+		onclick={() => {
+			input.click();
+		}}
+	>
+		<FileAudio size={20} aria-hidden="true" />{m.open_file()}
+	</button>
+	<input bind:this={input} type="file" accept="audio/*" hidden onchange={openFile} />
+	<p>{m.recording_stays()}</p>
 	<ul>
 		{#each sounds as { name, label } (name)}
 			<li>

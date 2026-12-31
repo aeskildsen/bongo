@@ -43,6 +43,21 @@ export function trim(samples: Float32Array, rate: number): Float32Array | null {
 	return samples.slice(start, samples.findLastIndex(heard) + room);
 }
 
+/** The loudest place in each part of a sound, for a picture of it. */
+export function peaksOf(samples: Float32Array, parts: number): number[] {
+	const size = samples.length / parts;
+	const peaks = Array.from({ length: parts }, (_, i) =>
+		samples
+			.subarray(
+				Math.floor(i * size),
+				Math.max(Math.floor(i * size) + 1, Math.floor((i + 1) * size))
+			)
+			.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)
+	);
+	const highest = Math.max(...peaks);
+	return highest ? peaks.map((peak) => peak / highest) : peaks;
+}
+
 /** A sound file with one channel. The synths read only one, and Bongo puts it on both sides. */
 export function toWav(samples: Float32Array, rate: number, gain = 1): ArrayBuffer {
 	const bytes = samples.length * 2;

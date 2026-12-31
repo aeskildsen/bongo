@@ -21,12 +21,12 @@ import Laugh from '@lucide/svelte/icons/laugh';
 import Layers from '@lucide/svelte/icons/layers';
 import Grid from '@lucide/svelte/icons/layout-grid';
 import Metronome from '@lucide/svelte/icons/metronome';
-import Mic from '@lucide/svelte/icons/mic';
 import Piano from '@lucide/svelte/icons/piano';
 import Puzzle from '@lucide/svelte/icons/puzzle';
 import Repeat from '@lucide/svelte/icons/repeat';
 import Speaker from '@lucide/svelte/icons/speaker';
 import Speech from '@lucide/svelte/icons/speech';
+import UserRound from '@lucide/svelte/icons/user-round';
 import Warehouse from '@lucide/svelte/icons/warehouse';
 import Zap from '@lucide/svelte/icons/zap';
 import type { SampleGroup } from '../recipe/samples.ts';
@@ -58,7 +58,7 @@ export const WORD_ICONS: Record<string, LucideIcon> = {
 };
 
 export const SAMPLE_ICONS: Record<SampleGroup | 'own', LucideIcon> = {
-	own: Mic,
+	own: UserRound,
 	drums: Drum,
 	kicks: CircleDot,
 	cymbals: Disc,

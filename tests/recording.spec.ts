@@ -2,14 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 import { box, isLoud, isSilent, keyboard, open, patch, take } from './helpers.ts';
 
 const picker = (page: Page) => page.getByRole('group', { name: 'Vælg en lyd' });
-const own = (page: Page) => page.getByRole('group', { name: 'optagelser', exact: true });
+const own = (page: Page) => page.getByRole('group', { name: 'egne lyde', exact: true });
 const record = (page: Page) => own(page).getByRole('button', { name: 'Optag', exact: true });
 const saved = (page: Page) =>
 	page.evaluate(
 		() =>
 			new Promise<number>((done) => {
 				const opening = indexedDB.open('bongo-recordings', 1);
-				opening.onupgradeneeded = () => opening.result.createObjectStore('sounds');
+				opening.onupgradeneeded = () => {
+					opening.result.createObjectStore('sounds');
+					opening.result.createObjectStore('titles');
+				};
 				opening.onsuccess = () => {
 					const count = opening.result.transaction('sounds').objectStore('sounds').count();
 					count.onsuccess = () => {
@@ -51,7 +54,7 @@ async function start(page: Page) {
 	await visit(page, 'on');
 	await open(page);
 	await openPicker(page);
-	await picker(page).getByRole('button', { name: 'optagelser' }).click();
+	await picker(page).getByRole('button', { name: 'egne lyde' }).click();
 }
 async function recordOne(page: Page) {
 	await record(page).click();
@@ -59,24 +62,27 @@ async function recordOne(page: Page) {
 	await expect(stop).toBeVisible();
 	await page.waitForTimeout(1500);
 	await stop.click();
-	await expect(record(page)).toBeVisible();
+	// It cannot record again until the sound is saved.
+	await expect(record(page)).toBeEnabled();
 }
 
 test('recording is off until the address switches it on', async ({ page }) => {
 	await page.addInitScript(COUNT);
+	const buttons = async (recording: number) => {
+		await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).click();
+		await picker(page).getByRole('button', { name: 'egne lyde' }).click();
+		await expect(own(page).getByRole('button', { name: 'Åbn en lydfil' })).toBeVisible();
+		await expect(record(page)).toHaveCount(recording);
+	};
 	await open(page);
-	await openPicker(page);
-	await expect(picker(page).getByRole('button', { name: 'trommer' })).toBeVisible();
-	await expect(picker(page).getByRole('button', { name: 'optagelser' })).toHaveCount(0);
+	await take(page, 'Sample');
+	await buttons(0);
 	expect(await microphones(page)).toEqual([0, 0]);
 	await visit(page, 'on');
 	await page.goto('./');
-	await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).click();
-	await expect(picker(page).getByRole('button', { name: 'optagelser' })).toBeVisible();
+	await buttons(1);
 	await visit(page, 'off');
-	await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).click();
-	await expect(picker(page).getByRole('button', { name: 'trommer' })).toBeVisible();
-	await expect(picker(page).getByRole('button', { name: 'optagelser' })).toHaveCount(0);
+	await buttons(0);
 });
 
 test('a recording plays, and it is there after a reload', async ({ page }) => {
@@ -109,7 +115,7 @@ test('a recording ends by itself after ten seconds', async ({ page }) => {
 	await start(page);
 	await record(page).click();
 	await expect(own(page).getByRole('button', { name: /^Stop/ })).toBeVisible();
-	await expect(record(page)).toBeVisible({ timeout: 15_000 });
+	await expect(record(page)).toBeEnabled({ timeout: 15_000 });
 	expect(await microphones(page)).toEqual([1, 0]);
 	expect(await saved(page)).toBe(1);
 });
@@ -137,7 +143,7 @@ test('delete asks first, and then removes the sound for good', async ({ page }) 
 	await expect(trash).toHaveCount(0);
 	expect(await saved(page)).toBe(0);
 	await box(page, 'Sample').getByRole('button', { name: 'Prik til Sample' }).click();
-	await expect(page.getByRole('status')).toContainText('Optagelsen er ikke i denne browser');
+	await expect(page.getByRole('status')).toContainText('Lyden er ikke i denne browser');
 });
 
 test('without permission, a message says what to do', async ({ page }) => {

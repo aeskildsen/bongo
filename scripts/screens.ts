@@ -95,6 +95,20 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
 		await press(page, 'sjove');
 		await press(page, 'crow');
 	},
+	'9b-waveform': async (page) => {
+		await press(page, 'Ny maskine');
+		await press(page, 'Lydkilder');
+		await page.locator('[data-kind=Sample]').click();
+		await press(page, 'Åbn Sample');
+		await press(page, 'loops');
+		await press(page, 'amen');
+		await press(page, 'Indstillinger for sample');
+		const start = page.locator('[data-waveform] [role=slider]');
+		await start.first().press('PageUp');
+		await start.first().press('PageUp');
+		await start.last().press('PageDown');
+		await page.getByRole('button', { name: 'Prik til Sample' }).last().click();
+	},
 	'10-recording': async (page) => {
 		await page.goto(`${url}?recording=on`);
 		await ready(page);
@@ -102,7 +116,7 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
 		await press(page, 'Lydkilder');
 		await page.locator('[data-kind=Sample]').click();
 		await press(page, 'Åbn Sample');
-		await press(page, 'optagelser');
+		await press(page, 'egne lyde');
 		await press(page, 'Optag');
 		await page.waitForTimeout(1500);
 		await page.getByRole('button', { name: /^Stop \(/ }).click();

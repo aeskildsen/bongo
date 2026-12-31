@@ -20,6 +20,7 @@
 	import SamplePicker from './SamplePicker.svelte';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
+	import Waveform from './Waveform.svelte';
 	import WordPicture from './WordPicture.svelte';
 	import { once } from './press.ts';
 	import type { Stage } from './stage.svelte.ts';
@@ -273,9 +274,9 @@
 			})}
 		/>
 	</div>
-	{#if word?.sample}<div class="fold display"><SamplePicker {stage} {line} /></div>{/if}
 	{#if unfolded && word?.settings.length}
 		<div class="fold display">
+			{#if word.sample}<Waveform {stage} {line} />{/if}
 			{#if 'start' in settings}
 				<EnvelopeEditor player={stage.player} line={line.id} {settings} {change} />
 			{:else}
@@ -293,6 +294,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#if word?.sample}<div class="fold display"><SamplePicker {stage} {line} /></div>{/if}
 	{#if word?.pattern}<div class="fold display"><BeatRow {stage} {line} /></div>{/if}
 	<p id="hint-{line.id}" class={['hint', { shown: hint && hint.kind !== 'replaced', news }]}>
 		{#if hint?.kind === 'unknown-word'}
