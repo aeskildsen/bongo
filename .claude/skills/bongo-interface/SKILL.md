@@ -21,7 +21,7 @@ Then answer these for yourself, in a sentence each:
 
 ## 2. Build with what is there
 
-Use the parts in this order: a component of `src/lib/ui/`, a class of `src/app.css`, a new component. `IconButton`, `Slider`, `Range`, `Socket` and `BoxFrame` have behaviour that is easy to forget: labels, keyboard, press areas, and differences between browsers.
+Use the parts in this order: a component of `src/lib/ui/`, a class of `src/app.css`, a new component. `IconButton`, `Slider`, `VolumeSlider`, `Range`, `Socket` and `BoxFrame` have behaviour that is easy to forget: labels, keyboard, press areas, and differences between browsers.
 
 These mistakes come back often:
 

@@ -22,6 +22,7 @@
 	import Keyboard from './Keyboard.svelte';
 	import IconButton from './IconButton.svelte';
 	import Slider from './Slider.svelte';
+	import VolumeSlider from './VolumeSlider.svelte';
 	import { splash } from './splash.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -157,10 +158,8 @@
 	{/each}
 	{#if editor.gives(box.id) === 'sound'}
 		<div in:splash>
-			<Slider
-				strong
-				label={m.volume()}
-				range={{ min: 0, max: 10, step: 0.5 }}
+			<VolumeSlider
+				out
 				value={box.volume}
 				change={(next) => editor.change(`volume:${box.id}`, () => (box.volume = next))}
 			/>

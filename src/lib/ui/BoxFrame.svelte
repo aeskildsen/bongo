@@ -126,7 +126,7 @@
 		outline-width: var(--stroke-this);
 	}
 	.body {
-		padding: var(--space-3) var(--space-4) var(--space-6);
+		padding: var(--space-3) var(--space-4) var(--space-5);
 	}
 	/* The dark edge makes the yellow visible on the canvas. */
 	.carried {

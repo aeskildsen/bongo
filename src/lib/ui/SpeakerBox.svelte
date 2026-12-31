@@ -8,7 +8,7 @@
 	import BoxFrame from './BoxFrame.svelte';
 	import { onFrame } from './frame.ts';
 	import IconButton from './IconButton.svelte';
-	import Slider from './Slider.svelte';
+	import VolumeSlider from './VolumeSlider.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -76,10 +76,7 @@
 		value={level}
 		style:--part={Math.min(1, level / LOUD)}
 	></meter>
-	<Slider
-		strong
-		label={m.volume()}
-		range={{ min: 0, max: 10, step: 0.5 }}
+	<VolumeSlider
 		value={patch.volume}
 		change={(next) => stage.editor.change('volume', (p) => (p.volume = next))}
 	/>
