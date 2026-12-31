@@ -116,15 +116,36 @@ test('a metronome plays a drum, and Stop makes it silent', async ({ page }) => {
 	await isSilent(page);
 });
 
-test('letters play only while the keyboard is active', async ({ page }) => {
-	await page.getByRole('button', { name: 'Fortryd' }).evaluate((b) => b.blur());
+test('letters play the keyboard, but not while a person writes', async ({ page }) => {
+	const down = page.locator('.keys .down');
 	await page.getByRole('button', { name: 'Start' }).focus();
-	await page.keyboard.press('a');
-	await page.waitForTimeout(300);
-	await expect(page.locator('.keys .down')).toHaveCount(0);
+	await page.keyboard.down('d');
+	await expect(down).toHaveCount(1);
+	await page.keyboard.up('d');
+	await expect(down).toHaveCount(0);
+	await page.getByRole('button', { name: 'Åbn Keyboard' }).click();
+	const name = page.getByRole('textbox', { name: 'Navn' });
+	await name.click();
+	await page.keyboard.down('d');
+	await expect(name).toHaveValue('d');
+	await expect(down).toHaveCount(0);
+	await page.keyboard.up('d');
+});
+
+test('a person can choose that letters play only from the piano', async ({ page }) => {
+	const setting = page.getByRole('checkbox', { name: 'Bogstaverne spiller altid' });
+	const down = page.locator('.keys .down');
+	await setting.uncheck();
+	await page.reload();
+	await expect(setting).not.toBeChecked();
+	await page.getByRole('button', { name: 'Start' }).focus();
+	await page.keyboard.down('d');
+	await page.waitForTimeout(200);
+	await expect(down).toHaveCount(0);
+	await page.keyboard.up('d');
 	await page.locator('.keys button').first().focus();
 	await page.keyboard.down('d');
-	await expect(page.locator('.keys .down')).toHaveCount(1);
+	await expect(down).toHaveCount(1);
 	await page.keyboard.up('d');
 });
 

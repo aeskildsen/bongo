@@ -180,10 +180,11 @@ export class Machine {
 		if (this.running) for (const node of this.nodes.values()) node.tick?.(this.server.now());
 	}
 
-	keyDown(index: number): HeldKey {
+	/** Presses a key of the keyboard that a node makes. */
+	keyDown(name: string, index: number): HeldKey {
 		const held: HeldKey = { time: this.server.now(), length: null, voices: [] };
 		this.notesLeft = MOST_NOTES;
-		for (const node of [...this.nodes.values()]) node.key?.(index, held);
+		this.nodes.get(name)?.key?.(index, held);
 		return held;
 	}
 

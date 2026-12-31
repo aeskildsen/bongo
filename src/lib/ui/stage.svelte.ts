@@ -34,6 +34,12 @@ export class Stage {
 	carried: string | null = $state(null);
 	#opened: string | null = $state(null);
 	message = $state('');
+	/** The line of the keyboard that a person used last. */
+	#played: string | null = $state(null);
+	/** Is the text cursor in a field? Then the letters are text. */
+	typing = $state(false);
+	/** Did the person use a mouse or a finger last, and not a key? */
+	byPointer = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
@@ -48,6 +54,18 @@ export class Stage {
 	set opened(id: string | null) {
 		if (this.#opened && this.#opened !== id) this.editor.tidy(this.#opened);
 		this.#opened = id;
+	}
+
+	/** The line of the keyboard that the letters play. */
+	get played(): string | null {
+		const lines = this.editor.patch.boxes
+			.flatMap((box) => box.lines)
+			.filter(({ text }) => parseLine(text).word === 'keys')
+			.map(({ id }) => id);
+		return lines.find((id) => id === this.#played) ?? lines[0] ?? null;
+	}
+	set played(line: string) {
+		this.#played = line;
 	}
 
 	/** Shows a short message, and a screen reader reads it. */

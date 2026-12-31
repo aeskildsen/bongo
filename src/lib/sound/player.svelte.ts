@@ -22,8 +22,8 @@ export class Player {
 	#wave = new Float32Array(1024);
 	#spectrum = new Uint8Array(512);
 	#listeners = new Map<string, { output: number; time: number }>();
-	// The screen does not show this map. The value is null while the engine starts.
-	#keys = new Map<number, HeldKey | null>();
+	/** The keys that are down, by keyboard and key. The value is null while the engine starts. */
+	#keys = new Map<string, HeldKey | null>();
 
 	set(graph: Graph): void {
 		this.#graph = graph;
@@ -45,27 +45,26 @@ export class Player {
 		this.#machine?.tempo(value);
 	}
 
-	async keyDown(index: number): Promise<void> {
-		if (this.#keys.has(index)) return;
-		this.#keys.set(index, null);
+	/** Presses a key of the keyboard that a line makes. */
+	async keyDown(line: string, index: number): Promise<void> {
+		const key = `${line}:${index}`;
+		if (this.#keys.has(key)) return;
+		this.#keys.set(key, null);
 		if (!this.#machine) await this.start();
 		if (!this.#machine) return;
-		if (this.#keys.has(index)) this.#keys.set(index, this.#machine.keyDown(index));
+		if (this.#keys.has(key)) this.#keys.set(key, this.#machine.keyDown(line, index));
 		else {
 			// The key went up while the engine started. The first press must still give a sound.
-			const held = this.#machine.keyDown(index);
+			const held = this.#machine.keyDown(line, index);
 			setTimeout(() => this.#machine?.keyUp(held), 200);
 		}
 	}
 
-	keyUp(index: number): void {
-		const held = this.#keys.get(index);
-		this.#keys.delete(index);
+	keyUp(line: string, index: number): void {
+		const key = `${line}:${index}`;
+		const held = this.#keys.get(key);
+		this.#keys.delete(key);
 		if (held) this.#machine?.keyUp(held);
-	}
-
-	allKeysUp(): void {
-		for (const index of [...this.#keys.keys()]) this.keyUp(index);
 	}
 
 	clock(running: boolean): void {

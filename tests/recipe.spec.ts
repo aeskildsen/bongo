@@ -9,7 +9,7 @@ const lines = async (page: Page) =>
 test.beforeEach(async ({ page }) => {
 	await page.setViewportSize({ width: 1366, height: 768 });
 	await open(page);
-	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
+	await page.getByRole('button', { name: 'Åbn Lydkilde' }).press('Enter');
 	await expect(line(page, 1)).toBeFocused();
 });
 

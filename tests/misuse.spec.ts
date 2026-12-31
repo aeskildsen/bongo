@@ -162,7 +162,7 @@ test.describe('a person can always play', () => {
 		'a slider': (page) => page.getByRole('slider', { name: 'lowpass' }).click()
 	};
 	for (const [name, press] of Object.entries(others)) {
-		known(`the letters play after a click on ${name}`, async (page) => {
+		solved(`the letters play after a click on ${name}`, async (page) => {
 			await ready(page);
 			await press(page);
 			await page.keyboard.down('a');
@@ -170,7 +170,7 @@ test.describe('a person can always play', () => {
 		});
 	}
 
-	known('a held note continues while the mouse moves a slider', async (page) => {
+	solved('a held note continues while the mouse moves a slider', async (page) => {
 		await ready(page);
 		await page.keyboard.down('a');
 		await isLoud(page);
@@ -182,7 +182,7 @@ test.describe('a person can always play', () => {
 		return async () => wait(await level(page)).toBeGreaterThan(0.02);
 	});
 
-	known('the letters do not go into a recipe that just opened', async (page) => {
+	solved('the letters do not go into a recipe that just opened', async (page) => {
 		await ready(page);
 		await button(page, 'Åbn Lydkilde').click();
 		await wait(line(page, 1)).toBeVisible();
@@ -191,7 +191,7 @@ test.describe('a person can always play', () => {
 		return async () => wait(await texts(page)).toEqual(['saw 3', 'lowpass 4']);
 	});
 
-	known('a note ends when its key goes up on a different piano key', async (page) => {
+	solved('a note ends when its key goes up on a different piano key', async (page) => {
 		await ready(page);
 		await page.keyboard.down('Space');
 		await isLoud(page);
@@ -201,7 +201,7 @@ test.describe('a person can always play', () => {
 		return async () => wait(await level(page)).toBeLessThan(0.001);
 	});
 
-	known('two keyboards are two instruments', async (page) => {
+	solved('two keyboards are two instruments', async (page) => {
 		await openWith(
 			page,
 			[machine('K', ['keys 4']), { ...machine('L', ['keys 4', 'saw 3']), y: 400 }],

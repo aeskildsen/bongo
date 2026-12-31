@@ -71,13 +71,13 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 
 ## Hands
 
-| #   | Rule                                                                                                                                                | Basis                         | Check |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----- |
-| 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                           | strong [12], standard (2.5.7) | test  |
-| 20  | Everything works with only the keyboard, and the focus is always visible.                                                                           | standard (2.1.1, 2.4.7)       | test  |
-| 21  | Things that you press or grab are 44 pixels or more. Text buttons inside a recipe can be 32 pixels high.                                            | some [12], the sizes are ours | test  |
-| 22  | A letter plays a note only while the keyboard machine is active. The whole machine then clearly shows that it is active, not only with a thin line. | standard (2.1.4, 2.4.7), ours | test  |
-| 23  | Movement on the screen stops when the computer asks for less movement.                                                                              | standard (2.2.2)              | test  |
+| #   | Rule                                                                                                                                                                                                                   | Basis                         | Check |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----- |
+| 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                                                                                              | strong [12], standard (2.5.7) | test  |
+| 20  | Everything works with only the keyboard, and the focus is always visible.                                                                                                                                              | standard (2.1.1, 2.4.7)       | test  |
+| 21  | Things that you press or grab are 44 pixels or more. Text buttons inside a recipe can be 32 pixels high.                                                                                                               | some [12], the sizes are ours | test  |
+| 22  | The letters play the last keyboard machine that a coding pirate used, but not while they write. The machine clearly shows it, not only with a thin line. A setting limits the letters to when the piano has the focus. | standard (2.1.4, 2.4.7), ours | test  |
+| 23  | Movement on the screen stops when the computer asks for less movement.                                                                                                                                                 | standard (2.2.2)              | test  |
 
 ## Respect
 

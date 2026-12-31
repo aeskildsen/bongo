@@ -58,7 +58,12 @@
 	let lastLine = $state<string | null>(null);
 	const help = $derived(findWord(wordAt(lastLine)) ? helpFor(wordAt(lastLine)) : '');
 
+	/**
+	 * Puts the text cursor in a line. A person with a mouse gets the cursor only from a click on the
+	 * text, because the letters must continue to play.
+	 */
 	async function focusLine(id: string) {
+		if (stage.byPointer) return showLine(id);
 		await tick();
 		const input = panel.querySelector<HTMLInputElement>(`[data-line="${id}"]`);
 		input?.focus();
@@ -110,7 +115,7 @@
 	function closePicker(back = box.lines[picked]?.id) {
 		const inside = panel.querySelector('.picker')?.contains(document.activeElement);
 		picker = null;
-		if (inside && back && !touch.current) focusLine(back);
+		if (inside && back && !stage.byPointer) focusLine(back);
 		else if (inside) {
 			panel.querySelector<HTMLElement>('[data-add]')?.focus({ preventScroll: true });
 		}
@@ -140,7 +145,7 @@
 	onMount(() => {
 		if (touch.current)
 			panel.querySelector<HTMLElement>('[data-add]')?.focus({ preventScroll: true });
-		else focusLine(box.lines[0]?.id);
+		focusLine(box.lines[0]?.id);
 		// An empty box shows at once what can go into it.
 		if (box.lines.every(({ text }) => !text.trim())) {
 			picker = { line: box.lines[0].id, place: 0, id: pickers++ };

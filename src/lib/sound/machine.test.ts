@@ -38,8 +38,9 @@ beforeEach(() => {
 });
 
 test('a key plays while it is down', () => {
-	set(startPatch());
-	const held = machine.keyDown(9);
+	const patch = startPatch();
+	set(patch);
+	const held = machine.keyDown(patch.boxes[0].lines[0].id, 9);
 	const [note] = server.started('bg_saw');
 	expect(control(note.args, 'freq')).toBeCloseTo(440);
 	expect(server.set(note.args[1])).toEqual([]);
@@ -55,7 +56,7 @@ test('the screen hears when a sound starts, and when a key ends it', () => {
 	set(patch);
 	const voices: unknown[][] = [];
 	machine.onVoice = (node, _id, start, end) => voices.push([node, start, end]);
-	const held = machine.keyDown(0);
+	const held = machine.keyDown(patch.boxes[0].lines[0].id, 0);
 	server.time = 2;
 	machine.keyUp(held);
 	const line = patch.boxes[1].lines[0].id;
@@ -155,11 +156,13 @@ test('a sound that never ends has one synth, and stops with the clock', () => {
 });
 
 test('after silence, the same patch plays again', () => {
-	set(startPatch());
-	machine.keyDown(0);
+	const patch = startPatch();
+	const keys = patch.boxes[0].lines[0].id;
+	set(patch);
+	machine.keyDown(keys, 0);
 	machine.silence();
 	server.messages = [];
-	machine.keyDown(0);
+	machine.keyDown(keys, 0);
 	expect(server.started('bg_saw')).toHaveLength(1);
 });
 

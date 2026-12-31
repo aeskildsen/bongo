@@ -6,9 +6,11 @@
 	import { Player } from '#lib/sound/player.svelte.js';
 	import Canvas from '#lib/ui/Canvas.svelte';
 	import EditorLine from '#lib/ui/EditorLine.svelte';
+	import { takesText } from '#lib/ui/keys.js';
+	import LetterSetting from '#lib/ui/LetterSetting.svelte';
 	import RecipePanel from '#lib/ui/RecipePanel.svelte';
 	import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
-	import { low, narrow, small } from '#lib/ui/screen.js';
+	import { low, narrow, small, touch } from '#lib/ui/screen.js';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import { Stage } from '#lib/ui/stage.svelte.js';
 	import TopBar from '#lib/ui/TopBar.svelte';
@@ -66,7 +68,15 @@
 	}
 </script>
 
-<svelte:window onkeydown={keydown} onpagehide={leave} onstorage={changed} />
+<svelte:window
+	onkeydown={keydown}
+	onpagehide={leave}
+	onstorage={changed}
+	onfocusin={(event) => (stage.typing = takesText(event.target))}
+	onfocusout={() => (stage.typing = false)}
+	onpointerdowncapture={() => (stage.byPointer = true)}
+	onkeydowncapture={() => (stage.byPointer = false)}
+/>
 
 <div class="app">
 	<header>
@@ -88,6 +98,7 @@
 	{#if !covered && !low.current}
 		<footer>
 			{@render source()}
+			{#if !touch.current}<LetterSetting />{/if}
 			{#if small.current}<LanguageMenu {save} />{/if}
 		</footer>
 	{/if}
@@ -139,6 +150,7 @@
 	footer {
 		display: flex;
 		align-items: center;
+		gap: 4px 24px;
 		padding: 4px 14px;
 		font-size: 14px;
 		color: var(--quiet);

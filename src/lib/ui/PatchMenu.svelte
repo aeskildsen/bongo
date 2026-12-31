@@ -9,9 +9,10 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { FIRST_NAME, type Patch } from '#lib/patch/patch.js';
 	import type { PatchName, PatchStore } from '#lib/patch/store.js';
+	import LetterSetting from './LetterSetting.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import { once } from './press.ts';
-	import { low } from './screen.ts';
+	import { low, touch } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -159,6 +160,7 @@
 		</ul>
 	{/if}
 	<p class="hidden" role="status">{news}</p>
+	{#if low.current && !touch.current}<LetterSetting />{/if}
 	{#if low.current}<div class="title more">{@render source()}<LanguageMenu {save} /></div>{/if}
 </dialog>
 
