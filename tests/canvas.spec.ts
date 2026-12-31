@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { box, isLoud, isSilent, open, patch, take } from './helpers.ts';
+import { box, isLoud, isSilent, open, openMenu, patch, take } from './helpers.ts';
 import { SHELF_NAMES } from '../src/lib/patch/shelf.ts';
 
 const cables = async (page: Page) => (await patch(page)).cables.length;
@@ -54,6 +54,9 @@ test('the same cable with two clicks', async ({ page }) => {
 
 test('everything with only the keyboard', async ({ page }) => {
 	const menu = page.getByRole('navigation');
+	await menu.getByRole('button', { name: 'Ny maskine' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(menu.locator('[data-kind=Empty]')).toBeFocused();
 	await menu.getByRole('button', { name: 'Lydkilder' }).focus();
 	await page.keyboard.press('Enter');
 	await menu.getByRole('button', { name: 'Stortromme' }).focus();
@@ -190,6 +193,7 @@ test('the keyboard plays more than one octave, and shows the note numbers', asyn
 test('every box from the shelf has its own face, and sounds when it can', async ({ page }) => {
 	const names = SHELF_NAMES;
 	const icons = [];
+	await openMenu(page);
 	for (const group of await page.locator('[data-group]').all()) {
 		await group.click();
 		const pictures = page.locator('#shelf-boxes svg');
@@ -213,6 +217,9 @@ test('every box from the shelf has its own face, and sounds when it can', async 
 test('the menu of boxes: groups, sockets, Escape and a drag to a place', async ({ page }) => {
 	const group = page.getByRole('navigation').getByRole('button', { name: 'Lydkilder' });
 	const kick = page.getByRole('navigation').getByRole('button', { name: 'Stortromme' });
+	const button = page.getByRole('button', { name: 'Ny maskine' });
+	await expect(group).toBeHidden();
+	await button.click();
 	await group.press('Enter');
 	await expect(group).toHaveAttribute('aria-expanded', 'true');
 	await expect(kick).toHaveAttribute('title', 'data ind, lyd ud');
@@ -220,7 +227,11 @@ test('the menu of boxes: groups, sockets, Escape and a drag to a place', async (
 	await page.keyboard.press('Escape');
 	await expect(kick).toBeHidden();
 	await expect(group).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(group).toBeHidden();
+	await expect(button).toBeFocused();
 
+	await button.click();
 	await group.click();
 	const from = (await kick.boundingBox())!;
 	await page.mouse.move(from.x + 30, from.y + 20);
@@ -228,7 +239,7 @@ test('the menu of boxes: groups, sockets, Escape and a drag to a place', async (
 	await page.mouse.move(900, 200, { steps: 5 });
 	await page.mouse.move(900, 90, { steps: 5 });
 	await page.mouse.up();
-	await expect(kick).toBeHidden();
+	await expect(group).toBeHidden();
 	const placed = (await box(page, 'Stortromme').boundingBox())!;
 	expect(Math.abs(placed.x - 900)).toBeLessThan(50);
 	expect(Math.abs(placed.y - 90)).toBeLessThan(50);

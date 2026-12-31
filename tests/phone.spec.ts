@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { box, isLoud, isSilent, open, patch, PEAK, peak, take } from './helpers.ts';
+import { box, isLoud, isSilent, open, openMenu, patch, PEAK, peak, take } from './helpers.ts';
 
 /** A phone starts sound only while a finger goes up. The test browsers are less strict. */
 const STRICT = () => {
@@ -111,7 +111,7 @@ test('build, connect, open a recipe and hear a change', async ({ page }) => {
 	await page.getByRole('button', { name: 'Prik til Stortromme' }).tap();
 	await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.02);
 	await page.getByRole('button', { name: 'Luk' }).tap();
-	await expect(page.getByRole('navigation')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ny maskine' })).toBeInViewport();
 });
 
 test('a finger on a box moves the canvas, and not the box', async ({ page, browserName }) => {
@@ -147,6 +147,12 @@ test('axe finds no problems on a phone, with the boxes and with a recipe', async
 		expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 	};
 	await look();
+	const menu = await openMenu(page, 'tap');
+	await menu.getByRole('button', { name: 'Lydkilder' }).tap();
+	await inside(page, '.drawer button');
+	await look();
+	await page.getByRole('button', { name: 'Stop', exact: true }).tap();
+	await expect(menu.locator('.drawer')).toBeHidden();
 	await page.getByRole('button', { name: 'Åbn Lydkilde' }).tap();
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).tap();
 	await look();

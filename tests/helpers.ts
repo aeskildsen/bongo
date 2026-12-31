@@ -29,9 +29,18 @@ export const patch = (page: Page) =>
 		JSON.parse(localStorage.getItem(`bongo:patch:${localStorage.getItem('bongo:open')}`) ?? 'null')
 	);
 
+/** Opens the menu of boxes, if it is not open. */
+export async function openMenu(page: Page, press: 'click' | 'tap' = 'click') {
+	const menu = page.getByRole('navigation');
+	if (!(await menu.locator('.drawer').isVisible())) {
+		await menu.locator('[aria-controls=shelf]')[press]();
+	}
+	return menu;
+}
+
 /** Takes a box from the menu: first its group, then the box. */
 export async function take(page: Page, name: string, press: 'click' | 'tap' = 'click') {
-	const menu = page.getByRole('navigation');
+	const menu = await openMenu(page, press);
 	const group = Object.entries(SHELF_GROUPS).find(([, boxes]) =>
 		boxes.some((other) => other.name === name)
 	);
@@ -74,16 +83,16 @@ export const SIDES = () => {
 		if (args[0] instanceof AudioDestinationNode) {
 			const split = new ChannelSplitterNode(this.context, { numberOfOutputs: 2 });
 			connect.call(this, split);
-			const [left, right] = [0, 1].map((side) => {
-				const analyser = new AnalyserNode(this.context, { fftSize: 32768 });
-				connect.call(split, analyser, side);
-				return { analyser, wave: new Float32Array(analyser.fftSize) };
-			});
-			const loudest = (wave: Float32Array) =>
-				wave.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+			// The sound engine subtracts the sides, so that both are from exactly the same time.
+			const minus = new GainNode(this.context, { gain: -1 });
+			const analyser = new AnalyserNode(this.context, { fftSize: 32768 });
+			connect.call(split, analyser, 0);
+			connect.call(split, minus, 1);
+			connect.call(minus, analyser);
+			const wave = new Float32Array(analyser.fftSize);
 			setInterval(() => {
-				for (const { analyser, wave } of [left, right]) analyser.getFloatTimeDomainData(wave);
-				state.apart = Math.max(state.apart, loudest(left.wave.map((s, i) => s - right.wave[i])));
+				analyser.getFloatTimeDomainData(wave);
+				for (const sample of wave) state.apart = Math.max(state.apart, Math.abs(sample));
 			}, 100);
 		}
 		return connect.apply(this, args);

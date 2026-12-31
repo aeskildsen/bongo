@@ -60,11 +60,10 @@
 <div class="app">
 	<header>
 		<TopBar {stage} {store} {save} {source} bind:running />
-		{#if small.current && !covered}<Shelf {stage} {view} />{/if}
 	</header>
 	<main class={{ open: openBox }}>
-		{#if !small.current}<Shelf {stage} {view} />{/if}
 		<Canvas {stage} bind:view />
+		{#if !covered}<Shelf {stage} {view} />{/if}
 		{#if openBox && !small.current}<EditorLine id={openBox.id} />{/if}
 		{#key openBox?.id}
 			{#if openBox}<RecipePanel {stage} box={openBox} />{/if}
@@ -101,20 +100,12 @@
 	}
 	main {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		min-height: 0;
 		position: relative;
 	}
 	.open {
-		grid-template-columns: auto minmax(0, 1fr) minmax(380px, 36%);
-	}
-	/* A phone on its side has little height, so the two bars share one row. */
-	@media (max-height: 500px) and (min-width: 600px) {
-		header {
-			display: grid;
-			grid-template-columns: minmax(340px, auto) minmax(0, 1fr);
-			background: var(--card);
-		}
+		grid-template-columns: minmax(0, 1fr) minmax(380px, 36%);
 	}
 	.messages {
 		position: fixed;
@@ -150,7 +141,6 @@
 			grid-template-rows: auto minmax(200px, 1fr) auto;
 		}
 		/* The recipe covers the boxes. */
-		main,
 		.open {
 			grid-template-columns: minmax(0, 1fr);
 		}
