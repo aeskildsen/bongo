@@ -63,6 +63,8 @@
 			<BoxView {stage} {box} {toCanvas} first={box.id === firstKeyboard} />
 		{/each}
 		<SpeakerBox {stage} {toCanvas} />
+		<!-- The other boxes still work, so that a person can play while they change a sound. -->
+		{#if stage.opened}<div class="shade" data-shade></div>{/if}
 	</div>
 </section>
 
@@ -71,6 +73,8 @@
 		position: relative;
 		overflow: auto;
 		min-width: 0;
+		/* The order of the layers in here does not change the rest of the page. */
+		isolation: isolate;
 	}
 	.carrying {
 		cursor: copy;
@@ -79,5 +83,14 @@
 		position: relative;
 		min-width: 100%;
 		min-height: 100%;
+	}
+	/* It is above the sockets and the cables, and below the open box. */
+	.shade {
+		position: absolute;
+		inset: 0;
+		z-index: 4;
+		background: var(--ink);
+		opacity: 0.32;
+		pointer-events: none;
 	}
 </style>

@@ -104,6 +104,7 @@
 		scroll-margin: 24px;
 	}
 	.opened {
+		z-index: 5;
 		outline-width: 6px;
 	}
 	.body {

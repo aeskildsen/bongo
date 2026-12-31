@@ -153,6 +153,21 @@ test('a line goes from the open box to its recipe, and the box stays in view', a
 		.toBeLessThanOrEqual(0);
 });
 
+test('the other machines are darker while a recipe is open, and they still work', async ({
+	page
+}) => {
+	const shade = page.locator('[data-shade]');
+	await expect(shade).toHaveCount(1);
+	const key = page.getByRole('button', { name: 'A 60' });
+	const { x, y, width, height } = (await key.boundingBox())!;
+	await page.mouse.move(x + width / 2, y + height - 10);
+	await page.mouse.down();
+	await isLoud(page);
+	await page.mouse.up();
+	await page.getByRole('button', { name: 'Luk' }).click();
+	await expect(shade).toHaveCount(0);
+});
+
 test('a person chooses the color of a machine, and a reload keeps it', async ({ page }) => {
 	const color = () =>
 		box(page, 'Lydkilde')
