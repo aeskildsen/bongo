@@ -39,6 +39,11 @@ OffsetOut.ar(out, (sig * env * level) ! 2);
 defs.add(SynthDef(\bgWire, { |in, out, gate = 1|
 Out.ar(out, InFeedback.ar(in, 2) * EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2));
 }));
+// A cable that closes a circle. Without a limit, the sound grows until no machine gives sound.
+defs.add(SynthDef(\bgLoop, { |in, out, gate = 1|
+var sig = HPF.ar(Sanitize.ar(InFeedback.ar(in, 2)).tanh, 40) * 0.7;
+Out.ar(out, sig * EnvGen.kr(Env.asr(0.01, 1, 0.02), gate, doneAction: 2));
+}));
 defs.add(SynthDef(\bgScope, { |in, out| Out.ar(out, InFeedback.ar(in, 2).sum * 0.5) }));
 defs.add(SynthDef(\bgMaster, { |in, out = 0, vol = 0.4|
 var sig = LeakDC.ar(Sanitize.ar(In.ar(in, 2))) * vol.lag(0.05);

@@ -81,7 +81,7 @@ test.fails.each([
 	expect(suggest(danish)[0]).toBe(word);
 });
 
-test.fails('many clicks on Stop do not break a large patch', () => {
+test('many clicks on Stop do not break a large patch', () => {
 	const boxes = Array.from({ length: 30 }, () =>
 		newBox('', ['metro 4', 'saw 3', 'lowpass 4', 'dirt 5'], 0, 0)
 	);
@@ -91,7 +91,7 @@ test.fails('many clicks on Stop do not break a large patch', () => {
 	expect(sent.filter(({ args }) => args.includes(undefined as never))).toEqual([]);
 });
 
-test.fails('many long notes do not stop the drum of another machine', () => {
+test('many long notes do not stop the drum of another machine', () => {
 	const boxes = [
 		newBox('', ['metro 8', 'chord 0 4 7 12', 'bell 3'], 0, 0),
 		newBox('', ['metro 8', 'chord 0 4 7 12', 'strings 3'], 0, 0),
@@ -104,4 +104,41 @@ test.fails('many long notes do not stop the drum of another machine', () => {
 	for (server.time = 0; server.time < 10; server.time += 0.025) machine.tick();
 	// Two beats in a second.
 	expect(sounds('kick').length).toBeGreaterThanOrEqual(19);
+});
+
+test('a circle of data cables gives some notes, and other machines get theirs', () => {
+	const circle = newBox('', ['metro 4', 'chord 0 4 7'], 0, 0);
+	const around = newBox('', ['up 2', 'chord 0 4 7'], 0, 0);
+	const boxes = [
+		circle,
+		around,
+		newBox('', ['saw 3'], 0, 0),
+		newBox('', ['metro 4', 'kick 5'], 0, 0)
+	];
+	const cables = [
+		{ from: circle.id, to: around.id },
+		{ from: around.id, to: around.id },
+		{ from: around.id, to: boxes[2].id },
+		{ from: boxes[2].id, to: SPEAKER },
+		{ from: boxes[3].id, to: SPEAKER }
+	];
+	const { machine, server, sounds } = play({ ...startPatch(), boxes, cables });
+	machine.tempo(120);
+	machine.clock(true);
+	for (server.time = 0; server.time < 5; server.time += 0.025) machine.tick();
+	expect(sounds('saw').length).toBeGreaterThan(0);
+	expect(sounds('kick').length).toBeGreaterThanOrEqual(9);
+});
+
+test('only a cable that closes a circle has a limit on its sound', () => {
+	const box = newBox('', ['saw 3', 'room 5'], 0, 0);
+	const effect = newBox('', ['room 5'], 0, 0);
+	const cables = [
+		{ from: box.id, to: effect.id },
+		{ from: effect.id, to: effect.id },
+		{ from: effect.id, to: SPEAKER }
+	];
+	const { sent } = play({ ...startPatch(), boxes: [box, effect], cables });
+	const loops = sent.filter(({ args }) => args[0] === 'bgLoop');
+	expect(loops).toHaveLength(1);
 });

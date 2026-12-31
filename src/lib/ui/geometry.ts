@@ -59,7 +59,8 @@ export function wavePath(from: Point, to: Point, wave: Float32Array, most = 13):
 			const before = points[Math.max(0, i - 1)];
 			const after = points[Math.min(count, i + 1)];
 			const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
-			const sample = wave[Math.floor((i / count) * (wave.length - 1))];
+			// A signal that is not a number must not hide the cable.
+			const sample = wave[Math.floor((i / count) * (wave.length - 1))] || 0;
 			const swing =
 				Math.sign(sample) *
 				Math.min(1, Math.sqrt(Math.abs(sample)) * 1.3) *

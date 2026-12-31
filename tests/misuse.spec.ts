@@ -525,7 +525,7 @@ test.describe('one machine cannot make the others silent', () => {
 		return async () => wait(loudest).toBeGreaterThan(0.05);
 	});
 
-	known('a circle of data cables', async (page) => {
+	solved('a circle of data cables', async (page) => {
 		await openWith(
 			page,
 			[
@@ -542,7 +542,7 @@ test.describe('one machine cannot make the others silent', () => {
 		return async () => wait(loudest).toBeGreaterThan(0.05);
 	});
 
-	known('a circle of sound cables', async (page) => {
+	solved('a circle of sound cables', async (page) => {
 		await openWith(
 			page,
 			[machine('S', ['metro 4', 'saw 3']), machine('Z', ['room 5'], 7), drum],

@@ -26,6 +26,8 @@ export interface Note {
 	/** In seconds. A key that is down has no length yet. */
 	length?: number;
 	key?: HeldKey;
+	/** The nodes that this note came through. */
+	trail?: string[];
 }
 
 interface Voice {
@@ -34,6 +36,8 @@ interface Voice {
 	time: number;
 	end: number;
 	fade: number;
+	/** Another sound took its place. */
+	ended?: boolean;
 }
 
 export interface HeldKey {
@@ -65,6 +69,7 @@ const ECHOES: Record<string, { def: string; most: number }> = {
 
 export const SYNTH_DEFS = [
 	'bgWire',
+	'bgLoop',
 	'bgScope',
 	'bgMaster',
 	'bgPass',
@@ -79,12 +84,16 @@ const TAIL = 1;
 /** The buses after the outputs and the inputs of the server are free. */
 const FIRST_BUS = 40;
 const BUSES = 2000;
+const SPARE_BUS = FIRST_BUS + BUSES * 2;
 /** A bus has a left and a right side. */
 const SIDES = 2;
 /** Longer than a person holds a key. */
 const HELD = 100_000;
 const MOST_VOICES = 64;
+/** How many notes can come from one tick or one key. */
 const MOST_NOTES = 2000;
+/** How many times a note can go around in a circle of cables. */
+const MOST_ROUNDS = 8;
 /** How far ahead the clock sends notes, in seconds. */
 const AHEAD = 0.12;
 
@@ -110,6 +119,8 @@ export class Machine {
 	private graph: Graph = { nodes: new Map(), links: [], levels: new Map() };
 	private readonly nodes = new Map<string, Node>();
 	private readonly wires = new Map<string, number>();
+	/** The links that close a circle. They have a limit. */
+	private loops = new Set<string>();
 	private readonly targets = new Map<string, string[]>();
 	private readonly buses = Array.from({ length: BUSES }, (_, i) => FIRST_BUS + i * SIDES);
 	private readonly speakerBus: number;
@@ -176,8 +187,11 @@ export class Machine {
 
 	/** Call this many times in a second. It sends the notes of the next moment. */
 	tick(): void {
-		this.notesLeft = MOST_NOTES;
-		if (this.running) for (const node of this.nodes.values()) node.tick?.(this.server.now());
+		if (!this.running) return;
+		for (const node of this.nodes.values()) {
+			this.notesLeft = MOST_NOTES;
+			node.tick?.(this.server.now());
+		}
 	}
 
 	/** Presses a key of the keyboard that a node makes. */
@@ -203,7 +217,7 @@ export class Machine {
 	silence(): void {
 		// Notes that start later have no group after this, so the server drops them.
 		this.server.send('/n_free', this.root);
-		for (const node of this.nodes.values()) this.giveBuses(node);
+		for (const { input, output } of this.nodes.values()) this.freeBuses(input, output);
 		this.nodes.clear();
 		this.wires.clear();
 		this.voices = [];
@@ -227,10 +241,13 @@ export class Machine {
 	// ---- Notes ----
 
 	private emit(from: string, note: Note): void {
-		// The limit stops a circle of note cables, which makes notes without end.
+		// The limits stop a circle of note cables, which makes notes without end.
 		if (this.notesLeft-- <= 0) return;
+		const trail = note.trail ?? [];
+		if (trail.filter((name) => name === from).length >= MOST_ROUNDS) return;
 		this.onNote(from, note.time, note.midi);
-		for (const to of this.targets.get(from) ?? []) this.nodes.get(to)?.note(note);
+		for (const to of this.targets.get(from) ?? [])
+			this.nodes.get(to)?.note({ ...note, trail: [...trail, from] });
 	}
 
 	private play(name: string, node: Node, instruction: Instruction, note: Note): void {
@@ -238,13 +255,13 @@ export class Machine {
 		const now = this.server.now();
 		const time = Math.max(note.time, now);
 		this.voices = this.voices.filter((voice) => voice.end > now);
-		if (this.voices.length >= MOST_VOICES) return;
+		if (this.voices.length >= MOST_VOICES && !this.makeRoom(name, now)) return;
 		const { rise, fade } = envelopeTimes(controls);
 		// A sound that does not stay always plays to its end, also when the note is short.
 		const stays = controls.stay > 0;
 		const held = stays ? note.key : undefined;
 		const length = stays ? (note.length ?? 0.25) : rise + fade;
-		const voice = {
+		const voice: Voice = {
 			node: name,
 			id: this.server.nextId(),
 			time,
@@ -271,8 +288,29 @@ export class Machine {
 		else held?.voices.push(voice);
 	}
 
+	/**
+	 * Makes room for a new sound of a node. The node with the most sounds loses its oldest one, so
+	 * that a line with many long sounds does not stop the others.
+	 */
+	private makeRoom(node: string, now: number): boolean {
+		const counts = new Map<string, number>();
+		for (const voice of this.voices) counts.set(voice.node, (counts.get(voice.node) ?? 0) + 1);
+		const most = Math.max(...counts.values());
+		const theirs = this.voices.filter((voice) => counts.get(voice.node) === most);
+		const oldest = theirs.reduce((a, b) => (b.time < a.time ? b : a));
+		// When no sound has started yet, a node does not take the place of its own earlier note.
+		if (oldest.time > now && oldest.node === node) return false;
+		this.voices.splice(this.voices.indexOf(oldest), 1);
+		const time = Math.max(now, oldest.time);
+		this.server.sendAt(time + 0.002, '/n_set', oldest.id, 'fade', 0, 'gate', 0);
+		oldest.ended = true;
+		this.onVoice(oldest.node, oldest.id, oldest.time, time);
+		return true;
+	}
+
 	/** A note that "wait" made late also ends late. */
 	private release(voice: Voice, length: number): void {
+		if (voice.ended) return;
 		const time = Math.max(voice.time + length, this.server.now());
 		this.server.sendAt(time, '/n_set', voice.id, 'gate', 0);
 		voice.end = time + voice.fade;
@@ -478,12 +516,21 @@ export class Machine {
 	// ---- Links ----
 
 	private connect(): void {
+		const order = this.sorted();
 		const wanted = new Set(this.graph.links.map((link) => link.join('>')));
+		/** The cables that go back to an earlier node, or to the same one. */
+		const loops = new Set(
+			[...wanted].filter((link) => {
+				const [from, to] = link.split('>');
+				return order.indexOf(from) >= order.indexOf(to);
+			})
+		);
 		for (const [link, wire] of this.wires) {
-			if (wanted.has(link)) continue;
+			if (wanted.has(link) && this.loops.has(link) === loops.has(link)) continue;
 			this.server.send('/n_set', wire, 'gate', 0);
 			this.wires.delete(link);
 		}
+		this.loops = loops;
 		this.targets.clear();
 		for (const link of wanted) {
 			const [from, to] = link.split('>');
@@ -491,32 +538,35 @@ export class Machine {
 			const target = this.nodes.get(to)!;
 			if (!this.wires.has(link)) {
 				const controls = { in: source.output, out: target.input };
-				this.wires.set(link, this.synth('bgWire', HEAD, target.group, controls));
+				this.wires.set(
+					link,
+					this.synth(loops.has(link) ? 'bgLoop' : 'bgWire', HEAD, target.group, controls)
+				);
 			}
 			this.targets.set(from, [...(this.targets.get(from) ?? []), to]);
 		}
-		const groups = this.sorted();
+		const groups = order.map((name) => this.nodes.get(name)!.group);
 		if (groups.join() === this.order) return;
 		this.order = groups.join();
 		this.server.send('/n_order', TAIL, this.root, ...groups);
 	}
 
 	/** Puts each node after the nodes that feed it. A cable that goes back is one block late. */
-	private sorted(): number[] {
+	private sorted(): string[] {
 		const sources = new Map<string, string[]>();
 		for (const [from, to] of this.graph.links) {
 			sources.set(to, [...(sources.get(to) ?? []), from]);
 		}
 		const seen = new Set<string>();
-		const groups: number[] = [];
+		const names: string[] = [];
 		const visit = (name: string) => {
 			if (seen.has(name)) return;
 			seen.add(name);
 			sources.get(name)?.forEach(visit);
-			groups.push(this.nodes.get(name)!.group);
+			names.push(name);
 		};
 		[...this.graph.nodes.keys()].forEach(visit);
-		return groups;
+		return names;
 	}
 
 	// ---- The server ----
@@ -533,14 +583,18 @@ export class Machine {
 	}
 
 	private takeBus(): number {
-		return this.buses.shift()!;
+		// In an extremely large patch, the last nodes share one bus and are silent.
+		return this.buses.shift() ?? SPARE_BUS;
+	}
+
+	private freeBuses(...buses: number[]): void {
+		for (const bus of buses) {
+			if (bus !== this.speakerBus && bus !== SPARE_BUS) this.buses.push(bus);
+		}
 	}
 
 	private giveBuses(node: Node): void {
 		// The old synths can still fade, so a bus waits before its next use.
-		setTimeout(() => {
-			this.buses.push(node.input);
-			if (node.output !== this.speakerBus) this.buses.push(node.output);
-		}, 500);
+		setTimeout(() => this.freeBuses(node.input, node.output), 500);
 	}
 }
