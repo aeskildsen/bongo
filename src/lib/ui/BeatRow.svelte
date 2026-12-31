@@ -95,10 +95,15 @@
 	.squares .on:hover:not(:disabled) {
 		background: var(--notes);
 	}
-	.now {
-		box-shadow:
-			inset 0 0 0 3px var(--ink),
-			inset 0 0 0 7px var(--active);
+	.squares .now {
+		position: relative;
+		border-color: var(--notes-lit);
+		box-shadow: var(--lift);
+		translate: 0 -2px;
+	}
+	.squares .now.on,
+	.squares .now.on:hover:not(:disabled) {
+		background: var(--notes-lit);
 	}
 	.length {
 		display: flex;

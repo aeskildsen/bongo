@@ -43,7 +43,9 @@
 		background: var(--line);
 	}
 	.now {
-		background: var(--active);
-		outline: 3px solid var(--ink);
+		position: relative;
+		background: var(--notes-lit);
+		box-shadow: var(--lift);
+		translate: 0 -3px;
 	}
 </style>

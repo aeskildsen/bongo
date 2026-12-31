@@ -426,7 +426,9 @@
 		position: absolute;
 		top: 9px;
 		bottom: 9px;
-		background: var(--active);
+		/* A light orange, so that the text is easy to read. */
+		background: color-mix(in srgb, var(--notes-lit) 55%, var(--card));
+		box-shadow: var(--lift);
 	}
 	input {
 		position: relative;

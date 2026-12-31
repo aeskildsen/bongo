@@ -7,6 +7,9 @@
 	--active: #ffd84d;
 	--notes: #b84a00;
 	--sound: #2467c9;
+	/* The step that plays now is brighter than the others, and a shadow lifts it. */
+	--notes-lit: #ff9b4a;
+	--lift: 0 3px 8px rgb(35 37 47 / 0.45);
 	/* Light backgrounds for things that belong to data or to sound. */
 	--notes-soft: #ffd9bf;
 	--sound-soft: #cfe0fb;
