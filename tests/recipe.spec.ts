@@ -27,8 +27,49 @@ test('write, move and remove lines with only the keyboard', async ({ page }) => 
 	await expect(page.getByRole('button', { name: 'Åbn Lydkilde' })).toBeFocused();
 });
 
-test('words from the list go below the line with the cursor', async ({ page }) => {
-	await page.getByRole('tabpanel').getByRole('button', { name: 'dirt' }).click();
+const add = (page: Page) => page.getByRole('button', { name: 'Ny linje' });
+const card = (page: Page, word: string) =>
+	page.getByRole('tabpanel').getByRole('button', { name: word });
+
+test('try one word after another while you play, and keep the last one', async ({ page }) => {
+	const key = keyboard(page).getByRole('button').first();
+	await key.click();
+	await add(page).click();
+	await expect(page.getByRole('tab', { name: 'Effekter' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	await card(page, 'dirt').click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'dirt 5']);
+	await expect(key).toBeFocused();
+	await page.keyboard.down('a');
+	await isLoud(page);
+	await page.keyboard.up('a');
+	await card(page, 'crush').click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'crush 5']);
+	await expect(card(page, 'crush')).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Fortryd' }).click();
+	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'dirt 5']);
+	await page.getByRole('button', { name: 'Færdig' }).click();
+	await expect(page.getByRole('tabpanel')).toHaveCount(0);
+});
+
+test('change the word of a line with only the keyboard, and keep its amount', async ({ page }) => {
+	await page.getByRole('button', { name: 'Vælg et andet ord på linje 1' }).focus();
+	await page.keyboard.press('Enter');
+	await expect(card(page, 'saw')).toBeFocused();
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Enter');
+	await expect.poll(() => lines(page)).toEqual(['square 3', 'lowpass 4']);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('tabpanel')).toHaveCount(0);
+	await expect(line(page, 1)).toBeFocused();
+});
+
+test('a new line can go between two lines', async ({ page }) => {
+	await page.getByRole('listitem').first().hover();
+	await page.getByRole('button', { name: 'Indsæt efter linje 1' }).click();
+	await card(page, 'dirt').click();
 	await expect.poll(() => lines(page)).toEqual(['saw 3', 'dirt 5', 'lowpass 4']);
 	await page.getByRole('button', { name: 'Fortryd' }).click();
 	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4']);
@@ -159,7 +200,7 @@ test('each line shows its number, and a line without effect says why', async ({ 
 	await line(page, 2).fill('chance 10');
 	await expect(hint).toHaveCount(0);
 	await expect(bars).toHaveCount(1);
-	await expect(row(2).locator('.sign')).toHaveText('~');
+	await expect(row(2).locator('.sign')).toHaveText('');
 });
 
 test('a new line lights up its slider on the box, and the old sliders stay still', async ({
@@ -169,7 +210,8 @@ test('a new line lights up its slider on the box, and the old sliders stay still
 		box(page, 'Lydkilde').locator('div:has(> label)').filter({ hasText: name });
 	const moves = (name: string) =>
 		slider(name).evaluate((element) => element.getAnimations().length);
-	await page.getByRole('tabpanel').getByRole('button', { name: 'dirt' }).click();
+	await add(page).click();
+	await card(page, 'dirt').click();
 	expect(await moves('dirt')).toBe(1);
 	expect(await moves('saw')).toBe(0);
 	await expect.poll(() => moves('dirt')).toBe(0);
@@ -267,6 +309,7 @@ test('axe finds no problems, and nothing goes outside a small screen', async ({ 
 	await page.getByRole('button', { name: 'Farve og ikon' }).click();
 	await line(page, 2).fill('x');
 	await line(page, 1).focus();
+	await add(page).click();
 	await page.getByRole('tab', { name: 'Input' }).click();
 	await page.keyboard.press('ArrowRight');
 	await expect(page.getByRole('tabpanel')).toContainText('steps');
@@ -287,8 +330,9 @@ test('empty lines go away when the recipe closes', async ({ page }) => {
 		(await patch(page)).boxes[1].lines.map(({ text }: { text: string }) => text);
 	const start = await lines.count();
 	for (const close of ['Luk', 'Escape', 'Åbn Keyboard']) {
-		await page.getByRole('button', { name: 'Ny linje' }).click();
-		await page.getByRole('button', { name: 'Ny linje' }).click();
+		await line(page, start).press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Enter');
 		await expect(lines).toHaveCount(start + 2);
 		if (close === 'Escape') await page.keyboard.press('Escape');
 		else await page.getByRole('button', { name: close }).click();

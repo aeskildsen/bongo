@@ -7,7 +7,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import { onMount, tick } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { Box } from '#lib/patch/patch.js';
+	import type { Box, Line } from '#lib/patch/patch.js';
 	import { parseLine } from '#lib/recipe/line.js';
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
 	import { dataLanes, linksOf } from '#lib/recipe/lanes.js';
@@ -17,7 +17,8 @@
 	import FlowDots from './FlowDots.svelte';
 	import SoundLanes from './SoundLanes.svelte';
 	import LineRow from './LineRow.svelte';
-	import { small, touch } from './screen.ts';
+	import WordPicker from './WordPicker.svelte';
+	import { touch } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	let { stage, box }: { stage: Stage; box: Box } = $props();
@@ -27,35 +28,10 @@
 	const Picture = $derived(iconFor(box));
 	const lanes = $derived(recipe ? dataLanes(box, recipe) : []);
 	const soundLinks = $derived(recipe ? linksOf(box, recipe, 'sound') : []);
-	const groups: [Category, () => string][] = [
-		['make-notes', m.make_notes],
-		['change-notes', m.change_notes],
-		['make-sound', m.make_sound],
-		['change-sound', m.change_sound]
-	];
-	const wordsOf = (category: Category) =>
-		Object.keys(WORDS).filter((word) => WORDS[word].category === category);
-
 	const helpFor = (word: string) =>
 		(m as unknown as Record<string, () => string>)[`word_${word}`]();
 	const wordAt = (id: string | null) =>
 		parseLine(box.lines.find((line) => line.id === id)?.text ?? '').word;
-
-	/** At the start, show the words that a person most likely needs next. */
-	// svelte-ignore state_referenced_locally
-	let shownCategory = $state<Category>(
-		{ sound: 'change-sound', notes: 'change-notes', none: 'make-sound' }[
-			stage.editor.gives(box.id) ?? 'none'
-		] as Category
-	);
-	function tabKeydown(event: KeyboardEvent & { currentTarget: HTMLElement }) {
-		const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-		if (!step) return;
-		const now = groups.findIndex(([category]) => category === shownCategory);
-		const next = (now + step + groups.length) % groups.length;
-		shownCategory = groups[next][0];
-		event.currentTarget.querySelectorAll('button')[next].focus();
-	}
 
 	/** A line that just lost its effect shows its hint for a moment. Later the pointer or the cursor shows it. */
 	const NEWS_TIME = 6000;
@@ -78,7 +54,7 @@
 	let styling = $state(false);
 	let drop = $state<{ from: number; to: number } | null>(null);
 	let panel: HTMLElement;
-	/** A word from the list goes below the line where the text cursor was. */
+	/** The help is about the line where the text cursor was. */
 	let lastLine = $state<string | null>(null);
 	const help = $derived(findWord(wordAt(lastLine)) ? helpFor(wordAt(lastLine)) : '');
 
@@ -88,58 +64,92 @@
 		input?.focus();
 		input?.setSelectionRange(input.value.length, input.value.length);
 	}
-	/** With a finger, the text cursor stays away, because its keyboard hides the recipe. */
+	/** The text cursor stays away, so that a person can try the next word at once. */
 	async function showLine(id: string) {
 		lastLine = id;
 		await tick();
 		panel.querySelector(`[data-line="${id}"]`)?.scrollIntoView({ block: 'nearest' });
 	}
-	function addWord(word: string) {
-		const at = box.lines.findIndex(({ id }) => id === lastLine);
-		const place = at < 0 ? box.lines.length : box.lines[at].text.trim() ? at + 1 : at;
-		const { id } = editor.addLines(box, place, [WORDS[word].example]);
-		if (touch.current) showLine(id);
-		else focusLine(id);
+	/**
+	 * The list of words is open for a line, or for a new line at a place. The new line comes with the
+	 * first word that a person chooses.
+	 */
+	let picker = $state.raw<{ line: string | null; place: number; id: number } | null>(null);
+	let pickers = 0;
+	const picked = $derived(box.lines.findIndex(({ id }) => id === picker?.line));
+	const pickerPlace = $derived(
+		picked < 0 ? Math.min(picker?.place ?? 0, box.lines.length) : picked + 1
+	);
+	/** The lines, with the list of words between them. */
+	const rows = $derived.by(() => {
+		const all: ({ key: string; line: Line; index: number } | { key: string; line: null })[] =
+			box.lines.map((line, index) => ({ key: line.id, line, index }));
+		if (picker) all.splice(pickerPlace, 0, { key: `picker:${picker.id}`, line: null });
+		return all;
+	});
+	/** The words that a person most likely needs at this place. */
+	function likelyCategory(place: number): Category {
+		const above = box.lines.slice(0, place).map(({ text }) => findWord(parseLine(text).word));
+		const flow = above.findLast((word) => word)?.gives;
+		return flow ? `change-${flow}` : 'make-sound';
+	}
+	const playsKeys = () => Boolean(document.activeElement?.closest('.keys'));
+
+	async function openPicker(place: number, line: string | null = null) {
+		if (line && picker?.line === line) return closePicker();
+		picker = { line, place, id: pickers++ };
+		await tick();
+		const list = panel.querySelector('.picker');
+		list?.scrollIntoView({ block: 'nearest' });
+		if (playsKeys()) return;
+		const find = (selector: string) => list?.querySelector<HTMLElement>(selector);
+		const first = find('[aria-pressed=true]') ?? find('[aria-selected=true]');
+		first?.focus({ preventScroll: true });
+	}
+	function closePicker() {
+		const back = box.lines[picked]?.id;
+		const inside = panel.querySelector('.picker')?.contains(document.activeElement);
+		picker = null;
+		if (inside && back && !touch.current) focusLine(back);
+		else if (inside) panel.querySelector<HTMLElement>('[data-add]')?.focus();
+	}
+	function choose(word: string) {
+		const line = box.lines[picked];
+		const { example, numbers } = WORDS[word];
+		if (!line) {
+			const { id } = editor.addLines(box, pickerPlace, [example]);
+			picker = { ...picker!, line: id };
+		} else {
+			const old = parseLine(line.text);
+			if (old.word === word) return;
+			// An amount from 0 to 10 means "how much" for all words, so it stays.
+			const [amount] = findWord(old.word)?.numbers ?? [];
+			const same = amount?.name === 'amount' && numbers[0]?.name === 'amount';
+			const text = same && old.numbers.length ? `${word} ${old.numbers[0]}` : example;
+			editor.change(`word:${line.id}:${word}`, () => (line.text = text));
+		}
+		showLine(box.lines[picked].id);
+	}
+	function keydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape' || !picker) return;
+		event.stopPropagation();
+		closePicker();
 	}
 
 	onMount(() => {
-		if (touch.current) panel.querySelector<HTMLElement>('[aria-selected=true]')?.focus();
+		if (touch.current)
+			panel.querySelector<HTMLElement>('[data-add]')?.focus({ preventScroll: true });
 		else focusLine(box.lines[0]?.id);
+		// An empty box shows at once what can go into it.
+		if (box.lines.every(({ text }) => !text.trim())) {
+			picker = { line: box.lines[0].id, place: 0, id: pickers++ };
+		}
 	});
 </script>
 
-<section bind:this={panel} aria-label={m.recipe()}>
-	<div class="words" role="group" aria-label={m.words()}>
-		<div role="tablist" tabindex="-1" onkeydown={tabKeydown}>
-			{#each groups as [category, title] (category)}
-				<button
-					type="button"
-					role="tab"
-					id="tab-{category}"
-					aria-selected={category === shownCategory}
-					aria-controls="word-list"
-					tabindex={category === shownCategory ? 0 : -1}
-					class={category.split('-')[1]}
-					onclick={() => (shownCategory = category)}
-				>
-					{title()}
-					<i></i>
-				</button>
-			{/each}
-		</div>
-		<div
-			id="word-list"
-			role="tabpanel"
-			class={shownCategory.split('-')[1]}
-			aria-labelledby="tab-{shownCategory}"
-		>
-			{#each wordsOf(shownCategory) as word (word)}
-				<button type="button" lang="en" title={helpFor(word)} onclick={() => addWord(word)}>
-					{word}
-				</button>
-			{/each}
-		</div>
-	</div>
+<!-- Escape closes the list of words first. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section bind:this={panel} aria-label={m.recipe()} onkeydown={keydown}>
 	<!-- The frame is the box itself, seen from the inside. -->
 	<div class="frame" data-frame>
 		{#each recipe?.takes ?? [] as flow (flow)}
@@ -173,8 +183,8 @@
 			>
 				<Palette aria-hidden="true" />
 			</button>
-			<!-- The recipe hides the box here, but a change must still be easy to hear. -->
-			{#if small.current && recipe?.takes.includes('notes')}
+			<!-- A change must be easy to hear, also when the recipe hides the box. -->
+			{#if recipe?.takes.includes('notes')}
 				<button
 					type="button"
 					class="icon"
@@ -207,25 +217,42 @@
 				<ol
 					onfocusin={(event) => (lastLine = (event.target as HTMLElement).dataset.line ?? lastLine)}
 				>
-					{#each box.lines as line, index (line.id)}
-						<LineRow
-							{stage}
-							{box}
-							{line}
-							number={index + 1}
-							hint={recipe?.hints.get(line.id)}
-							news={news.includes(line.id)}
-							lane={lanes[index]}
-							{focusLine}
-							bind:drop
-						/>
+					{#each rows as row (row.key)}
+						{#if row.line}
+							<LineRow
+								{stage}
+								{box}
+								line={row.line}
+								number={row.index + 1}
+								hint={recipe?.hints.get(row.line.id)}
+								news={news.includes(row.line.id)}
+								lane={lanes[row.index]}
+								{focusLine}
+								bind:drop
+								picking={picker?.line === row.line.id}
+								pick={(where) =>
+									where === 'here' ? openPicker(row.index, row.line.id) : openPicker(row.index + 1)}
+							/>
+						{:else}
+							<li class="choice">
+								{#if lanes[pickerPlace - 1]?.below}<i></i>{/if}
+								<WordPicker
+									start={likelyCategory(pickerPlace)}
+									word={parseLine(box.lines[picked]?.text ?? '').word}
+									{choose}
+									close={closePicker}
+								/>
+							</li>
+						{/if}
 					{/each}
 				</ol>
 				<div class="add">
 					{#if recipe?.gives === 'notes'}<i></i>{/if}
 					<button
 						type="button"
-						onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
+						data-add
+						onmousedown={(event) => event.preventDefault()}
+						onclick={() => openPicker(box.lines.length)}
 					>
 						<Plus size={20} aria-hidden="true" />{m.add_line()}
 					</button>
@@ -257,79 +284,10 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		padding: 12px 14px 0;
+		/* The sockets are on the edge of the frame. */
+		padding: 26px 14px 0;
 		background: var(--bench);
 		border-left: 3px solid var(--ink);
-	}
-	.words {
-		padding-bottom: 28px;
-	}
-	[role='tablist'] {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin-bottom: 8px;
-	}
-	[role='tab'] {
-		flex: 1;
-		flex-direction: column;
-		gap: 3px;
-		padding: 0 6px;
-		font-size: 15px;
-		line-height: 1.1;
-		background: var(--soft);
-		border-color: var(--flow);
-	}
-	.sound {
-		--flow: var(--sound);
-		--soft: var(--sound-soft);
-	}
-	.notes {
-		--flow: var(--notes);
-		--soft: var(--notes-soft);
-	}
-	/* The sockets on the canvas have the same shapes, so the color is not the only difference. */
-	i {
-		background: var(--flow);
-	}
-	[role='tab'] i {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-	}
-	[role='tab'].notes i {
-		border-radius: 0;
-	}
-	[aria-selected='true'],
-	[aria-selected='true']:hover:not(:disabled) {
-		background: var(--flow);
-		color: #fff;
-	}
-	[aria-selected='true'] i {
-		background: #fff;
-	}
-	#word-list {
-		display: flex;
-		flex-wrap: wrap;
-		align-content: start;
-		gap: 6px;
-		min-height: 70px;
-	}
-	#word-list button {
-		min-height: 32px;
-		min-width: 32px;
-		padding: 0 9px;
-		font:
-			15px ui-monospace,
-			monospace;
-		background: var(--card);
-		border-color: var(--flow);
-		border-radius: 8px;
-	}
-	@media (hover: hover) {
-		#word-list button:hover {
-			background: var(--soft);
-		}
 	}
 	.frame {
 		--lane-notes: 67px;
@@ -398,8 +356,13 @@
 		left: var(--lane-notes);
 	}
 	/* The lane of the data. */
+	.choice {
+		position: relative;
+		padding: 4px 0 10px 104px;
+	}
 	.end i,
-	.add i {
+	.add i,
+	.choice > i {
 		position: absolute;
 		left: var(--lane-notes);
 		background: var(--notes);
@@ -415,9 +378,11 @@
 		margin-left: -11px;
 		border: 3px solid var(--card);
 		outline: 2px solid var(--ink);
+		background: var(--sound);
 		border-radius: 50%;
 	}
 	.socket.notes {
+		background: var(--notes);
 		border-radius: 0;
 	}
 	.in {
@@ -440,21 +405,11 @@
 			position: absolute;
 			inset: 0;
 			z-index: 5;
-			padding: 6px 8px 0;
+			padding: 20px 8px 0;
 			border: 0;
 		}
-		.words {
-			padding-bottom: 20px;
-		}
-		#word-list {
-			flex-wrap: nowrap;
-			min-height: 0;
-			overflow-x: auto;
-			overscroll-behavior-x: contain;
-		}
-		#word-list button {
-			flex: none;
-			min-height: var(--press);
+		.choice {
+			padding-left: 6px;
 		}
 		.help {
 			min-height: 30px;

@@ -100,6 +100,7 @@ test('build, connect, open a recipe and hear a change', async ({ page }) => {
 	await expect.poll(async () => (await patch(page)).cables.length).toBe(3);
 
 	await kick.getByRole('button', { name: 'Åbn Stortromme' }).tap();
+	await page.getByRole('button', { name: 'Ny linje' }).tap();
 	await page.getByRole('tabpanel').getByRole('button', { name: 'echo' }).tap();
 	await expect
 		.poll(async () => (await patch(page)).boxes[2].lines.map(({ text }: { text: string }) => text))

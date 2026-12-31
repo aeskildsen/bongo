@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import Plus from '@lucide/svelte/icons/plus';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
@@ -17,6 +18,7 @@
 	import { LastNumber, StepLight } from './lights.svelte.ts';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
+	import WordPicture from './WordPicture.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -31,6 +33,10 @@
 		lane: Lane | undefined;
 		/** Moves the text cursor to a different line. */
 		focusLine: (id: string) => void;
+		/** The list of words is open for this line. */
+		picking: boolean;
+		/** Opens the list of words, for this line or for a new line below it. */
+		pick: (where: 'here' | 'below') => void;
 		/** The line that a person drags now, and its new place. */
 		drop: { from: number; to: number } | null;
 	}
@@ -43,6 +49,8 @@
 		news,
 		lane,
 		focusLine,
+		picking,
+		pick,
 		drop = $bindable()
 	}: Props = $props();
 
@@ -125,7 +133,9 @@
 	function drag(event: PointerEvent) {
 		if (event.button) return;
 		const at = ({ clientY }: PointerEvent) => {
-			const rows = [...row.parentElement!.children].map((other) => other.getBoundingClientRect());
+			const rows = [...row.parentElement!.querySelectorAll('[data-row]')].map((other) =>
+				other.getBoundingClientRect()
+			);
 			const to = rows.findIndex(({ bottom }) => clientY < bottom);
 			return to < 0 ? rows.length - 1 : to;
 		};
@@ -153,6 +163,7 @@
 
 <li
 	bind:this={row}
+	data-row
 	class={{
 		wrong,
 		replaced: hint?.kind === 'replaced',
@@ -199,7 +210,21 @@
 		{/if}
 		<span class="place" data-node={line.id}>
 			{#if word?.takes === 'notes' && word.gives === 'sound'}<i class="branch"></i>{/if}
-			{#if word}{@render sign(word.takes === word.gives, word.gives)}{/if}
+			<button
+				type="button"
+				class={['sign', word?.gives ?? 'empty']}
+				data-sound={word?.gives === 'sound' ? line.id : undefined}
+				aria-label={m.change_word({ number })}
+				title={m.change_word({ number })}
+				aria-expanded={picking}
+				onmousedown={(event) => event.preventDefault()}
+				onclick={() => pick('here')}
+			>
+				{#if word?.gives === 'notes' && shownNumber}
+					<b class={{ long: shownNumber.length > 3 }}>{shownNumber}</b>
+				{:else if word}<WordPicture word={parsed.word} size={16} />
+				{:else}<Plus size={16} aria-hidden="true" />{/if}
+			</button>
 		</span>
 		<span class="text">
 			{#if step}
@@ -298,21 +323,19 @@
 		{:else if hint?.kind === 'second-sound'}{m.hint_second()}
 		{/if}
 	</p>
+	{#if number < box.lines.length}
+		<button
+			type="button"
+			class={['insert', word?.gives]}
+			aria-label={m.insert_after({ number })}
+			title={m.insert_after({ number })}
+			onmousedown={(event) => event.preventDefault()}
+			onclick={() => pick('below')}
+		>
+			<Plus size={16} aria-hidden="true" />
+		</button>
+	{/if}
 </li>
-
-{#snippet sign(changes: boolean, flow: string)}
-	<span
-		class={['sign', flow]}
-		data-sound={flow === 'sound' ? line.id : undefined}
-		role="img"
-		aria-label={changes ? m.changes() : m.adds()}
-		title={changes ? m.changes() : m.adds()}
-	>
-		{#if flow === 'notes' && shownNumber}
-			<b class={{ long: shownNumber.length > 3 }}>{shownNumber}</b>
-		{:else}{changes ? '~' : '+'}{/if}
-	</span>
-{/snippet}
 
 <style>
 	li {
@@ -362,35 +385,76 @@
 		position: relative;
 		flex: none;
 		width: 46px;
-		height: 26px;
+		height: 24px;
 	}
 	/* A sound source takes data from the first lane, and puts sound in the second one. */
 	.branch {
 		position: absolute;
-		top: 10.5px;
+		top: 9.5px;
 		left: 10.5px;
 		width: 22px;
 		height: 5px;
 		background: var(--notes);
 	}
+	/* The word of the line as a picture, or the last number. A press changes the word. */
 	.sign {
 		position: absolute;
 		left: 0;
 		width: 26px;
-		height: 26px;
-		border-radius: 50%;
-		display: grid;
-		place-content: center;
-		font: 700 20px/1 system-ui;
+		min-width: 0;
+		height: 24px;
+		min-height: 0;
+		padding: 0;
+		border: 0;
 		color: #fff;
 	}
-	.sign.sound {
+	/* A finger needs more place than the picture. */
+	.sign::before {
+		content: '';
+		position: absolute;
+		inset: -4px -6px;
+	}
+	.sign.sound,
+	.sign.sound:hover {
 		left: 20px;
 		background: var(--sound);
+		border-radius: 50%;
 	}
-	.sign.notes {
+	.sign.notes,
+	.sign.notes:hover {
 		background: var(--notes);
-		border-radius: 0;
+		border-radius: 5px;
+	}
+	.sign.empty {
+		left: 10px;
+		color: var(--ink);
+	}
+	.sign[aria-expanded='true'] {
+		outline: 3px solid var(--ink);
+	}
+	/* It is between two lines, on the lane. It shows only near the pointer, so that the recipe is calm. */
+	.insert {
+		position: absolute;
+		z-index: 1;
+		/* In the middle between two signs. */
+		bottom: -10px;
+		left: calc(var(--lane-notes) - 18px);
+		width: 24px;
+		min-width: 0;
+		height: 24px;
+		min-height: 0;
+		padding: 0;
+		border-radius: 50%;
+		border-color: var(--ink);
+		background: var(--card);
+		opacity: 0;
+	}
+	.insert.sound {
+		left: calc(var(--lane-sound) - 18px);
+	}
+	li:hover .insert,
+	li:focus-within .insert {
+		opacity: 1;
 	}
 	.sign b {
 		font-size: 13px;
@@ -399,7 +463,7 @@
 		font-size: 10px;
 	}
 	/* An empty sign: the number that leaves this line does nothing. */
-	.replaced .sign {
+	.replaced .sign.notes {
 		color: var(--ink);
 		background: var(--card);
 		box-shadow: inset 0 0 0 3px var(--notes);
