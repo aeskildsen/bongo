@@ -1,7 +1,9 @@
+import { parseLine } from '../recipe/line.ts';
 import type { Flow } from '../recipe/words.ts';
 import { readPatchGraph } from './graph.ts';
-import { newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
+import { MOST_PLACE, newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
 import { boxName, kindName } from './names.ts';
+import type { Steps } from './store.ts';
 
 const MOST_STEPS = 200;
 /** Changes of the same thing that follow each other in this time are one step of undo. */
@@ -20,8 +22,20 @@ export class Editor {
 	#future: Patch[] = $state.raw([]);
 	#last = { what: '', time: 0 };
 
-	constructor(patch: Patch) {
+	/** The steps of undo of the patches that were open before. */
+	readonly #others = new Map<string, Steps>();
+
+	constructor(patch: Patch, steps?: Steps) {
 		this.patch = patch;
+		if (steps) this.steps = steps;
+	}
+
+	get steps(): Steps {
+		return { past: this.#past, future: this.#future };
+	}
+	private set steps({ past, future }: Steps) {
+		this.#past = past;
+		this.#future = future;
 	}
 
 	readonly canUndo = $derived(this.#past.length > 0);
@@ -41,13 +55,18 @@ export class Editor {
 		edit(this.patch);
 	}
 
-	/** Opens a different patch. The steps of undo belong to the old one, so they go away. */
+	/** Opens a different patch. Each patch has its own steps of undo. */
 	open(patch: Patch): void {
-		this.#past = [];
-		this.#future = [];
+		this.#others.set(this.patch.id, this.steps);
+		this.steps = this.#others.get(patch.id) ?? { past: [], future: [] };
 		this.#last = { what: '', time: 0 };
 		this.#lastWords.clear();
 		this.patch = patch;
+	}
+
+	/** Shows a newer version of the same patch, for example from another tab. */
+	replace(newer: Patch): void {
+		this.change('replace', () => (this.patch = newer));
 	}
 
 	undo(): void {
@@ -91,7 +110,7 @@ export class Editor {
 	}
 
 	addBox(box: Box): void {
-		this.change(`add:${box.id}`, (patch) => patch.boxes.push(box));
+		this.#changeRecipe(`add:${box.id}`, box.id, () => this.patch.boxes.push(box));
 	}
 
 	removeBox(id: string): void {
@@ -104,7 +123,11 @@ export class Editor {
 	moveBox(id: string, x: number, y: number): void {
 		this.change(`move:${id}`, (patch) => {
 			const box = id === SPEAKER ? patch.speaker : patch.boxes.find((box) => box.id === id);
-			if (box) Object.assign(box, { x: Math.max(8, x), y: Math.max(28, y) });
+			if (box)
+				Object.assign(box, {
+					x: Math.min(MOST_PLACE, Math.max(8, x)),
+					y: Math.min(MOST_PLACE, Math.max(28, y))
+				});
 		});
 	}
 
@@ -127,8 +150,35 @@ export class Editor {
 
 	// ---- Recipes ----
 
+	/** A box that starts to give sound gets a cable to the speaker, so that a person can hear it. */
+	#changeRecipe(what: string, id: string, edit: () => void): void {
+		const before = this.gives(id);
+		this.change(what, (patch) => {
+			edit();
+			if (before === 'sound' || this.gives(id) !== 'sound') return;
+			const heard = patch.cables.some(({ from, to }) => from === id && this.fits(from, to));
+			if (!heard) patch.cables.push({ from: id, to: SPEAKER });
+		});
+	}
+	#boxOf(line: Line): string {
+		return this.patch.boxes.find(({ lines }) => lines.some(({ id }) => id === line.id))?.id ?? '';
+	}
+
 	setText(line: Line, text: string): void {
-		this.change(`text:${line.id}`, () => (line.text = text));
+		this.#changeRecipe(`text:${line.id}`, this.#boxOf(line), () => {
+			line.text = text;
+			// The person writes a new row now, so it follows the new rule for small numbers.
+			delete line.settings.exact;
+		});
+	}
+
+	/** Gives a line a different word. The settings of the old word do not fit the new one. */
+	setWord(line: Line, text: string, settings: Line['settings'] = {}): void {
+		const { word } = parseLine(text);
+		this.#changeRecipe(`word:${line.id}:${word}`, this.#boxOf(line), () => {
+			line.text = text;
+			line.settings = settings;
+		});
 	}
 
 	setSetting(line: Line, name: string, value: number): void {
@@ -138,7 +188,7 @@ export class Editor {
 	/** Puts lines into a box. If the line at that place is empty, they replace it. Gives the last one. */
 	addLines(box: Box, at: number, texts: string[]): Line {
 		const lines = texts.map((text) => newLine(text));
-		this.change(`lines:${lines[0].id}`, () => {
+		this.#changeRecipe(`lines:${lines[0].id}`, box.id, () => {
 			const empty = texts[0] !== '' && box.lines[at] && !box.lines[at].text.trim();
 			box.lines.splice(at, empty ? 1 : 0, ...lines);
 		});

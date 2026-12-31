@@ -4,6 +4,7 @@ import settings from '../../project.inlang/settings.json';
 import da from '../../messages/da.json';
 import en from '../../messages/en.json';
 import { WORDS } from './recipe/words.ts';
+import { WORD_ICONS, WORD_PATHS } from './ui/pictures.ts';
 
 test('Danish and English have the same messages', () => {
 	expect(Object.keys(en).sort()).toEqual(Object.keys(da).sort());
@@ -17,8 +18,12 @@ test('a sentence has 12 words at most (design rule 6)', () => {
 	}
 });
 
-test('each word of the recipes has a help text', () => {
-	for (const word of Object.keys(WORDS)) expect(da, word).toHaveProperty(`word_${word}`);
+test('each word of the recipes has a help text, a short text and one picture', () => {
+	for (const word of Object.keys(WORDS)) {
+		expect(da, word).toHaveProperty(`word_${word}`);
+		expect(da, word).toHaveProperty(`short_${word}`);
+		expect(word in WORD_ICONS, word).not.toBe(word in WORD_PATHS);
+	}
 });
 
 /** A file can leave out a text that has no translation yet. The page then shows the Danish text. */

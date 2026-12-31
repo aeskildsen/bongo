@@ -6,10 +6,10 @@ test('each box is in the group that its sockets show', () => {
 		Object.entries(SHELF_GROUPS).map(([group, boxes]) => [group, boxes.map(({ name }) => name)])
 	);
 	expect(names).toEqual({
-		'make-notes': ['Keyboard', 'Metronome', 'Beat'],
-		'change-notes': ['Steps', 'Dice', 'Note changer'],
+		'make-notes': ['Keyboard', 'Metronome', 'Steps', 'Beat'],
+		'change-notes': ['Dice', 'Note changer'],
 		'make-sound': ['Sound maker', 'Kick', 'Snare', 'Hat'],
-		'change-sound': ['Echo']
+		'change-sound': ['Echo', 'Ping pong']
 	});
 	// Only the empty box has no sockets, so it has no group.
 	expect(Object.values(names).flat()).toHaveLength(SHELF_NAMES.length - 1);

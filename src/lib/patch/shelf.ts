@@ -9,7 +9,7 @@ import { newBox, type Box } from './patch.ts';
 export const SHELF = {
 	Keyboard: ['keys 4'],
 	Metronome: ['metro 4'],
-	Steps: ['steps 48 48 60 - 55 - 58 60'],
+	Steps: ['metro 4', 'steps 48 48 60 - 55 - 58 60'],
 	Beat: ['metro 16', 'beat x---x---'],
 	Dice: ['chance 7', 'random 48 84', 'penta'],
 	'Note changer': ['repeat 3', 'up 7'],
@@ -18,6 +18,7 @@ export const SHELF = {
 	Snare: ['snare 5'],
 	Hat: ['hat 5'],
 	Echo: ['echo 1/2 3/4'],
+	'Ping pong': ['pingpong 1/2'],
 	Empty: ['']
 } satisfies Record<string, string[]>;
 

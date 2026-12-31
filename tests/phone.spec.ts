@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { box, isLoud, isSilent, open, patch, PEAK, peak, take } from './helpers.ts';
+import { box, isLoud, isSilent, open, openMenu, patch, PEAK, peak, take } from './helpers.ts';
 
 /** A phone starts sound only while a finger goes up. The test browsers are less strict. */
 const STRICT = () => {
@@ -91,26 +91,39 @@ test('the bars and all keys fit on the screen, lying down', async ({ page }) => 
 });
 
 test('build, connect, open a recipe and hear a change', async ({ page }) => {
+	await page.addInitScript(PEAK);
 	await open(page);
 	await take(page, 'Kick', 'tap');
 	const kick = box(page, 'Stortromme');
-	await kick.locator('[data-port="out:sound"]').tap();
-	await box(page, 'Højttaler').locator('[data-port="in:sound"]').tap();
-	await expect.poll(async () => (await patch(page)).cables.length).toBe(3);
+	await expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 
 	await kick.getByRole('button', { name: 'Åbn Stortromme' }).tap();
+	await page.getByRole('button', { name: 'Ny linje' }).tap();
 	await page.getByRole('tabpanel').getByRole('button', { name: 'echo' }).tap();
 	await expect
-		.poll(async () => (await patch(page)).boxes[2].lines.map(({ text }: { text: string }) => text))
+		.poll(async () => (await patch(page)).boxes[3].lines.map(({ text }: { text: string }) => text))
 		.toEqual(['kick 5', 'echo 1/2']);
 	// No text field has the focus, so the keyboard of the phone stays away.
 	expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('INPUT');
 	await inside(page, '[aria-label="Opskrift"] [data-line]');
 	await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeInViewport();
 	await page.getByRole('button', { name: 'Prik til Stortromme' }).tap();
-	await isLoud(page);
+	await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.02);
 	await page.getByRole('button', { name: 'Luk' }).tap();
-	await expect(page.getByRole('navigation')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Ny maskine' })).toBeInViewport();
+});
+
+test('no lane goes over the words', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Åbn Keyboard' }).tap();
+	await page.getByRole('button', { name: 'Ny linje' }).tap();
+	const { x, width } = (await page.locator('.socket.out').boundingBox())!;
+	const { y, height } = (await page.getByRole('tab', { name: 'Input' }).boundingBox())!;
+	const onTop = await page.evaluate(
+		([x, y]) => document.elementFromPoint(x, y)?.closest('.picker') !== null,
+		[x + width / 2, y + height / 2]
+	);
+	expect(onTop).toBe(true);
 });
 
 test('a finger on a box moves the canvas, and not the box', async ({ page, browserName }) => {
@@ -130,7 +143,7 @@ test('a finger on a box moves the canvas, and not the box', async ({ page, brows
 	await send('touchStart');
 	for (let by = 10; by <= 150; by += 10) await send('touchMove', by);
 	await send('touchEnd');
-	const canvas = page.getByRole('region', { name: 'Dine bokse' });
+	const canvas = page.getByRole('region', { name: 'Dine maskiner' });
 	await expect.poll(() => canvas.evaluate((element) => element.scrollTop)).toBeGreaterThan(80);
 	await page.waitForTimeout(300);
 	expect(await patch(page)).toEqual(before);
@@ -146,6 +159,12 @@ test('axe finds no problems on a phone, with the boxes and with a recipe', async
 		expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
 	};
 	await look();
+	const menu = await openMenu(page, 'tap');
+	await menu.getByRole('button', { name: 'Lydkilder' }).tap();
+	await inside(page, '.drawer button');
+	await look();
+	await page.getByRole('button', { name: 'Stop', exact: true }).tap();
+	await expect(menu.locator('.drawer')).toBeHidden();
 	await page.getByRole('button', { name: 'Åbn Lydkilde' }).tap();
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).tap();
 	await look();

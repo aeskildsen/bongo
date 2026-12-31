@@ -1,4 +1,4 @@
-<!-- The title is a Conventional Commit, for example "feat: add a drum machine box". The title and this text become the commit message. -->
+<!-- The title is a Conventional Commit, for example "feat: add a drum machine". The title and this text become the commit message. -->
 
 ## What changes
 

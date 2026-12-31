@@ -9,8 +9,10 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { FIRST_NAME, type Patch } from '#lib/patch/patch.js';
 	import type { PatchName, PatchStore } from '#lib/patch/store.js';
+	import LetterSetting from './LetterSetting.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
-	import { low } from './screen.ts';
+	import { once } from './press.ts';
+	import { low, touch } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -30,12 +32,18 @@
 	const nameOf = (patch: PatchName) => shown(isOpen(patch) ? editor.patch.name : patch.name);
 	let dialog: HTMLDialogElement;
 	let patches = $state.raw<PatchName[]>([]);
-	let removed = $state.raw<Patch | null>(null);
+	/** The patches that went to the bin before the menu opened. */
+	let bin = $state.raw<PatchName[]>([]);
+	/** The patches that went to the bin now. Their rows stay in place. */
+	let removed = $state.raw<string[]>([]);
+	let news = $state('');
 
 	function show() {
 		save();
 		patches = store.list();
-		removed = null;
+		bin = store.bin();
+		removed = [];
+		news = '';
 		dialog.showModal();
 	}
 	function change(patch: Patch) {
@@ -50,15 +58,23 @@
 		if (patch) change(patch);
 		dialog.close();
 	}
-	function remove({ id }: PatchName) {
+	/** The row stays, so that the next patch does not come under the pointer. */
+	function remove(patch: PatchName) {
+		const { id } = patch;
+		const name = nameOf(patch);
 		save();
-		removed = store.load(id);
 		if (id === editor.patch.id) {
-			const next = store.list().find((patch) => patch.id !== id);
-			change((next && store.load(next.id)) ?? store.fresh());
+			const next = store.list().find((other) => other.id !== id && !other.damaged);
+			change((next && store.start(next.id)) ?? store.fresh());
 		}
-		store.remove(id);
-		patches = store.list();
+		store.remove({ id, name });
+		removed = [...removed, id];
+		const known = new Set(patches.map((other) => other.id));
+		patches = [
+			...patches.map((other) => (other.id === id ? { ...other, name } : other)),
+			...store.list().filter((other) => !known.has(other.id))
+		];
+		news = m.patch_removed({ name });
 	}
 	/** The menu gives the focus back to its button, and the same key must not press that button. */
 	function enter(event: KeyboardEvent) {
@@ -66,10 +82,14 @@
 		event.preventDefault();
 		dialog.close();
 	}
-	function bringBack() {
-		if (removed) store.putBack(removed);
-		removed = null;
-		patches = store.list();
+	function bringBack({ id }: PatchName) {
+		store.putBack(id);
+		removed = removed.filter((other) => other !== id);
+		if (bin.some((other) => other.id === id)) {
+			bin = bin.filter((other) => other.id !== id);
+			patches = [...patches, ...store.list().filter((other) => other.id === id)];
+		}
+		news = '';
 	}
 </script>
 
@@ -90,7 +110,11 @@
 	<ul>
 		{#each patches as patch (patch.id)}
 			<li class={{ current: isOpen(patch) }}>
-				{#if isOpen(patch)}
+				{#if removed.includes(patch.id)}
+					{@render deleted(patch)}
+				{:else if patch.damaged}
+					<span class="gone">{m.patch_damaged({ name: nameOf(patch) })}</span>
+				{:else if isOpen(patch)}
 					<input
 						type="text"
 						value={editor.patch.name}
@@ -110,37 +134,46 @@
 						type="button"
 						class="name"
 						aria-label={m.open_patch({ name: nameOf(patch) })}
-						onclick={() => open(store.load(patch.id))}
+						onclick={() => open(store.start(patch.id))}
 					>
 						{nameOf(patch)}
 					</button>
 				{/if}
-				<button
-					type="button"
-					class="icon"
-					aria-label={m.remove_patch({ name: nameOf(patch) })}
-					title={m.remove_patch({ name: nameOf(patch) })}
-					onclick={() => remove(patch)}
-				>
-					<Trash aria-hidden="true" />
-				</button>
+				{#if !removed.includes(patch.id)}
+					<button
+						type="button"
+						class="icon"
+						aria-label={m.remove_patch({ name: nameOf(patch) })}
+						title={m.remove_patch({ name: nameOf(patch) })}
+						onclick={once(() => remove(patch))}
+					>
+						<Trash aria-hidden="true" />
+					</button>
+				{/if}
 			</li>
 		{/each}
 	</ul>
-	<div role="status">
-		{#if removed}
-			{m.patch_removed({ name: shown(removed.name) })}
-			<button
-				type="button"
-				aria-label={m.bring_back({ name: shown(removed.name) })}
-				onclick={bringBack}
-			>
-				<Undo size={20} aria-hidden="true" />{m.undo()}
-			</button>
-		{/if}
-	</div>
+	{#if bin.length}
+		<h3>{m.bin()}</h3>
+		<ul>
+			{#each bin as patch (patch.id)}<li>{@render deleted(patch)}</li>{/each}
+		</ul>
+	{/if}
+	<p class="hidden" role="status">{news}</p>
+	{#if low.current && !touch.current}<LetterSetting />{/if}
 	{#if low.current}<div class="title more">{@render source()}<LanguageMenu {save} /></div>{/if}
 </dialog>
+
+{#snippet deleted(patch: PatchName)}
+	<span class="gone">{m.patch_removed({ name: shown(patch.name) })}</span>
+	<button
+		type="button"
+		aria-label={m.bring_back({ name: shown(patch.name) })}
+		onclick={once(() => bringBack(patch))}
+	>
+		<Undo size={20} aria-hidden="true" />{m.undo()}
+	</button>
+{/snippet}
 
 <style>
 	@media (max-width: 860px), (max-height: 500px) {
@@ -160,14 +193,12 @@
 		padding: 16px;
 		color: inherit;
 		border: 3px solid var(--ink);
-		border-radius: 14px;
 	}
 	dialog::backdrop {
 		background: #23252f99;
 	}
 	.title,
-	li,
-	[role='status'] {
+	li {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -180,7 +211,6 @@
 	.new {
 		width: 100%;
 		margin: 14px 0 10px;
-		border-style: dashed;
 	}
 	ul {
 		display: grid;
@@ -202,12 +232,17 @@
 	input {
 		font: 700 16px system-ui;
 		color: inherit;
-		background: #fff3c4;
+		background: var(--card);
 		border: 3px solid var(--ink);
-		border-radius: 10px;
 	}
-	[role='status']:not(:empty) {
-		margin-top: 12px;
+	.gone {
+		padding: 0 12px;
+		color: var(--quiet);
+		overflow-wrap: anywhere;
+	}
+	h3 {
+		margin: 18px 0 8px;
+		font-size: 16px;
 	}
 	.more {
 		margin-top: 14px;

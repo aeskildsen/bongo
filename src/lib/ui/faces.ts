@@ -1,5 +1,6 @@
 /** What a box looks like. The recipe decides it, so a box that changes its recipe changes its face. */
 import type { LucideIcon } from '@lucide/svelte';
+import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 import AudioLines from '@lucide/svelte/icons/audio-lines';
 import AudioWaveform from '@lucide/svelte/icons/audio-waveform';
 import CircleDot from '@lucide/svelte/icons/circle-dot';
@@ -27,7 +28,8 @@ const BY_WORD: Record<string, LucideIcon> = {
 	kick: CircleDot,
 	snare: Drum,
 	hat: Disc,
-	echo: AudioLines
+	echo: AudioLines,
+	pingpong: ArrowLeftRight
 };
 const BY_CATEGORY: Record<Category, LucideIcon> = {
 	'make-notes': Metronome,
@@ -36,10 +38,11 @@ const BY_CATEGORY: Record<Category, LucideIcon> = {
 	'change-sound': Wand
 };
 
-/** The first word that this version knows decides the icon, but a rhythm is always a rhythm. */
+/** The first word that this version knows decides the icon, but a rhythm or a row is more than its clock. */
 export function iconOf(lines: string[]): LucideIcon {
 	const names = lines.map((line) => parseLine(line).word);
-	if (names.includes('beat')) return BY_WORD.beat;
+	const row = names.find((name) => name === 'beat' || name === 'steps');
+	if (row) return BY_WORD[row];
 	for (const name of names) {
 		const word = findWord(name);
 		if (word) return BY_WORD[name] ?? BY_CATEGORY[word.category];

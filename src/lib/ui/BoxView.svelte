@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { boxName } from '#lib/patch/names.js';
+	import Alert from '@lucide/svelte/icons/triangle-alert';
 	import Code from '@lucide/svelte/icons/code-xml';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -13,12 +14,14 @@
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
 	import DrumPad from './DrumPad.svelte';
-	import { drumOf, iconOf } from './faces.ts';
+	import { drumOf } from './faces.ts';
+	import { iconFor } from './icons.ts';
 	import Pendulum from './Pendulum.svelte';
 	import StepBars from './StepBars.svelte';
 	import BoxFrame from './BoxFrame.svelte';
 	import Keyboard from './Keyboard.svelte';
 	import Slider from './Slider.svelte';
+	import { splash } from './splash.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -40,8 +43,10 @@
 				const { word, numbers } = parseLine(line.text);
 				// These two have their own controls.
 				if (word === 'keys' || word === 'echo') return [];
-				return (findWord(word)?.numbers ?? []).map((param, index) => ({
+				const known = findWord(word);
+				return (known?.numbers ?? []).map((param, index) => ({
 					line,
+					flow: known!.gives,
 					param,
 					index,
 					label:
@@ -55,32 +60,32 @@
 			})
 			.slice(0, MOST_SLIDERS)
 	);
+	const opened = $derived(stage.opened === box.id);
 	const drum = $derived(drumOf(box));
 	const lineWith = (word: string) => box.lines.find((line) => parseLine(line.text).word === word);
 	const keysLine = $derived(lineWith('keys'));
 	const metro = $derived(lineWith('metro'));
-	const steps = $derived(lineWith('steps'));
+	const hints = $derived(editor.graph.recipes.get(box.id)?.hints);
+	/** The bars show notes that a person can hear, so a row without effect has no bars. */
+	const steps = $derived(
+		box.lines.find(
+			({ id, text }) => parseLine(text).word === 'steps' && hints?.get(id)?.kind !== 'replaced'
+		)
+	);
+	/** A closed box shows the lines that it cannot read, so that a person finds them. */
+	const wrong = $derived(
+		opened ? [] : box.lines.filter(({ id }) => hints?.get(id)?.kind === 'unknown-word')
+	);
 	const beat = $derived(lineWith('beat'));
 	const echo = $derived(lineWith('echo'));
 
-	const opened = $derived(stage.opened === box.id);
-
 	function remove() {
-		const name = boxName(box);
-		if (opened) stage.opened = null;
-		editor.removeBox(box.id);
-		stage.say(m.box_removed({ name }));
+		stage.remove(box.id);
 		document.querySelector<HTMLElement>('[data-undo]')?.focus();
 	}
 </script>
 
-<BoxFrame
-	{stage}
-	id={box.id}
-	place={box}
-	{toCanvas}
-	icon={iconOf(box.lines.map(({ text }) => text))}
->
+<BoxFrame {stage} id={box.id} place={box} {toCanvas} icon={iconFor(box)}>
 	{#snippet tools()}
 		{#if keysLine}
 			<!-- A press here does not take the focus from the keys, so the letters continue to play. -->
@@ -139,41 +144,63 @@
 			<Trash aria-hidden="true" />
 		</button>
 	{/snippet}
-	{#if keysLine}<Keyboard {stage} line={keysLine} {first} />{/if}
-	{#if metro && !beat}<Pendulum player={stage.player} line={metro.id} />{/if}
-	{#if beat}<BeatRow {stage} line={beat} />{/if}
-	{#if echo}<EchoEditor {editor} line={echo} />{/if}
-	{#if steps}<StepBars player={stage.player} line={steps} />{/if}
-	{#if drum}<DrumPad player={stage.player} {box} {drum} />{/if}
-	{#each sliders as { line, param, index, label, value } (`${line.id}:${index}`)}
-		<Slider
-			{label}
-			lang="en"
-			range={param}
-			{value}
-			shown={param.name === 'beats' ? writeBeats(value) : undefined}
-			change={(next) =>
-				editor.change(`number:${line.id}:${index}`, () => {
-					const written = param.name === 'beats' ? writeBeats(next) : next;
-					line.text = withNumber(line.text, index, written);
-				})}
-		/>
+	{#if keysLine}<div in:splash><Keyboard {stage} line={keysLine} {first} /></div>{/if}
+	{#if metro && !beat}<div in:splash><Pendulum player={stage.player} line={metro.id} /></div>{/if}
+	{#if beat}<div in:splash><BeatRow {stage} line={beat} /></div>{/if}
+	{#if echo}<div in:splash><EchoEditor {editor} line={echo} /></div>{/if}
+	{#if steps}<div in:splash><StepBars player={stage.player} line={steps} /></div>{/if}
+	{#if drum}<div in:splash><DrumPad player={stage.player} {box} {drum} /></div>{/if}
+	{#each wrong as { id, text } (id)}
+		<button
+			type="button"
+			class="wrong"
+			aria-label={m.wrong_line({ text })}
+			onclick={() => (stage.opened = box.id)}
+		>
+			<Alert size={20} aria-hidden="true" />{text}
+		</button>
+	{/each}
+	{#each sliders as { line, param, index, label, value, flow } (`${line.id}:${index}`)}
+		<div in:splash>
+			<Slider
+				{label}
+				lang="en"
+				{flow}
+				range={param}
+				{value}
+				shown={param.name === 'beats' ? writeBeats(value) : undefined}
+				change={(next) =>
+					editor.change(`number:${line.id}:${index}`, () => {
+						const written = param.name === 'beats' ? writeBeats(next) : next;
+						line.text = withNumber(line.text, index, written);
+					})}
+			/>
+		</div>
 	{/each}
 	{#if editor.gives(box.id) === 'sound'}
-		<Slider
-			strong
-			label={m.volume()}
-			range={{ min: 0, max: 10, step: 0.5 }}
-			value={box.volume}
-			change={(next) => editor.change(`volume:${box.id}`, () => (box.volume = next))}
-		/>
+		<div in:splash>
+			<Slider
+				strong
+				label={m.volume()}
+				range={{ min: 0, max: 10, step: 0.5 }}
+				value={box.volume}
+				change={(next) => editor.change(`volume:${box.id}`, () => (box.volume = next))}
+			/>
+		</div>
 	{/if}
 </BoxFrame>
 
 <style>
-	.opened,
-	.opened:hover:not(:disabled) {
-		background: var(--ink);
-		color: #fff;
+	.opened {
+		border-color: var(--ink);
+	}
+	.wrong {
+		width: 100%;
+		justify-content: start;
+		color: var(--bad);
+		border-color: var(--bad);
+		background: var(--card);
+		overflow-wrap: anywhere;
+		text-align: left;
 	}
 </style>

@@ -1,9 +1,67 @@
 import { WORDS } from './words.ts';
 
+/** Words that children write, in Danish and in English, and the word of the recipe for each. */
+export const OTHER_WORDS: Record<string, string> = {
+	klaver: 'keys',
+	piano: 'keys',
+	tangenter: 'keys',
+	takt: 'metro',
+	puls: 'metro',
+	melodi: 'steps',
+	melody: 'steps',
+	trin: 'steps',
+	rytme: 'beat',
+	rhythm: 'beat',
+	akkord: 'chord',
+	gentag: 'repeat',
+	tilfældig: 'random',
+	terning: 'random',
+	vent: 'wait',
+	pause: 'wait',
+	dur: 'major',
+	mol: 'minor',
+	tromme: 'kick',
+	stortromme: 'kick',
+	drum: 'kick',
+	bas: 'saw',
+	bass: 'saw',
+	lilletromme: 'snare',
+	bækken: 'hat',
+	hihat: 'hat',
+	støj: 'noise',
+	vind: 'noise',
+	wind: 'noise',
+	klokke: 'bell',
+	guitar: 'pluck',
+	streng: 'pluck',
+	træ: 'wood',
+	fløjte: 'sine',
+	flute: 'sine',
+	savtak: 'saw',
+	firkant: 'square',
+	orgel: 'organ',
+	violin: 'strings',
+	strygere: 'strings',
+	stemme: 'talk',
+	voice: 'talk',
+	ekko: 'echo',
+	delay: 'echo',
+	rum: 'room',
+	reverb: 'room',
+	mørk: 'lowpass',
+	lys: 'highpass',
+	beskidt: 'dirt'
+};
+/** So many letters are enough to find one of these words. */
+const ENOUGH = 3;
+
 /** The words that a person perhaps wants to write, best first. */
 export function suggest(typed: string, most = 3): string[] {
 	if (!typed) return [];
 	const words = Object.keys(WORDS);
+	const other = Object.keys(OTHER_WORDS)
+		.filter((word) => word === typed || (typed.length >= ENOUGH && word.startsWith(typed)))
+		.map((word) => OTHER_WORDS[word]);
 	const starts = words.filter((word) => word.startsWith(typed) || typed.startsWith(word));
 	const near = words
 		.map((word) => ({ word, distance: distance(typed, word) }))
@@ -12,7 +70,10 @@ export function suggest(typed: string, most = 3): string[] {
 		)
 		.sort((a, b) => a.distance - b.distance)
 		.map(({ word }) => word);
-	return [...new Set([...starts, ...near])].slice(0, most);
+	return [...new Set([...(OTHER_WORDS[typed] ? other : []), ...starts, ...other, ...near])].slice(
+		0,
+		most
+	);
 }
 
 /** The number of letters to add, remove or change to get from one word to the other. */

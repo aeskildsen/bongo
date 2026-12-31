@@ -24,6 +24,11 @@
 	const mine = $derived(
 		stage.end?.box === box && stage.end.side === side && stage.end.flow === flow
 	);
+	/** Nothing hears what this box gives. */
+	const lonely = $derived(
+		side === 'out' &&
+			!stage.editor.patch.cables.some(({ from, to }) => from === box && stage.editor.fits(from, to))
+	);
 	const accepts = $derived(stage.accepts(box, side, flow));
 	const spot = $derived(
 		side === 'in'
@@ -33,23 +38,18 @@
 
 	function press() {
 		if (mine) return stage.cancel();
-		if (accepts) {
-			const [from, to] = side === 'in' ? [stage.end!.box, box] : [box, stage.end!.box];
-			stage.plug(box);
-			stage.say(
-				m.cable_connected({ from: stage.editor.nameOf(from), to: stage.editor.nameOf(to) })
-			);
-			return;
-		}
+		if (accepts) return void stage.land(box);
 		stage.end = { box, side, flow, pointer: null };
 		const wanted = side === 'out' ? 'in' : 'out';
 		const possible = document.querySelectorAll(`[data-port="${wanted}:${flow}"]`).length > 0;
 		stage.say(possible ? m.cable_help() : m.cable_nowhere());
 	}
 
+	/** A hand is not steady: a drag that ends this near is a click. */
+	const NEAR = 24;
 	let dragged = false;
 	function pointerdown(event: PointerEvent) {
-		if (event.button || stage.end) return;
+		if (event.button) return;
 		event.stopPropagation();
 		dragged = false;
 		follow(
@@ -58,20 +58,16 @@
 			(moved, up) => {
 				if (!moved) return;
 				dragged = true;
+				// The browser sends the click of this drag before the next task.
+				setTimeout(() => (dragged = false));
 				const under = document.elementFromPoint(up.clientX, up.clientY);
-				drop(under?.closest<HTMLElement>('[data-box]')?.dataset.box);
+				const target = under?.closest<HTMLElement>('[data-box]')?.dataset.box;
+				const far = Math.hypot(up.clientX - event.clientX, up.clientY - event.clientY);
+				if (target && target !== box) stage.land(target);
+				stage.end = null;
+				if (target === box && far < NEAR) press();
 			}
 		);
-	}
-
-	/** A cable can fall anywhere on a box. It finds the correct socket. */
-	function drop(target: string | undefined) {
-		if (target && target !== box) {
-			const fits = side === 'out' ? stage.editor.fits(box, target) : stage.editor.fits(target, box);
-			if (fits) stage.plug(target);
-			else stage.say(m.cable_wrong({ name: stage.editor.nameOf(target), flow: flowName }));
-		}
-		stage.end = null;
 	}
 
 	function click() {
@@ -83,7 +79,7 @@
 
 <button
 	type="button"
-	class={['port', flow, side, { mine, accepts }]}
+	class={['port', flow, side, { mine, accepts, lonely }]}
 	style:left="{spot.x}px"
 	style:top="{spot.y}px"
 	aria-label={label}
@@ -122,13 +118,27 @@
 	}
 	.notes span {
 		background: var(--notes);
-		border-radius: 3px;
+		border-radius: 0;
 	}
 	.port:hover span,
 	.accepts span,
 	.mine span {
 		width: 30px;
 		height: 30px;
+	}
+	/* Design rule 23: the ring moves only when the person permits it. */
+	.lonely span {
+		box-shadow: 0 0 0 7px var(--active);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.lonely span {
+			animation: call 1.4s ease-in-out infinite;
+		}
+	}
+	@keyframes call {
+		50% {
+			box-shadow: 0 0 0 2px transparent;
+		}
 	}
 	.accepts span {
 		outline: 6px solid var(--active);

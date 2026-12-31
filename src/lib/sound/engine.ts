@@ -26,6 +26,27 @@ function keepAwake(audio: AudioContext): void {
 	wake();
 }
 
+/** The large files of the engine. */
+const FILES = [
+	'supersonic.js',
+	'wasm/clockwork-scsynth.wasm',
+	'workers/clockwork_audio_worklet.js'
+];
+const siteURL = () => new URL(resolve('/'), location.href).href;
+const distURL = () => `${siteURL()}flux-engine/dist/`;
+
+/** Gets the files when the page opens, so that the first note does not wait for them. */
+export function preload(): void {
+	for (const file of FILES) fetch(distURL() + file).catch(() => {});
+}
+
+/** Can the browser get the files of the engine now? */
+export const canLoad = (): Promise<boolean> =>
+	fetch(distURL() + FILES[0], { method: 'HEAD', cache: 'no-store' }).then(
+		({ ok }) => ok,
+		() => false
+	);
+
 function isRunning(audio: AudioContext): Promise<void> {
 	return new Promise((done) => {
 		const look = () => {
@@ -54,7 +75,7 @@ export class Engine implements Server {
 		private readonly server: SuperSonic,
 		private readonly osc: typeof SuperSonic.osc,
 		readonly audio: AudioContext,
-		/** One for each output. Output 0 is the sound. The others carry signals to the screen. */
+		/** The first one has the sound. The others carry signals to the screen, but the second is free. */
 		readonly outputs: AnalyserNode[]
 	) {
 		if (!server.clock) throw new Error('The engine has no clock');
@@ -67,15 +88,26 @@ export class Engine implements Server {
 		// The context must start in the event itself, so nothing can wait before this line.
 		const audio = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
 		keepAwake(audio);
-		const base = new URL(resolve('/'), location.href).href;
-		const dist = `${base}flux-engine/dist/`;
+		try {
+			return await Engine.connect(audio, synthDefs);
+		} catch (error) {
+			audio.close().catch(() => {});
+			throw error;
+		}
+	}
+
+	private static tries = 0;
+	private static async connect(audio: AudioContext, synthDefs: string[]): Promise<Engine> {
+		const dist = distURL();
+		// A browser can remember that a module did not load, so each new try has a new address.
+		const again = Engine.tries++ ? `?${Engine.tries}` : '';
 		const module: { SuperSonic: typeof SuperSonic } = await import(
-			/* @vite-ignore */ `${dist}supersonic.js`
+			/* @vite-ignore */ `${dist}supersonic.js${again}`
 		);
 		const server = new module.SuperSonic({
 			baseURL: dist,
 			coreBaseURL: dist,
-			synthdefBaseURL: `${base}synthdefs/`,
+			synthdefBaseURL: `${siteURL()}synthdefs/`,
 			audioContext: audio,
 			autoConnect: false,
 			scsynthOptions: {
@@ -92,12 +124,18 @@ export class Engine implements Server {
 		if (server.clock) await hasTime(server.clock);
 		const split = audio.createChannelSplitter(OUTPUTS);
 		(server.node as unknown as AudioNode).connect(split);
-		split.connect(audio.destination, 0);
+		// Outputs 0 and 1 are the left and the right side of the sound.
+		const sound = audio.createChannelMerger(2);
+		split.connect(sound, 0, 0);
+		split.connect(sound, 1, 1);
+		sound.connect(audio.destination);
 		const outputs = Array.from({ length: OUTPUTS }, (_, i) => {
 			const analyser = audio.createAnalyser();
 			analyser.fftSize = 1024;
 			analyser.smoothingTimeConstant = 0.6;
-			split.connect(analyser, i);
+			// An analyser mixes the two sides of the sound.
+			if (i === 0) sound.connect(analyser);
+			else split.connect(analyser, i);
 			return analyser;
 		});
 		return new Engine(server, module.SuperSonic.osc, audio, outputs);

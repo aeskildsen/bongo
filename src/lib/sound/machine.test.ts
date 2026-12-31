@@ -38,8 +38,9 @@ beforeEach(() => {
 });
 
 test('a key plays while it is down', () => {
-	set(startPatch());
-	const held = machine.keyDown(9);
+	const patch = startPatch();
+	set(patch);
+	const held = machine.keyDown(patch.boxes[0].lines[0].id, 9);
 	const [note] = server.started('bg_saw');
 	expect(control(note.args, 'freq')).toBeCloseTo(440);
 	expect(server.set(note.args[1])).toEqual([]);
@@ -47,6 +48,35 @@ test('a key plays while it is down', () => {
 	machine.keyUp(held);
 	expect(server.set(note.args[1])).toEqual([
 		{ time: 2, address: '/n_set', args: [note.args[1], 'gate', 0] }
+	]);
+});
+
+test('the screen hears when a sound starts, and when a key ends it', () => {
+	const patch = startPatch();
+	set(patch);
+	const voices: unknown[][] = [];
+	machine.onVoice = (node, _id, start, end) => voices.push([node, start, end]);
+	const held = machine.keyDown(patch.boxes[0].lines[0].id, 0);
+	server.time = 2;
+	machine.keyUp(held);
+	const line = patch.boxes[1].lines[0].id;
+	expect(voices).toEqual([
+		[line, 0, null],
+		[line, 0, 2]
+	]);
+});
+
+test('the screen gets the number that leaves each line', () => {
+	const patch = oneBox('steps 48 60', 'up 7', 'saw 3');
+	set(patch);
+	const { id, lines } = patch.boxes[0];
+	const numbers: unknown[][] = [];
+	machine.onNote = (node, _time, midi) => numbers.push([node, midi]);
+	machine.poke(`${id}:in:notes`);
+	expect(numbers).toEqual([
+		[`${id}:in:notes`, 60],
+		[lines[0].id, 48],
+		[lines[1].id, 55]
 	]);
 });
 
@@ -59,6 +89,21 @@ test('an edit of one line does not touch an echo', () => {
 	set(patch);
 	expect(server.started('bgEcho')).toHaveLength(1);
 	expect(server.set(echo.args[1])).toEqual([]);
+});
+
+test('a ping pong has one echo that moves between the sides', () => {
+	const patch = oneBox('saw 3', 'pingpong 1/4 1/2');
+	set(patch);
+	machine.tempo(120);
+	const synths = server.started('bgPingpong');
+	expect(synths).toHaveLength(1);
+	const changes = server.set(synths[0].args[1]);
+	expect(control(changes.at(-1)!.args, 'time')).toBeCloseTo(0.125);
+	// Each bus has two sides, so no two buses are next to each other.
+	const buses = server.messages.flatMap(({ args }) =>
+		['in', 'out'].filter((name) => args.includes(name)).map((name) => +control(args, name))
+	);
+	expect(buses.filter((bus) => bus % 2)).toEqual([]);
 });
 
 test('the same graph again sends nothing', () => {
@@ -111,11 +156,13 @@ test('a sound that never ends has one synth, and stops with the clock', () => {
 });
 
 test('after silence, the same patch plays again', () => {
-	set(startPatch());
-	machine.keyDown(0);
+	const patch = startPatch();
+	const keys = patch.boxes[0].lines[0].id;
+	set(patch);
+	machine.keyDown(keys, 0);
 	machine.silence();
 	server.messages = [];
-	machine.keyDown(0);
+	machine.keyDown(keys, 0);
 	expect(server.started('bg_saw')).toHaveLength(1);
 });
 

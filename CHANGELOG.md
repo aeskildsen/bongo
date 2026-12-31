@@ -8,10 +8,19 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 
 ### Added
 
-- Boxes with cables between them. The inside of a box is a recipe, with one word on each line.
+- Machines with cables between them. The inside of a machine is a recipe, with one word on each line.
 - Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
 - Editors for envelopes, rhythms and echoes.
-- Many patches, which the browser saves without a button.
+- The numbers on their way through a recipe, and a hint at a line that has no effect.
+- Colors and icons for the machines, and a picture for each word.
+- Words that a person chooses from a list with pictures, or writes. Danish words find the word of the recipe.
+- A ping pong echo, and sound with a left and a right side.
+- Many patches, which the browser saves without a button. A deleted patch can come back for 30 days, and undo works after a reload.
+- A first patch with a keyboard and a rhythm. New machines that give sound get a cable to the speaker.
+- The letters play the last keyboard machine, wherever the focus is. A setting turns this off.
+- A reason for each silence: a line that Bongo cannot read, a volume of zero, a socket without a cable, or a sound engine that did not load.
+- Limits for circles of cables and for many long sounds, so that one machine does not silence the others.
+- Rows with small numbers that count from the middle key, so `steps 0 4 7` is a melody. Older patches keep their notes.
 - Danish and English.
 - Use with a mouse, a finger or only the keyboard, on a computer or a phone.
 

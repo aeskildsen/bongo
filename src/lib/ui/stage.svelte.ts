@@ -1,5 +1,6 @@
+import { m } from '../paraglide/messages.js';
 import type { Editor } from '../patch/editor.svelte.ts';
-import { SPEAKER, type Line } from '../patch/patch.ts';
+import { SPEAKER, type Line, type Patch } from '../patch/patch.ts';
 import { parseLine, valuesOf, within, withNumber } from '../recipe/line.ts';
 import { WORDS, type Flow } from '../recipe/words.ts';
 import type { Player } from '../sound/player.svelte.ts';
@@ -11,7 +12,9 @@ import {
 	type Point,
 	type Rect
 } from './geometry.ts';
+import { tick } from 'svelte';
 import { innerWidth } from 'svelte/reactivity/window';
+import { colorValue } from './colors.ts';
 import { hasKeys } from './faces.ts';
 import { narrow, touch } from './screen.ts';
 
@@ -29,10 +32,20 @@ export class Stage {
 	/** The boxes measure themselves. The cables need the height. */
 	heights: Record<string, number> = $state({});
 	end: LooseEnd | null = $state(null);
+	/** Where the pointer is while a loose end waits for a click. */
+	pointer: Point | null = $state(null);
 	/** The box that goes to the next place that the person clicks. */
 	carried: string | null = $state(null);
 	#opened: string | null = $state(null);
-	message = $state('');
+	#message = $state('');
+	/** The steps of undo just after a box went away. A different change makes different steps. */
+	#removed: { box: string; past: Patch[] } | null = $state.raw(null);
+	/** The line of the keyboard that a person used last. */
+	#played: string | null = $state(null);
+	/** Is the text cursor in a field? Then the letters are text. */
+	typing = $state(false);
+	/** Did the person use a mouse or a finger last, and not a key? */
+	byPointer = false;
 	#timer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
@@ -49,11 +62,52 @@ export class Stage {
 		this.#opened = id;
 	}
 
+	/** The line of the keyboard that the letters play. */
+	get played(): string | null {
+		const lines = this.editor.patch.boxes
+			.flatMap((box) => box.lines)
+			.filter(({ text }) => parseLine(text).word === 'keys')
+			.map(({ id }) => id);
+		return lines.find((id) => id === this.#played) ?? lines[0] ?? null;
+	}
+	set played(line: string) {
+		this.#played = line;
+	}
+
 	/** Shows a short message, and a screen reader reads it. */
-	say(message: string): void {
-		this.message = message;
+	say(message: string, time = 6000): void {
+		this.#removed = null;
+		this.#message = message;
 		clearTimeout(this.#timer);
-		this.#timer = setTimeout(() => (this.message = ''), 6000);
+		this.#timer = setTimeout(() => (this.message = ''), time);
+	}
+	get message(): string {
+		return this.#removed && !this.canPutBack ? '' : this.#message;
+	}
+	set message(message: string) {
+		this.#removed = null;
+		this.#message = message;
+	}
+
+	/** Removes a box. The message has a button that brings the box back. */
+	remove(id: string): void {
+		const name = this.editor.nameOf(id);
+		if (this.opened === id) this.opened = null;
+		this.editor.removeBox(id);
+		this.say(m.box_removed({ name }), 10_000);
+		this.#removed = { box: id, past: this.editor.steps.past };
+	}
+	/** Only the last change can go back. After a different change, the button must not undo that one. */
+	get canPutBack(): boolean {
+		return this.#removed !== null && this.#removed.past === this.editor.steps.past;
+	}
+	async putBack(): Promise<void> {
+		if (!this.#removed || !this.canPutBack) return;
+		const { box } = this.#removed;
+		this.editor.undo();
+		this.message = '';
+		await tick();
+		document.querySelector<HTMLElement>(`[data-open="${box}"]`)?.focus();
 	}
 
 	/** All keys of a keyboard must fit on a phone. */
@@ -76,6 +130,17 @@ export class Stage {
 	widthOf(id: string): number {
 		const box = this.editor.box(id);
 		return box && hasKeys(box) ? this.keysWidth : BOX_WIDTH;
+	}
+
+	/** The color of the header of a box: the one that a person chose, or else that of its flow. */
+	colorOf(id: string): string {
+		return colorValue(this.editor.box(id)?.color ?? '') ?? this.flowColorOf(id);
+	}
+
+	/** The color for data or for sound. It shows what the box gives. */
+	flowColorOf(id: string): string {
+		const flow = this.editor.gives(id);
+		return flow ? `var(--${flow}-soft)` : 'var(--plain)';
 	}
 
 	rects(): Rect[] {
@@ -104,6 +169,21 @@ export class Stage {
 		if (this.end.side === 'out') this.editor.connect(this.end.box, box);
 		else this.editor.connect(box, this.end.box);
 		this.end = null;
+	}
+
+	/** The loose end falls on a box. It finds the correct socket. Gives false when it does not fit. */
+	land(target: string): boolean {
+		if (!this.end || target === this.end.box) return false;
+		const { box, side, flow } = this.end;
+		const [from, to] = side === 'out' ? [box, target] : [target, box];
+		if (!this.editor.fits(from, to)) {
+			const name = this.editor.nameOf(target);
+			this.say(m.cable_wrong({ name, flow: flow === 'notes' ? m.notes() : m.sound() }));
+			return false;
+		}
+		this.plug(target);
+		this.say(m.cable_connected({ from: this.editor.nameOf(from), to: this.editor.nameOf(to) }));
+		return true;
 	}
 
 	/** Closes the recipe, and gives the focus back to its box. */

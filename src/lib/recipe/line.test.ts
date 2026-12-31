@@ -1,12 +1,27 @@
 import { expect, test } from 'vitest';
-import { parseLine, readNumber, spliceNumbers, withStep, writeBeats } from './line.ts';
+import {
+	countsFromMiddle,
+	parseLine,
+	placeOfNumber,
+	splitExtra,
+	readNumber,
+	spliceNumbers,
+	withStep,
+	writeBeats
+} from './line.ts';
 
 test.each([
 	['beat x--x', [1, null, null, 1], null],
 	['beat X--- -x', [1, null, null, null, null, 1], null],
 	['beat', [], null],
 	['beat x- echo 1', [1, null], 'echo'],
-	['steps 48 - 60', [48, null, 60], null]
+	['steps 48 - 60', [48, null, 60], null],
+	['steps 48,60,-', [48, 60, null], null],
+	['steps 48 — −5', [48, null, -5], null],
+	['random 48,72', [48, 72], null],
+	['wait 0,5', [0.5], null],
+	['wait 0,5,', [0.5], null],
+	['beat 10,0 x', [1, null, null, 1], null]
 ])('"%s" is read as steps', (text, numbers, extra) => {
 	expect(parseLine(text)).toMatchObject({ numbers, extra });
 });
@@ -37,4 +52,23 @@ test('a number of beats is the same after a person reads and writes it', () => {
 	}
 	expect(writeBeats(0.75)).toBe('3/4');
 	expect(writeBeats(2)).toBe('2');
+});
+
+test('the place of a number is correct when commas are between the numbers', () => {
+	expect(placeOfNumber('steps 48, 60,55', 1)).toEqual({ start: 10, length: 2 });
+	expect(placeOfNumber('steps 48, 60,55', 2)).toEqual({ start: 13, length: 2 });
+});
+
+test('only a row where all notes are small counts from the key in the middle', () => {
+	expect(countsFromMiddle([0, 4, null, 7])).toBe(true);
+	expect(countsFromMiddle([0, 48])).toBe(false);
+	expect(countsFromMiddle([null, null])).toBe(false);
+});
+
+test.each([
+	['steps 48, 60, Echo 1/2', ['steps 48, 60', 'Echo 1/2']],
+	['beat x- saw', ['beat x-', 'saw']],
+	['saw 3', ['saw 3', '']]
+])('"%s" goes on two lines as %j', (text, lines) => {
+	expect(splitExtra(text)).toEqual(lines);
 });

@@ -1,5 +1,5 @@
 import type { Graph } from '../patch/graph.ts';
-import { Engine } from './engine.ts';
+import { canLoad, Engine, preload } from './engine.ts';
 import { Machine, SYNTH_DEFS, type HeldKey } from './machine.ts';
 
 /** The sound for the screen. It starts the engine at the first press, and remembers what to play. */
@@ -7,8 +7,14 @@ export class Player {
 	/** Called for each step of a row. The delay is in milliseconds. */
 	readonly stepListeners = new Set<(node: string, delay: number, step: number) => void>();
 	/** Called when a note leaves a node. The delay is in milliseconds. */
-	readonly noteListeners = new Set<(node: string, delay: number) => void>();
-	state = $state<'silent' | 'starting' | 'ready' | 'broken'>('silent');
+	readonly noteListeners = new Set<(node: string, delay: number, midi: number) => void>();
+	/** Called when a sound of a line starts, and when its end is known. The times are for performance.now(). */
+	readonly voiceListeners = new Set<
+		(node: string, id: number, start: number, end: number | null) => void
+	>();
+	/** "offline" can become better, and the next press tries again. */
+	state = $state<'silent' | 'starting' | 'ready' | 'offline' | 'broken'>('silent');
+	readonly preload = preload;
 	#engine: Engine | null = null;
 	#machine: Machine | null = null;
 	#graph: Graph | null = null;
@@ -18,8 +24,8 @@ export class Player {
 	#wave = new Float32Array(1024);
 	#spectrum = new Uint8Array(512);
 	#listeners = new Map<string, { output: number; time: number }>();
-	// The screen does not show this map. The value is null while the engine starts.
-	#keys = new Map<number, HeldKey | null>();
+	/** The keys that are down, by keyboard and key. The value is null while the engine starts. */
+	#keys = new Map<string, HeldKey | null>();
 
 	set(graph: Graph): void {
 		this.#graph = graph;
@@ -41,27 +47,32 @@ export class Player {
 		this.#machine?.tempo(value);
 	}
 
-	async keyDown(index: number): Promise<void> {
-		if (this.#keys.has(index)) return;
-		this.#keys.set(index, null);
+	/** Presses a key of the keyboard that a line makes. */
+	async keyDown(line: string, index: number): Promise<void> {
+		const key = `${line}:${index}`;
+		if (this.#keys.has(key)) return;
+		this.#keys.set(key, null);
+		this.#lastKey = key;
+		const starting = !this.#machine;
 		if (!this.#machine) await this.start();
 		if (!this.#machine) return;
-		if (this.#keys.has(index)) this.#keys.set(index, this.#machine.keyDown(index));
+		// Only the last of the short presses plays, or all of them would sound at the same time.
+		if (starting && this.#lastKey !== key && !this.#keys.has(key)) return;
+		if (this.#keys.has(key)) this.#keys.set(key, this.#machine.keyDown(line, index));
 		else {
 			// The key went up while the engine started. The first press must still give a sound.
-			const held = this.#machine.keyDown(index);
+			const held = this.#machine.keyDown(line, index);
 			setTimeout(() => this.#machine?.keyUp(held), 200);
 		}
 	}
 
-	keyUp(index: number): void {
-		const held = this.#keys.get(index);
-		this.#keys.delete(index);
-		if (held) this.#machine?.keyUp(held);
-	}
+	#lastKey = '';
 
-	allKeysUp(): void {
-		for (const index of [...this.#keys.keys()]) this.keyUp(index);
+	keyUp(line: string, index: number): void {
+		const key = `${line}:${index}`;
+		const held = this.#keys.get(key);
+		this.#keys.delete(key);
+		if (held) this.#machine?.keyUp(held);
 	}
 
 	clock(running: boolean): void {
@@ -134,18 +145,27 @@ export class Player {
 			if (this.#graph) machine.set(this.#graph);
 			machine.clock(this.#running);
 			const delay = (time: number) => Math.max(0, time - this.#engine!.now()) * 1000;
-			machine.onNote = (node, time) => {
-				for (const listener of this.noteListeners) listener(node, delay(time));
+			machine.onNote = (node, time, midi) => {
+				for (const listener of this.noteListeners) listener(node, delay(time), midi);
 			};
 			machine.onStep = (node, time, step) => {
 				for (const listener of this.stepListeners) listener(node, delay(time), step);
+			};
+			machine.onVoice = (node, id, start, end) => {
+				const now = performance.now();
+				const at = (time: number) => now + (time - this.#engine!.now()) * 1000;
+				for (const listener of this.voiceListeners) {
+					listener(node, id, at(start), end === null ? null : at(end));
+				}
 			};
 			setInterval(() => machine.tick(), 25);
 			this.#machine = machine;
 			this.state = 'ready';
 		} catch (error) {
 			console.error(error);
-			this.state = 'broken';
+			this.state = (await canLoad()) ? 'broken' : 'offline';
+			// The next press tries again.
+			if (this.state === 'offline') this.#starting = null;
 		}
 	}
 }

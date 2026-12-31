@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 const url = 'http://127.0.0.1:4173/bongo/';
 
 const PHONE = 'phone.spec.ts';
+/** These tests are about the interface, not about the browser, so one browser is sufficient. */
+const MISUSE = 'misuse.spec.ts';
 
 export default defineConfig({
 	testDir: 'tests',
@@ -25,7 +27,7 @@ export default defineConfig({
 		},
 		{
 			name: 'firefox',
-			testIgnore: PHONE,
+			testIgnore: [PHONE, MISUSE],
 			use: {
 				...devices['Desktop Firefox'],
 				launchOptions: { firefoxUserPrefs: { 'media.volume_scale': '0.0' } }

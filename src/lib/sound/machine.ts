@@ -7,7 +7,7 @@
  */
 import { SPEAKER } from '../patch/patch.ts';
 import type { Graph } from '../patch/graph.ts';
-import { valuesOf, type Instruction } from '../recipe/line.ts';
+import { countsFromMiddle, MIDDLE_C, valuesOf, type Instruction } from '../recipe/line.ts';
 import { ROUND, SCALES, WORDS } from '../recipe/words.ts';
 
 export type Arg = string | number;
@@ -26,13 +26,18 @@ export interface Note {
 	/** In seconds. A key that is down has no length yet. */
 	length?: number;
 	key?: HeldKey;
+	/** The nodes that this note came through. */
+	trail?: string[];
 }
 
 interface Voice {
+	node: string;
 	id: number;
 	time: number;
 	end: number;
 	fade: number;
+	/** Another sound took its place. */
+	ended?: boolean;
 }
 
 export interface HeldKey {
@@ -56,14 +61,21 @@ interface Node {
 	clock?(running: boolean): void;
 }
 
+/** The words that repeat a sound. Each number is one echo, up to the most that the word can use. */
+const ECHOES: Record<string, { def: string; most: number }> = {
+	echo: { def: 'bgEcho', most: 8 },
+	pingpong: { def: 'bgPingpong', most: 1 }
+};
+
 export const SYNTH_DEFS = [
 	'bgWire',
+	'bgLoop',
 	'bgScope',
 	'bgMaster',
 	'bgPass',
-	'bgEcho',
+	...Object.values(ECHOES).map(({ def }) => def),
 	...Object.keys(WORDS)
-		.filter((word) => WORDS[word].gives === 'sound' && word !== 'echo')
+		.filter((word) => WORDS[word].gives === 'sound' && !ECHOES[word])
 		.map((word) => `bg_${word}`)
 ];
 
@@ -71,11 +83,17 @@ const HEAD = 0;
 const TAIL = 1;
 /** The buses after the outputs and the inputs of the server are free. */
 const FIRST_BUS = 40;
-const BUSES = 4000;
+const BUSES = 2000;
+const SPARE_BUS = FIRST_BUS + BUSES * 2;
+/** A bus has a left and a right side. */
+const SIDES = 2;
 /** Longer than a person holds a key. */
 const HELD = 100_000;
 const MOST_VOICES = 64;
+/** How many notes can come from one tick or one key. */
 const MOST_NOTES = 2000;
+/** How many times a note can go around in a circle of cables. */
+const MOST_ROUNDS = 8;
 /** How far ahead the clock sends notes, in seconds. */
 const AHEAD = 0.12;
 
@@ -83,17 +101,28 @@ const flat = (controls: Record<string, number>): Arg[] => Object.entries(control
 const midiToHz = (midi: number) => 440 * 2 ** ((Math.max(0, Math.min(127, midi)) - 69) / 12);
 const isNumber = (value: number | null): value is number => value !== null;
 
+/** How long a sound rises, and how long it falls, in seconds. The SynthDefs use the same formulas. */
+export const envelopeTimes = ({ start, fade }: Record<string, number>) => ({
+	rise: 0.001 * 1500 ** (start / 10),
+	fade: 0.04 * 100 ** (fade / 10)
+});
+
 export class Machine {
 	/** Called for each note that leaves a node, for the picture on the screen. */
-	onNote: (node: string, time: number) => void = () => {};
+	onNote: (node: string, time: number, midi: number) => void = () => {};
 	/** Called for each step of a row, also for a rest. */
 	onStep: (node: string, time: number, step: number) => void = () => {};
+
+	/** Called when a sound of a node starts, and again when its end is known. A held sound has no end yet. */
+	onVoice: (node: string, id: number, start: number, end: number | null) => void = () => {};
 
 	private graph: Graph = { nodes: new Map(), links: [], levels: new Map() };
 	private readonly nodes = new Map<string, Node>();
 	private readonly wires = new Map<string, number>();
+	/** The links that close a circle. They have a limit. */
+	private loops = new Set<string>();
 	private readonly targets = new Map<string, string[]>();
-	private readonly buses = Array.from({ length: BUSES }, (_, i) => FIRST_BUS + i);
+	private readonly buses = Array.from({ length: BUSES }, (_, i) => FIRST_BUS + i * SIDES);
 	private readonly speakerBus: number;
 	private readonly master: number;
 	private readonly end: number;
@@ -158,14 +187,18 @@ export class Machine {
 
 	/** Call this many times in a second. It sends the notes of the next moment. */
 	tick(): void {
-		this.notesLeft = MOST_NOTES;
-		if (this.running) for (const node of this.nodes.values()) node.tick?.(this.server.now());
+		if (!this.running) return;
+		for (const node of this.nodes.values()) {
+			this.notesLeft = MOST_NOTES;
+			node.tick?.(this.server.now());
+		}
 	}
 
-	keyDown(index: number): HeldKey {
+	/** Presses a key of the keyboard that a node makes. */
+	keyDown(name: string, index: number): HeldKey {
 		const held: HeldKey = { time: this.server.now(), length: null, voices: [] };
 		this.notesLeft = MOST_NOTES;
-		for (const node of [...this.nodes.values()]) node.key?.(index, held);
+		this.nodes.get(name)?.key?.(index, held);
 		return held;
 	}
 
@@ -184,7 +217,7 @@ export class Machine {
 	silence(): void {
 		// Notes that start later have no group after this, so the server drops them.
 		this.server.send('/n_free', this.root);
-		for (const node of this.nodes.values()) this.giveBuses(node);
+		for (const { input, output } of this.nodes.values()) this.freeBuses(input, output);
 		this.nodes.clear();
 		this.wires.clear();
 		this.voices = [];
@@ -208,31 +241,35 @@ export class Machine {
 	// ---- Notes ----
 
 	private emit(from: string, note: Note): void {
-		// The limit stops a circle of note cables, which makes notes without end.
+		// The limits stop a circle of note cables, which makes notes without end.
 		if (this.notesLeft-- <= 0) return;
-		this.onNote(from, note.time);
-		for (const to of this.targets.get(from) ?? []) this.nodes.get(to)?.note(note);
+		const trail = note.trail ?? [];
+		if (trail.filter((name) => name === from).length >= MOST_ROUNDS) return;
+		this.onNote(from, note.time, note.midi);
+		for (const to of this.targets.get(from) ?? [])
+			this.nodes.get(to)?.note({ ...note, trail: [...trail, from] });
 	}
 
-	private play(node: Node, instruction: Instruction, note: Note): void {
+	private play(name: string, node: Node, instruction: Instruction, note: Note): void {
 		const controls = valuesOf(instruction);
 		const now = this.server.now();
 		const time = Math.max(note.time, now);
 		this.voices = this.voices.filter((voice) => voice.end > now);
-		if (this.voices.length >= MOST_VOICES) return;
-		const rise = 0.001 * 1500 ** (controls.start / 10);
-		const fade = 0.04 * 100 ** (controls.fade / 10);
+		if (this.voices.length >= MOST_VOICES && !this.makeRoom(name, now)) return;
+		const { rise, fade } = envelopeTimes(controls);
 		// A sound that does not stay always plays to its end, also when the note is short.
 		const stays = controls.stay > 0;
 		const held = stays ? note.key : undefined;
 		const length = stays ? (note.length ?? 0.25) : rise + fade;
-		const voice = {
+		const voice: Voice = {
+			node: name,
 			id: this.server.nextId(),
 			time,
 			fade,
 			end: held ? Infinity : time + length + fade
 		};
 		this.voices.push(voice);
+		this.onVoice(name, voice.id, time, held ? null : time + length);
 		this.server.sendAt(
 			time,
 			'/s_new',
@@ -251,11 +288,33 @@ export class Machine {
 		else held?.voices.push(voice);
 	}
 
+	/**
+	 * Makes room for a new sound of a node. The node with the most sounds loses its oldest one, so
+	 * that a line with many long sounds does not stop the others.
+	 */
+	private makeRoom(node: string, now: number): boolean {
+		const counts = new Map<string, number>();
+		for (const voice of this.voices) counts.set(voice.node, (counts.get(voice.node) ?? 0) + 1);
+		const most = Math.max(...counts.values());
+		const theirs = this.voices.filter((voice) => counts.get(voice.node) === most);
+		const oldest = theirs.reduce((a, b) => (b.time < a.time ? b : a));
+		// When no sound has started yet, a node does not take the place of its own earlier note.
+		if (oldest.time > now && oldest.node === node) return false;
+		this.voices.splice(this.voices.indexOf(oldest), 1);
+		const time = Math.max(now, oldest.time);
+		this.server.sendAt(time + 0.002, '/n_set', oldest.id, 'fade', 0, 'gate', 0);
+		oldest.ended = true;
+		this.onVoice(oldest.node, oldest.id, oldest.time, time);
+		return true;
+	}
+
 	/** A note that "wait" made late also ends late. */
 	private release(voice: Voice, length: number): void {
+		if (voice.ended) return;
 		const time = Math.max(voice.time + length, this.server.now());
 		this.server.sendAt(time, '/n_set', voice.id, 'gate', 0);
 		voice.end = time + voice.fade;
+		this.onVoice(voice.node, voice.id, voice.time, time);
 	}
 
 	// ---- Nodes ----
@@ -272,8 +331,8 @@ export class Machine {
 		this.server.send('/g_new', node.group, TAIL, this.root);
 		if (!instruction) this.makePass(node);
 		else if (WORDS[instruction.word].gives === 'notes') this.makeNotes(name, node);
-		else if (instruction.word === 'echo') this.makeEcho(node);
-		else if (WORDS[instruction.word].takes === 'notes') this.makeSound(node);
+		else if (ECHOES[instruction.word]) this.makeEcho(node);
+		else if (WORDS[instruction.word].takes === 'notes') this.makeSound(name, node);
 		else this.makeEffect(node);
 		return node;
 	}
@@ -296,27 +355,34 @@ export class Machine {
 		node.update = (next) => this.server.send('/n_set', effect, ...flat(valuesOf(next)));
 	}
 
-	private makeSound(node: Node): void {
+	private makeSound(name: string, node: Node): void {
 		// With "never", one synth plays always. New notes only move its pitch.
 		let drone: number | null = null;
+		let started = 0;
 		const stop = () => {
-			if (drone) this.server.send('/n_set', drone, 'gate', 0);
+			if (drone) {
+				this.server.send('/n_set', drone, 'gate', 0);
+				this.onVoice(name, drone, started, this.server.now());
+			}
 			drone = null;
 		};
 		node.note = (note) => {
 			const { never, ...controls } = valuesOf(node.instruction!);
-			if (!never) return this.play(node, node.instruction!, note);
+			// A sound that does not stay cannot play always.
+			if (!never || !controls.stay) return this.play(name, node, node.instruction!, note);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
 			if (drone) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
 			drone = this.server.nextId();
+			started = time;
+			this.onVoice(name, drone, time, null);
 			const all = { out: node.output, freq, ...controls, dur: HELD };
 			const def = `bg_${node.instruction!.word}`;
 			this.server.sendAt(time, '/s_new', def, drone, TAIL, node.group, ...flat(all));
 		};
 		node.update = (next) => {
 			const { never, ...controls } = valuesOf(next);
-			if (!never) stop();
+			if (!never || !controls.stay) stop();
 			else if (drone) this.server.send('/n_set', drone, ...flat(controls));
 		};
 		node.clock = (running) => {
@@ -327,11 +393,12 @@ export class Machine {
 	private makeEcho(node: Node): void {
 		// The sound itself goes straight through. Each number adds one echo.
 		this.inside(node, 'bgPass');
+		const { def, most } = ECHOES[node.instruction!.word];
 		const echoes: { id: number; maxtime: number }[] = [];
 		const stop = (echo: { id: number }) => this.server.send('/n_set', echo.id, 'gate', 0);
 		node.update = (next) => {
 			const { feedback, beats } = valuesOf(next);
-			const times = next.numbers.filter(isNumber).slice(0, 8);
+			const times = next.numbers.filter(isNumber).slice(0, most);
 			if (times.length === 0) times.push(beats);
 			while (echoes.length > times.length) stop(echoes.pop()!);
 			times.forEach((value, i) => {
@@ -343,7 +410,7 @@ export class Machine {
 					return;
 				}
 				if (echoes[i]) stop(echoes[i]);
-				echoes[i] = { maxtime, id: this.inside(node, 'bgEcho', { time, feedback, maxtime }) };
+				echoes[i] = { maxtime, id: this.inside(node, def, { time, feedback, maxtime }) };
 			});
 		};
 		node.update(node.instruction!);
@@ -383,8 +450,12 @@ export class Machine {
 					if (row.length === 0) return;
 					const step = count++ % row.length;
 					this.onStep(name, note.time, step);
-					const midi = row[step];
-					if (midi !== null) pass(note, word === 'steps' ? { midi } : {});
+					const number = row[step];
+					if (number === null) return;
+					// A row from an older patch keeps its exact notes.
+					const { exact } = node.instruction!.settings;
+					const from = !exact && countsFromMiddle(row) ? MIDDLE_C : 0;
+					pass(note, word === 'steps' ? { midi: from + number } : {});
 				};
 				break;
 			}
@@ -449,12 +520,21 @@ export class Machine {
 	// ---- Links ----
 
 	private connect(): void {
+		const order = this.sorted();
 		const wanted = new Set(this.graph.links.map((link) => link.join('>')));
+		/** The cables that go back to an earlier node, or to the same one. */
+		const loops = new Set(
+			[...wanted].filter((link) => {
+				const [from, to] = link.split('>');
+				return order.indexOf(from) >= order.indexOf(to);
+			})
+		);
 		for (const [link, wire] of this.wires) {
-			if (wanted.has(link)) continue;
+			if (wanted.has(link) && this.loops.has(link) === loops.has(link)) continue;
 			this.server.send('/n_set', wire, 'gate', 0);
 			this.wires.delete(link);
 		}
+		this.loops = loops;
 		this.targets.clear();
 		for (const link of wanted) {
 			const [from, to] = link.split('>');
@@ -462,32 +542,35 @@ export class Machine {
 			const target = this.nodes.get(to)!;
 			if (!this.wires.has(link)) {
 				const controls = { in: source.output, out: target.input };
-				this.wires.set(link, this.synth('bgWire', HEAD, target.group, controls));
+				this.wires.set(
+					link,
+					this.synth(loops.has(link) ? 'bgLoop' : 'bgWire', HEAD, target.group, controls)
+				);
 			}
 			this.targets.set(from, [...(this.targets.get(from) ?? []), to]);
 		}
-		const groups = this.sorted();
+		const groups = order.map((name) => this.nodes.get(name)!.group);
 		if (groups.join() === this.order) return;
 		this.order = groups.join();
 		this.server.send('/n_order', TAIL, this.root, ...groups);
 	}
 
 	/** Puts each node after the nodes that feed it. A cable that goes back is one block late. */
-	private sorted(): number[] {
+	private sorted(): string[] {
 		const sources = new Map<string, string[]>();
 		for (const [from, to] of this.graph.links) {
 			sources.set(to, [...(sources.get(to) ?? []), from]);
 		}
 		const seen = new Set<string>();
-		const groups: number[] = [];
+		const names: string[] = [];
 		const visit = (name: string) => {
 			if (seen.has(name)) return;
 			seen.add(name);
 			sources.get(name)?.forEach(visit);
-			groups.push(this.nodes.get(name)!.group);
+			names.push(name);
 		};
 		[...this.graph.nodes.keys()].forEach(visit);
-		return groups;
+		return names;
 	}
 
 	// ---- The server ----
@@ -504,14 +587,18 @@ export class Machine {
 	}
 
 	private takeBus(): number {
-		return this.buses.shift()!;
+		// In an extremely large patch, the last nodes share one bus and are silent.
+		return this.buses.shift() ?? SPARE_BUS;
+	}
+
+	private freeBuses(...buses: number[]): void {
+		for (const bus of buses) {
+			if (bus !== this.speakerBus && bus !== SPARE_BUS) this.buses.push(bus);
+		}
 	}
 
 	private giveBuses(node: Node): void {
 		// The old synths can still fade, so a bus waits before its next use.
-		setTimeout(() => {
-			this.buses.push(node.input);
-			if (node.output !== this.speakerBus) this.buses.push(node.output);
-		}, 500);
+		setTimeout(() => this.freeBuses(node.input, node.output), 500);
 	}
 }

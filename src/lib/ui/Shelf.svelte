@@ -1,8 +1,9 @@
 <!--
-	The menu of boxes, in groups. Each box looks like the real one: its inputs are at the top, and its
+	The menu of boxes, in groups. It is behind a button, because a person needs it only for a new box. Each box looks like the real one: its inputs are at the top, and its
 	output is at the bottom. Click a box, or drag it to its place.
 -->
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
 	import { kindName } from '#lib/patch/names.js';
 	import { tick } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -41,15 +42,27 @@
 	const about = ({ takes, gives }: ShelfBox) =>
 		[...takes.map((flow) => IN[flow]()), ...(gives ? [OUT[gives]()] : [])].join(', ');
 
+	let shown = $state(false);
 	let open = $state<Category | null>(null);
 	/** The box that a person drags out of the menu now. */
 	let dragged = $state<{ name: ShelfName; at: Point } | null>(null);
 	let nav: HTMLElement;
+	let button: HTMLElement;
 	let ignoreClick = false;
+
+	function close() {
+		shown = false;
+		open = null;
+	}
+	async function show() {
+		shown = true;
+		await tick();
+		nav.querySelector<HTMLElement>('.group')?.focus();
+	}
 
 	/** Without a place, the box goes to the first free one. */
 	async function take(name: ShelfName, place?: Point) {
-		open = null;
+		close();
 		const seen = {
 			x: view?.scrollLeft ?? 0,
 			y: view?.scrollTop ?? 0,
@@ -92,13 +105,18 @@
 	}
 
 	function keydown(event: KeyboardEvent) {
-		if (event.key !== 'Escape' || !open) return;
+		if (event.key !== 'Escape' || !shown) return;
 		event.stopPropagation();
-		nav.querySelector<HTMLElement>(`[data-group="${open}"]`)?.focus();
-		open = null;
+		if (open) {
+			nav.querySelector<HTMLElement>(`[data-group="${open}"]`)?.focus();
+			open = null;
+		} else {
+			button.focus();
+			close();
+		}
 	}
 	function closeOutside(event: PointerEvent) {
-		if (!nav.contains(event.target as Node)) open = null;
+		if (!nav.contains(event.target as Node)) close();
 	}
 </script>
 
@@ -107,37 +125,51 @@
 <!-- Escape works on all buttons in the menu. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav bind:this={nav} aria-label={m.shelf()} onkeydown={keydown}>
-	{#each groups as [group, title] (group)}
-		<button
-			type="button"
-			class={['group', { open: open === group }]}
-			data-group={group}
-			aria-expanded={open === group}
-			aria-controls="shelf-boxes"
-			onclick={() => (open = open === group ? null : group)}
-		>
-			<span class="shape">{@render sockets(SHAPES[group])}</span>
-			{title()}
-		</button>
-	{/each}
-	<button type="button" class="group" data-kind={EMPTY} onclick={() => take(EMPTY)}>
-		<span class="shape empty"></span>
-		{kindName(EMPTY)}
+	<button
+		bind:this={button}
+		type="button"
+		class="new"
+		aria-expanded={shown}
+		aria-controls="shelf"
+		onclick={show}
+	>
+		<Plus size={22} aria-hidden="true" /><span class="wide">{m.new_machine()}</span>
 	</button>
-	<div id="shelf-boxes" class={{ hidden: dragged }} hidden={open === null}>
-		{#each open ? SHELF_GROUPS[open] : [] as box (box.name)}
-			<button
-				type="button"
-				class="box"
-				data-kind={box.name}
-				title={about(box)}
-				onpointerdown={(event) => drag(box.name, event)}
-				onclick={() => click(box.name)}
-			>
-				{@render sockets(box)}
-				{@render face(box.name)}
+	<div id="shelf" class={['drawer', { hidden: dragged }]} hidden={!shown}>
+		<div class="groups">
+			<button type="button" class="group" data-kind={EMPTY} onclick={() => take(EMPTY)}>
+				<span class="shape" aria-hidden="true"><b class="in">?</b><b class="out">?</b></span>
+				{kindName(EMPTY)}
 			</button>
-		{/each}
+			{#each groups as [group, title] (group)}
+				<button
+					type="button"
+					class={['group', { open: open === group }]}
+					data-group={group}
+					aria-expanded={open === group}
+					aria-controls="shelf-boxes"
+					onclick={() => (open = open === group ? null : group)}
+				>
+					<span class="shape" aria-hidden="true">{@render sockets(SHAPES[group])}</span>
+					{title()}
+				</button>
+			{/each}
+		</div>
+		<div id="shelf-boxes" hidden={open === null}>
+			{#each open ? SHELF_GROUPS[open] : [] as box (box.name)}
+				<button
+					type="button"
+					class={['box', `gives-${box.gives}`]}
+					data-kind={box.name}
+					title={about(box)}
+					onpointerdown={(event) => drag(box.name, event)}
+					onclick={() => click(box.name)}
+				>
+					{@render sockets(box)}
+					{@render face(box.name)}
+				</button>
+			{/each}
+		</div>
 	</div>
 </nav>
 {#if dragged}
@@ -159,26 +191,73 @@
 {/snippet}
 
 <style>
+	/* It takes no place from the canvas. */
 	nav {
-		position: relative;
+		position: absolute;
 		z-index: 4;
+		inset: 0 auto 0 0;
+		width: 0;
+	}
+	.new {
+		position: absolute;
+		width: max-content;
+		left: 14px;
+		/* In the bar below the canvas, so that it covers no box. */
+		bottom: -48px;
+		padding: 0 18px 0 12px;
+		min-height: var(--press);
+		color: #fff;
+		background: var(--ink);
+	}
+	@media (hover: hover) {
+		.new:hover:not(:disabled) {
+			background: #3d4152;
+		}
+	}
+	.drawer {
+		position: absolute;
+		width: max-content;
+		inset: 0 auto 0 0;
+		display: flex;
+		background: var(--card);
+		border-top: 2px solid var(--ink);
+		border-right: 2px solid var(--ink);
+		box-shadow: 6px 0 14px #23252f33;
+	}
+	.drawer[hidden] {
+		display: none;
+	}
+	/* While a person drags a box, the canvas below the drawer is free. */
+	.drawer.hidden {
+		visibility: hidden;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.drawer {
+			animation: slide 0.18s ease-out;
+		}
+	}
+	@keyframes slide {
+		from {
+			translate: -100%;
+		}
+	}
+	.groups {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
 		width: 124px;
 		padding: 10px 8px;
-		background: var(--card);
-		border-top: 2px solid var(--ink);
-		border-right: 2px solid var(--ink);
+		overflow: auto;
 	}
 	.group {
+		flex: none;
 		flex-direction: column;
 		gap: 9px;
 		min-height: 78px;
 		padding: 12px 4px 6px;
 		font-size: 15px;
 		line-height: 1.1;
-		border-color: transparent;
+		background: none;
 	}
 	.open,
 	.open:hover:not(:disabled) {
@@ -192,10 +271,6 @@
 		height: 26px;
 		background: var(--card);
 		border: 2.5px solid var(--ink);
-		border-radius: 6px;
-	}
-	.empty {
-		border-style: dashed;
 	}
 	i {
 		position: absolute;
@@ -209,7 +284,18 @@
 	}
 	.notes {
 		background: var(--notes);
-		border-radius: 2px;
+		border-radius: 0;
+	}
+	/* The recipe decides the sockets, so the empty box does not have them yet. */
+	b {
+		position: absolute;
+		left: 8px;
+		width: 15px;
+		height: 15px;
+		font: 800 13px/15px system-ui;
+		color: #fff;
+		background: var(--ink);
+		outline: 2px solid var(--card);
 	}
 	.in {
 		top: -8px;
@@ -217,26 +303,24 @@
 	.out {
 		bottom: -8px;
 	}
+	b.in {
+		top: -9px;
+	}
+	b.out {
+		bottom: -9px;
+	}
 	#shelf-boxes {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 100%;
 		display: flex;
 		flex-direction: column;
 		gap: 26px;
-		width: 220px;
+		width: min(220px, 100vw - 126px);
 		padding: 24px 18px;
 		overflow: auto;
 		background: var(--paper);
-		border-right: 2px solid var(--ink);
-		box-shadow: 6px 0 14px #23252f33;
+		border-left: 2px solid var(--ink);
 	}
 	#shelf-boxes[hidden] {
 		display: none;
-	}
-	#shelf-boxes.hidden {
-		visibility: hidden;
 	}
 	.box {
 		position: relative;
@@ -246,9 +330,17 @@
 		min-height: 56px;
 		padding: 0 14px;
 		font-weight: 600;
-		border-width: 3px;
-		border-radius: 12px;
+		background: var(--plain);
+		border: 3px solid var(--ink);
+		/* It is a box that you take, and not a button. */
+		border-radius: 0;
 		cursor: grab;
+	}
+	.gives-notes {
+		background: var(--notes-soft);
+	}
+	.gives-sound {
+		background: var(--sound-soft);
 	}
 	.box i {
 		left: 14px;
@@ -268,53 +360,17 @@
 		align-items: center;
 		width: 180px;
 		translate: -30px -28px;
-		background: var(--card);
-		border: 3px solid var(--ink);
 		opacity: 0.85;
 		pointer-events: none;
 	}
-	/* On a phone the groups are a row, and the boxes open below it. */
+	/* On a phone, the boxes are at the left, so a small button at the right covers less. */
 	@media (max-width: 860px), (max-height: 500px) {
-		nav {
-			flex-direction: row;
-			width: auto;
-			padding: 2px 4px;
-			border-right: 0;
-			border-bottom: 2px solid var(--ink);
-		}
-		.group {
-			flex: 1;
-			min-width: 0;
-			min-height: 62px;
-			gap: 8px;
-			padding: 9px 2px 3px;
-			font-size: 13px;
-		}
-		.shape {
-			width: 40px;
-			height: 18px;
-		}
-		.group i {
-			left: 6px;
-			width: 11px;
-			height: 11px;
-		}
-		.group .in {
-			top: -7px;
-		}
-		.group .out {
-			bottom: -7px;
-		}
-		#shelf-boxes {
-			inset: 100% 0 auto;
-			flex-flow: row wrap;
-			gap: 26px 10px;
-			width: auto;
-			max-height: calc(100dvh - 140px);
-			padding: 20px 10px;
-			border-right: 0;
-			border-bottom: 2px solid var(--ink);
-			box-shadow: 0 6px 14px #23252f33;
+		.new {
+			left: calc(100vw - 64px);
+			bottom: 14px;
+			width: 52px;
+			min-height: 52px;
+			padding: 0;
 		}
 	}
 </style>

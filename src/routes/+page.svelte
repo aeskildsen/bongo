@@ -1,26 +1,74 @@
 <script lang="ts">
+	import Undo from '@lucide/svelte/icons/undo-2';
+	import { untrack } from 'svelte';
+	import { pushState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { sourceURL } from '#lib/build-info.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Editor } from '#lib/patch/editor.svelte.js';
 	import { PatchStore } from '#lib/patch/store.js';
 	import { Player } from '#lib/sound/player.svelte.js';
 	import Canvas from '#lib/ui/Canvas.svelte';
+	import EditorLine from '#lib/ui/EditorLine.svelte';
+	import { takesText } from '#lib/ui/keys.js';
+	import LetterSetting from '#lib/ui/LetterSetting.svelte';
 	import RecipePanel from '#lib/ui/RecipePanel.svelte';
 	import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
-	import { low, narrow, small } from '#lib/ui/screen.js';
+	import { low, narrow, small, touch } from '#lib/ui/screen.js';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import { Stage } from '#lib/ui/stage.svelte.js';
 	import TopBar from '#lib/ui/TopBar.svelte';
 
 	const SAVE_DELAY = 150;
 	const build = __BONGO_BUILD__;
-	const store = new PatchStore(localStorage, () => narrow.current);
+	const store = new PatchStore(localStorage, () => narrow.current, sessionStorage);
 	const player = new Player();
-	const editor = new Editor(store.open());
+	const first = store.open();
+	const editor = new Editor(first, store.steps(first.id));
 	const stage = new Stage(editor, player);
 	let running = $state(false);
 	let saved = $state(true);
 	let view = $state<HTMLElement>();
+
+	/** The sound is usually there at once. Only a longer time needs a message. */
+	let slow = $state(false);
+	$effect(() => {
+		if (player.state !== 'starting') return;
+		const timer = setTimeout(() => (slow = true), 500);
+		return () => {
+			clearTimeout(timer);
+			slow = false;
+		};
+	});
+	/** What a person must do next stays on the screen until they do it. */
+	const next = $derived(
+		stage.carried ? m.move_help() : stage.end && !stage.end.pointer ? m.cable_help() : ''
+	);
+	const message = $derived(slow ? m.sound_starting() : stage.message || next);
+
+	// An open recipe is a step in the history, so the back button closes it.
+	let leaving = false;
+	$effect(() => {
+		const open = stage.opened !== null;
+		untrack(() => {
+			if (leaving) return;
+			if (open && !page.state.recipe) pushState('', { recipe: true });
+			else if (!open && page.state.recipe) {
+				leaving = true;
+				history.back();
+			}
+		});
+	});
+	$effect(() => {
+		if (page.state.recipe) return;
+		untrack(() => {
+			// The person opened a different recipe before the browser was ready.
+			if (leaving && stage.opened) pushState('', { recipe: true });
+			else if (stage.opened) stage.close();
+			leaving = false;
+		});
+	});
+	player.preload();
 
 	const openBox = $derived(stage.opened === null ? undefined : editor.box(stage.opened));
 
@@ -38,6 +86,16 @@
 	$effect(() => player.volume(editor.patch.volume));
 	$effect(() => player.clock(running));
 
+	function leave() {
+		save();
+		store.saveSteps(editor.patch.id, editor.steps);
+	}
+	/** Another tab saved something. */
+	function changed({ key }: StorageEvent) {
+		const newer = store.changed(key, $state.snapshot(editor.patch));
+		if (newer) editor.replace(newer);
+	}
+
 	function keydown(event: KeyboardEvent) {
 		// The patch menu has its own keys.
 		if ((event.target as Element).closest?.('dialog')) return;
@@ -54,28 +112,45 @@
 	}
 </script>
 
-<svelte:window onkeydown={keydown} onpagehide={save} />
+<svelte:window
+	onkeydown={keydown}
+	onpagehide={leave}
+	onstorage={changed}
+	onfocusin={(event) => (stage.typing = takesText(event.target))}
+	onfocusout={() => (stage.typing = false)}
+	onpointerdowncapture={() => (stage.byPointer = true)}
+	onkeydowncapture={() => (stage.byPointer = false)}
+/>
 
 <div class="app">
 	<header>
 		<TopBar {stage} {store} {save} {source} bind:running />
-		{#if small.current && !covered}<Shelf {stage} {view} />{/if}
 	</header>
 	<main class={{ open: openBox }}>
-		{#if !small.current}<Shelf {stage} {view} />{/if}
 		<Canvas {stage} bind:view />
+		{#if !covered}<Shelf {stage} {view} />{/if}
+		{#if openBox && !small.current}<EditorLine id={openBox.id} />{/if}
 		{#key openBox?.id}
 			{#if openBox}<RecipePanel {stage} box={openBox} />{/if}
 		{/key}
 	</main>
 	<div class="messages">
-		<p class={{ shown: stage.message }} role="status">{stage.message}</p>
+		<div class={{ shown: message }}>
+			<p role="status">{message}</p>
+			{#if message && !slow && stage.canPutBack}
+				<button type="button" onclick={() => stage.putBack()}>
+					<Undo size={20} aria-hidden="true" />{m.undo()}
+				</button>
+			{/if}
+		</div>
 		{#if !saved}<p class="shown" role="alert">{m.not_saved()}</p>{/if}
+		{#if player.state === 'offline'}<p class="shown" role="alert">{m.sound_offline()}</p>{/if}
 		{#if player.state === 'broken'}<p class="shown" role="alert">{m.no_sound()}</p>{/if}
 	</div>
 	{#if !covered && !low.current}
 		<footer>
 			{@render source()}
+			{#if !touch.current}<LetterSetting />{/if}
 			{#if small.current}<LanguageMenu {save} />{/if}
 		</footer>
 	{/if}
@@ -99,25 +174,19 @@
 	}
 	main {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		min-height: 0;
 		position: relative;
 	}
 	.open {
-		grid-template-columns: auto minmax(0, 1fr) minmax(380px, 36%);
-	}
-	/* A phone on its side has little height, so the two bars share one row. */
-	@media (max-height: 500px) and (min-width: 600px) {
-		header {
-			display: grid;
-			grid-template-columns: minmax(340px, auto) minmax(0, 1fr);
-			background: var(--card);
-		}
+		grid-template-columns: minmax(0, 1fr) minmax(380px, 36%);
 	}
 	.messages {
 		position: fixed;
 		left: 50%;
 		bottom: 48px;
+		width: max-content;
+		max-width: calc(100vw - 16px);
 		translate: -50%;
 		z-index: 10;
 		pointer-events: none;
@@ -127,8 +196,24 @@
 		padding: 12px 18px;
 		color: #fff;
 		background: var(--ink);
-		border-radius: 10px;
+		/* The display of the speaker is also dark. */
+		outline: 2px solid var(--card);
 		text-align: center;
+	}
+	div.shown {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 18px;
+	}
+	.messages p[role='status'] {
+		margin: 0;
+	}
+	.messages button {
+		flex: none;
+		color: var(--ink);
+		background: var(--card);
+		pointer-events: auto;
 	}
 	.shown[role='alert'] {
 		background: var(--bad);
@@ -136,7 +221,10 @@
 	footer {
 		display: flex;
 		align-items: center;
-		padding: 4px 14px;
+		gap: 4px 24px;
+		/* The button for a new machine is at the left. */
+		min-height: 52px;
+		padding: 4px 14px 4px 200px;
 		font-size: 14px;
 		color: var(--quiet);
 		background: var(--card);
@@ -148,13 +236,23 @@
 		.app {
 			grid-template-rows: auto minmax(200px, 1fr) auto;
 		}
+		/* Above the button for a new machine. */
+		.messages {
+			bottom: 124px;
+		}
 		/* The recipe covers the boxes. */
-		main,
 		.open {
 			grid-template-columns: minmax(0, 1fr);
 		}
 		footer {
+			min-height: 0;
 			padding: 2px 8px;
+		}
+	}
+	/* A phone on its side has no bar at the bottom, and the button is at the right. */
+	@media (max-height: 500px) {
+		.messages {
+			bottom: 14px;
 		}
 	}
 </style>

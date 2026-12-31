@@ -13,6 +13,13 @@ const OTHER: Record<string, Record<string, string>> = {
 export const letterOf = (code: string, locale: string): string =>
 	code.startsWith('Key') ? code[3] : (OTHER[locale] ?? OTHER.en)[code];
 
+/** Does this element use the letters itself? */
+export const takesText = (target: EventTarget | null): boolean =>
+	target instanceof Element &&
+	target.matches(
+		'input:not([type=range], [type=checkbox]), textarea, select, dialog *, [contenteditable]'
+	);
+
 export const isBlack = (key: number): boolean => [1, 3, 6, 8, 10].includes(key % 12);
 /** One octave and the next C. */
 export const NARROW_KEYS = 13;

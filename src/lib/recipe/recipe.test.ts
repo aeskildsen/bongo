@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { newBox } from '../patch/patch.ts';
-import { parseLine, readNumber, valuesOf, withNumber } from './line.ts';
+import { parseLine, placeOfNumber, readNumber, valuesOf, withNumber } from './line.ts';
 import { readRecipe, type LastWords } from './recipe.ts';
 import { WORDS } from './words.ts';
 
@@ -38,6 +38,12 @@ describe('a line', () => {
 		expect(withNumber('saw', 0, 3)).toBe('saw 3');
 	});
 
+	test('tells where each number is in the text', () => {
+		expect(placeOfNumber(' steps 48  - 60', 0)).toEqual({ start: 7, length: 2 });
+		expect(placeOfNumber(' steps 48  - 60', 2)).toEqual({ start: 13, length: 2 });
+		expect(placeOfNumber('steps 48', 1)).toBeNull();
+	});
+
 	test('of each example is correct', () => {
 		for (const [name, word] of Object.entries(WORDS)) {
 			expect(parseLine(word.example)).toMatchObject({ word: name, extra: null });
@@ -69,6 +75,23 @@ describe('a recipe', () => {
 		expect(read('saw 3 echo').hints).toEqual({ 0: 'extra-word' });
 		expect(read('saw 3', 'sine 3').hints).toEqual({ 1: 'second-sound' });
 		expect(read('saw 3', 'metro 4').hints).toEqual({ 1: 'unused-notes' });
+	});
+
+	test('tells which lines have a number that a line below replaces', () => {
+		const replaced = (...lines: string[]) =>
+			Object.entries(read(...lines).hints)
+				.filter(([, kind]) => kind === 'replaced')
+				.map(([i]) => Number(i));
+		expect(replaced('chance 10', 'steps 48 60', 'steps 43', 'random 48 84', 'penta')).toEqual([
+			1, 2
+		]);
+		expect(replaced('up 7', 'penta', 'chance 5', 'random 48 84')).toEqual([0, 1]);
+		// These lines stop notes, or make more of them.
+		expect(replaced('steps 48 -', 'steps', 'chord 0 4', 'random 48 84')).toEqual([]);
+		// The sound uses the number before it changes.
+		expect(replaced('steps 48 60', 'saw 3', 'random 48 84', 'up 7')).not.toContain(0);
+		expect(replaced('random 48 84', 'steps 48 -')).toEqual([0]);
+		expect(replaced('random 48 84', 'penta', 'saw 3')).toEqual([]);
 	});
 
 	test('keeps its sockets while a person types a word', () => {

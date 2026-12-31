@@ -1,11 +1,13 @@
 <script lang="ts">
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import Plus from '@lucide/svelte/icons/plus';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Box, Line } from '#lib/patch/patch.js';
-	import { parseLine, valuesOf, writeBeats } from '#lib/recipe/line.js';
+	import { parseLine, placeOfNumber, valuesOf, writeBeats, splitExtra } from '#lib/recipe/line.js';
+	import type { Lane } from '#lib/recipe/lanes.js';
 	import type { Hint } from '#lib/recipe/recipe.js';
 	import { suggest } from '#lib/recipe/suggest.js';
 	import { findWord } from '#lib/recipe/words.js';
@@ -13,10 +15,11 @@
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
 	import EnvelopeEditor from './EnvelopeEditor.svelte';
-	import LineSignal from './LineSignal.svelte';
-	import { narrow } from './screen.ts';
+	import { LastNumber, StepLight } from './lights.svelte.ts';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
+	import WordPicture from './WordPicture.svelte';
+	import { once } from './press.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -25,17 +28,47 @@
 		line: Line;
 		number: number;
 		hint: Hint | undefined;
+		/** The hint is new, so it shows without a pointer. */
+		news: boolean;
+		/** The data that goes past this line, or in and out of it. */
+		lane: Lane | undefined;
 		/** Moves the text cursor to a different line. */
 		focusLine: (id: string) => void;
+		/** The list of words is open for this line. */
+		picking: boolean;
+		/** Opens the list of words, for this line or for a new line below it. */
+		pick: (where: 'here' | 'below') => void;
 		/** The line that a person drags now, and its new place. */
 		drop: { from: number; to: number } | null;
 	}
-	let { stage, box, line, number, hint, focusLine, drop = $bindable() }: Props = $props();
+	let {
+		stage,
+		box,
+		line,
+		number,
+		hint,
+		news,
+		lane,
+		focusLine,
+		picking,
+		pick,
+		drop = $bindable()
+	}: Props = $props();
 
 	const editor = $derived(stage.editor);
 	const index = $derived(number - 1);
 	const parsed = $derived(parseLine(line.text));
 	const word = $derived(findWord(parsed.word));
+	// svelte-ignore state_referenced_locally
+	const last = new LastNumber(stage.player, () => line);
+	const shownNumber = $derived(last.midi === null ? null : String(+last.midi.toFixed(1)));
+	// svelte-ignore state_referenced_locally
+	const light = new StepLight(stage.player, () => line.id);
+	/** The number in the text that plays now. A rhythm has its own squares for this. */
+	const step = $derived(
+		light.step < 0 || !word || word.pattern ? null : placeOfNumber(line.text, light.step)
+	);
+	let scrolled = $state(0);
 	const settings = $derived(
 		Object.fromEntries(
 			Object.entries(valuesOf({ ...parsed, settings: line.settings })).filter(([name]) =>
@@ -56,14 +89,13 @@
 	const wrong = $derived(hint?.kind === 'extra-word' || (hint?.kind === 'unknown-word' && !typing));
 
 	function use(name: string) {
-		editor.setText(line, line.text.trim().replace(/^\S+/, name));
+		editor.setWord(line, line.text.trim().replace(/^[^\s,]+/, name), { ...line.settings });
 		focusLine(line.id);
 	}
-	function splitLine(extra: string) {
-		const parts = line.text.trim().split(/\s+/);
-		const at = parts.findIndex((part, i) => i > 0 && part.toLowerCase() === extra);
-		editor.setText(line, parts.slice(0, at).join(' '));
-		focusLine(editor.addLines(box, number, [parts.slice(at).join(' ')]).id);
+	function splitLine() {
+		const [own, extra] = splitExtra(line.text);
+		editor.setText(line, own);
+		focusLine(editor.addLines(box, number, [extra]).id);
 	}
 
 	function keydown(event: KeyboardEvent & { currentTarget: HTMLInputElement }) {
@@ -101,7 +133,9 @@
 	function drag(event: PointerEvent) {
 		if (event.button) return;
 		const at = ({ clientY }: PointerEvent) => {
-			const rows = [...row.parentElement!.children].map((other) => other.getBoundingClientRect());
+			const rows = [...row.parentElement!.querySelectorAll('[data-row]')].map((other) =>
+				other.getBoundingClientRect()
+			);
 			const to = rows.findIndex(({ bottom }) => clientY < bottom);
 			return to < 0 ? rows.length - 1 : to;
 		};
@@ -129,13 +163,17 @@
 
 <li
 	bind:this={row}
+	data-row
 	class={{
 		wrong,
+		replaced: hint?.kind === 'replaced',
 		dragged: drop?.from === index,
 		before: drop?.to === index && drop.to < drop.from,
 		after: drop?.to === index && drop.to > drop.from
 	}}
 >
+	{#if lane?.above}<i class="lane above"></i>{/if}
+	{#if lane?.below}<i class="lane below"></i>{/if}
 	<div class="line">
 		<button
 			type="button"
@@ -170,29 +208,56 @@
 				<ArrowDown aria-hidden="true" />
 			</button>
 		{/if}
-		{#if word}
-			{@render sign(word.takes === word.gives, word.gives)}
-		{:else}<span class="sign"></span>{/if}
-		<input
-			type="text"
-			lang="en"
-			value={line.text}
-			data-line={line.id}
-			aria-label={m.line({ number })}
-			aria-invalid={wrong}
-			aria-describedby="hint-{line.id}"
-			spellcheck="false"
-			autocomplete="off"
-			autocapitalize="none"
-			oninput={(event) => editor.setText(line, event.currentTarget.value)}
-			onkeydown={keydown}
-			onpaste={paste}
-			onfocus={() => (typing = true)}
-			onblur={() => {
-				typing = false;
-				editor.leaveLine(line);
-			}}
-		/>
+		<span class="place" data-node={line.id}>
+			{#if word?.takes === 'notes' && word.gives === 'sound'}<i class="branch"></i>{/if}
+			<button
+				type="button"
+				class={['sign', word?.gives ?? 'empty']}
+				data-sound={word?.gives === 'sound' ? line.id : undefined}
+				aria-label={m.change_word({ number })}
+				title={m.change_word({ number })}
+				aria-expanded={picking}
+				onmousedown={(event) => event.preventDefault()}
+				onclick={() => pick('here')}
+			>
+				{#if word?.gives === 'notes' && shownNumber}
+					<b class={{ long: shownNumber.length > 3 }}>{shownNumber}</b>
+				{:else if word}<WordPicture word={parsed.word} size={16} />
+				{:else}<Plus size={16} aria-hidden="true" />{/if}
+			</button>
+		</span>
+		<span class="text">
+			{#if step}
+				<span class="steps">
+					<i
+						data-step
+						style:left="calc({step.start}ch - {scrolled}px)"
+						style:width="{step.length}ch"
+					></i>
+				</span>
+			{/if}
+			<input
+				type="text"
+				lang="en"
+				value={line.text}
+				data-line={line.id}
+				aria-label={m.line({ number })}
+				aria-invalid={wrong}
+				aria-describedby="hint-{line.id}"
+				spellcheck="false"
+				autocomplete="off"
+				autocapitalize="none"
+				oninput={(event) => editor.setText(line, event.currentTarget.value)}
+				onkeydown={keydown}
+				onpaste={paste}
+				onscroll={(event) => (scrolled = event.currentTarget.scrollLeft)}
+				onfocus={() => (typing = true)}
+				onblur={() => {
+					typing = false;
+					editor.leaveLine(line);
+				}}
+			/>
+		</span>
 		{#if word?.settings.length}
 			<button
 				type="button"
@@ -205,21 +270,16 @@
 				<SettingsPicture {settings} />
 			</button>
 		{/if}
-		{#if word && !narrow.current}<LineSignal
-				player={stage.player}
-				line={line.id}
-				flow={word.gives}
-			/>{/if}
 		<button
 			type="button"
 			class="icon plain"
 			aria-label={m.remove_line({ number })}
 			title={m.remove_line({ number })}
-			onclick={() => {
+			onclick={once(() => {
 				const next = box.lines[index + 1] ?? box.lines[index - 1];
 				editor.removeLine(box, line);
 				focusLine((next ?? box.lines[0]).id);
-			}}
+			})}
 		>
 			<X aria-hidden="true" />
 		</button>
@@ -227,12 +287,13 @@
 	{#if unfolded && word?.settings.length}
 		<div class="fold">
 			{#if 'start' in settings}
-				<EnvelopeEditor {settings} {change} />
+				<EnvelopeEditor player={stage.player} line={line.id} {settings} {change} />
 			{:else}
 				{#if parsed.word === 'echo'}<EchoEditor {editor} {line} />{/if}
 				{#each word.settings as param (param.name)}
 					<Slider
 						label={settingNames[param.name]()}
+						flow={word.gives}
 						range={param}
 						value={settings[param.name]}
 						shown={param.name === 'gap' ? writeBeats(settings[param.name]) : undefined}
@@ -243,7 +304,7 @@
 		</div>
 	{/if}
 	{#if word?.pattern}<div class="fold"><BeatRow {stage} {line} /></div>{/if}
-	<p id="hint-{line.id}" class={['hint', { shown: hint }]}>
+	<p id="hint-{line.id}" class={['hint', { shown: hint && hint.kind !== 'replaced', news }]}>
 		{#if hint?.kind === 'unknown-word'}
 			{#if wrong}{m.hint_unknown({ word: hint.word })}{/if}
 			{#if suggestions.length}
@@ -254,28 +315,35 @@
 			{/if}
 		{:else if hint?.kind === 'extra-word'}
 			{m.hint_extra()}
-			<button type="button" class="small" onclick={() => splitLine(hint.word)}>
+			<button type="button" class="small" onclick={splitLine}>
 				{m.hint_split({ word: hint.word })}
 			</button>
 		{:else if hint?.kind === 'unused-notes'}{m.hint_unused()}
+		{:else if hint?.kind === 'replaced'}{m.hint_replaced({ word: hint.word })}
 		{:else if hint?.kind === 'second-sound'}{m.hint_second()}
+		{:else if hint?.kind === 'silent'}{m.hint_silent()}
+		{:else if hint?.kind === 'early'}{m.hint_early()}
 		{/if}
 	</p>
+	{#if number < box.lines.length}
+		<button
+			type="button"
+			class={['insert', word?.gives]}
+			aria-label={m.insert_after({ number })}
+			title={m.insert_after({ number })}
+			onmousedown={(event) => event.preventDefault()}
+			onclick={() => pick('below')}
+		>
+			<Plus size={16} aria-hidden="true" />
+		</button>
+	{/if}
 </li>
-
-{#snippet sign(changes: boolean, flow: string)}
-	<span
-		class={['sign', flow]}
-		role="img"
-		aria-label={changes ? m.changes() : m.adds()}
-		title={changes ? m.changes() : m.adds()}
-	>
-		{changes ? '~' : '+'}
-	</span>
-{/snippet}
 
 <style>
 	li {
+		position: relative;
+		/* The margins stay inside, so that the lanes have no holes. */
+		display: flow-root;
 		border-left: 6px solid transparent;
 	}
 	.wrong {
@@ -296,29 +364,141 @@
 		gap: 4px;
 	}
 	.plain {
-		border-color: transparent;
+		background: none;
 		touch-action: none;
 	}
-	.sign {
+	/* The lane of the data. The frame sets its place. */
+	.lane {
+		position: absolute;
+		left: calc(var(--lane-notes) - 6px);
+		width: 5px;
+		margin-left: -2.5px;
+		background: var(--notes);
+	}
+	.above {
+		top: 0;
+		height: calc(var(--press) / 2);
+	}
+	.below {
+		top: calc(var(--press) / 2);
+		bottom: 0;
+	}
+	.place {
+		position: relative;
 		flex: none;
+		width: 46px;
+		height: 24px;
+	}
+	/* A sound source takes data from the first lane, and puts sound in the second one. */
+	.branch {
+		position: absolute;
+		top: 9.5px;
+		left: 10.5px;
+		width: 22px;
+		height: 5px;
+		background: var(--notes);
+	}
+	/* The word of the line as a picture, or the last number. A press changes the word. */
+	.sign {
+		position: absolute;
+		left: 0;
 		width: 26px;
-		height: 26px;
-		border-radius: 50%;
-		display: grid;
-		place-content: center;
-		font: 700 20px/1 system-ui;
+		min-width: 0;
+		height: 24px;
+		min-height: 0;
+		padding: 0;
+		border: 0;
 		color: #fff;
 	}
-	.sound {
+	/* A finger needs more place than the picture. */
+	.sign::before {
+		content: '';
+		position: absolute;
+		inset: -4px -6px;
+	}
+	.sign.sound,
+	.sign.sound:hover {
+		left: 20px;
 		background: var(--sound);
+		border-radius: 50%;
 	}
-	.notes {
+	.sign.notes,
+	.sign.notes:hover {
 		background: var(--notes);
-		border-radius: 4px;
+		border-radius: 5px;
 	}
-	input {
+	.sign.empty {
+		left: 10px;
+		color: var(--ink);
+	}
+	.sign[aria-expanded='true'] {
+		outline: 3px solid var(--ink);
+	}
+	/* It is between two lines, on the lane. It shows only near the pointer, so that the recipe is calm. */
+	.insert {
+		position: absolute;
+		z-index: 1;
+		/* In the middle between two signs. */
+		bottom: -10px;
+		left: calc(var(--lane-notes) - 18px);
+		width: 24px;
+		min-width: 0;
+		height: 24px;
+		min-height: 0;
+		padding: 0;
+		border-radius: 50%;
+		border-color: var(--ink);
+		background: var(--card);
+		opacity: 0;
+	}
+	.insert.sound {
+		left: calc(var(--lane-sound) - 18px);
+	}
+	li:hover .insert,
+	li:focus-within .insert {
+		opacity: 1;
+	}
+	.sign b {
+		font-size: 13px;
+	}
+	.sign .long {
+		font-size: 10px;
+	}
+	/* An empty sign: the number that leaves this line does nothing. */
+	.replaced .sign.notes {
+		color: var(--ink);
+		background: var(--card);
+		box-shadow: inset 0 0 0 3px var(--notes);
+	}
+	.replaced input {
+		color: var(--quiet);
+	}
+	.text {
+		position: relative;
+		display: flex;
 		flex: 1;
 		min-width: 90px;
+	}
+	/* The light is behind the text, with the same font, so that one "ch" is one character. */
+	.steps {
+		position: absolute;
+		inset: 0 8px;
+		overflow: hidden;
+		font:
+			18px ui-monospace,
+			monospace;
+	}
+	.steps i {
+		position: absolute;
+		top: 9px;
+		bottom: 9px;
+		/* A light orange, so that the text is easy to read. */
+		background: color-mix(in srgb, var(--notes-lit) 55%, var(--card));
+		box-shadow: var(--lift);
+	}
+	input {
+		position: relative;
+		width: 100%;
 		min-height: var(--press);
 		padding: 0 8px;
 		font:
@@ -334,26 +514,33 @@
 	}
 	.picture {
 		padding: 0 4px;
-		border-color: var(--line);
 	}
 	.unfolded {
-		background: #fff3c4;
 		border-color: var(--ink);
 	}
 	.fold {
-		margin: 6px 0 6px 48px;
+		margin: 6px 0 6px 98px;
 		padding: 10px 14px;
 		background: var(--paper);
-		border-radius: 10px;
 	}
 	.hint {
-		margin: 2px 0 4px 80px;
+		margin: 2px 0 4px 106px;
 		font-size: 15px;
 		color: var(--quiet);
 	}
 	/* The place of the hint does not change its height, so that nothing moves below the pointer. */
 	.shown {
 		min-height: 34px;
+	}
+	/* The place is always there, so that nothing moves when the text comes. */
+	.replaced .hint {
+		margin-block: 0 2px;
+		visibility: hidden;
+	}
+	.replaced:hover .hint,
+	.replaced:focus-within .hint,
+	.replaced .news {
+		visibility: visible;
 	}
 	.wrong .hint {
 		color: var(--bad);
@@ -366,11 +553,12 @@
 	}
 	@media (max-width: 540px) {
 		.fold {
-			margin-left: 0;
+			margin-left: 40px;
 			padding: 8px;
 		}
 		.hint {
-			margin-left: 48px;
+			margin-left: 88px;
+			font-size: 14px;
 		}
 	}
 </style>

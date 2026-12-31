@@ -81,22 +81,29 @@
 	}
 	.squares button {
 		min-width: 0;
-		min-height: 34px;
+		min-height: var(--press);
 		padding: 0;
+		background: var(--card);
+		border-color: var(--ink);
 		border-radius: 6px;
 	}
 	/* Groups of four make the beats easy to see. */
-	.other {
+	.squares .other {
 		background: #dfe1d8;
 	}
-	.on,
-	.on:hover:not(:disabled) {
+	.squares .on,
+	.squares .on:hover:not(:disabled) {
 		background: var(--notes);
 	}
-	.now {
-		box-shadow:
-			inset 0 0 0 3px var(--ink),
-			inset 0 0 0 7px var(--active);
+	.squares .now {
+		position: relative;
+		border-color: var(--notes-lit);
+		box-shadow: var(--lift);
+		translate: 0 -2px;
+	}
+	.squares .now.on,
+	.squares .now.on:hover:not(:disabled) {
+		background: var(--notes-lit);
 	}
 	.length {
 		display: flex;
@@ -105,6 +112,6 @@
 		margin-top: 6px;
 	}
 	.length button {
-		min-height: 36px;
+		min-height: var(--press);
 	}
 </style>

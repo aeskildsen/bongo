@@ -9,7 +9,7 @@ const show = (page: Page, name: string) =>
 test.beforeEach(({ page }) => open(page));
 
 test('make, rename and open patches, and a reload opens the last one', async ({ page }) => {
-	await page.getByRole('button', { name: 'Smid Lydkilde ud' }).click();
+	await page.getByRole('button', { name: 'Slet Lydkilde' }).click();
 	await show(page, 'Bongo 1');
 	await menu(page).getByRole('textbox', { name: 'Navn' }).fill('Rummonster');
 	await page.keyboard.press('Enter');
@@ -34,23 +34,26 @@ test('a deleted patch can come back, also the open one', async ({ page }) => {
 	await show(page, 'Bongo 2');
 	await menu(page).getByRole('button', { name: 'Slet Bongo 2' }).click();
 	await expect(menu(page).getByRole('status')).toContainText('Bongo 2 er slettet.');
-	await expect(menu(page).getByRole('listitem')).toHaveCount(1);
 	await expect.poll(async () => (await patch(page)).name).toBe('Bongo 1');
 	// The save that waits must not bring the patch back.
 	await page.waitForTimeout(400);
 	const saved = () =>
 		page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes(':patch:')).length);
 	expect(await saved()).toBe(1);
+	// The row stays in place, and the patch is also in the bin when the menu opens again.
+	await page.keyboard.press('Escape');
+	await show(page, 'Bongo 1');
+	await expect(menu(page).getByRole('heading', { name: 'Slettede lyde' })).toBeVisible();
 	await menu(page).getByRole('button', { name: 'Hent Bongo 2 tilbage' }).click();
 	await expect(menu(page).getByRole('listitem')).toHaveCount(2);
 	expect(await saved()).toBe(2);
 });
 
 test('deleting the only patch gives a new one', async ({ page }) => {
-	await page.getByRole('button', { name: 'Smid Lydkilde ud' }).click();
+	await page.getByRole('button', { name: 'Slet Lydkilde' }).click();
 	await show(page, 'Bongo 1');
 	await menu(page).getByRole('button', { name: 'Slet Bongo 1' }).click();
-	await expect(menu(page).getByRole('listitem')).toHaveCount(1);
+	await expect(menu(page).getByRole('textbox', { name: 'Navn' })).toHaveValue('Bongo 2');
 	await page.keyboard.press('Escape');
 	await expect(menu(page)).toBeHidden();
 	await expect(box(page, 'Lydkilde')).toBeVisible();

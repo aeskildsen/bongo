@@ -46,7 +46,9 @@ test('the first note also ends when the sound device starts slowly', async ({ pa
 });
 
 test('a browser that cannot start the engine shows what to do', async ({ page }) => {
-	await page.route('**/supersonic.js', (route) => route.abort());
+	await page.route('**/supersonic.js', (route) =>
+		route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("old browser")' })
+	);
 	await open(page);
 	await page.keyboard.press('a');
 	await expect(page.getByRole('alert')).toContainText('Prøv Firefox eller Chrome');

@@ -47,7 +47,7 @@ test.describe('with touch', () => {
 		const kick = box(page, 'Stortromme');
 		await kick.locator('[data-port="out:sound"]').tap();
 		await box(page, 'Højttaler').locator('[data-port="in:sound"]').tap();
-		await expect.poll(async () => (await patch(page)).cables.length).toBe(3);
+		await expect.poll(async () => (await patch(page)).cables.length).toBe(4);
 		await kick.getByRole('button', { name: 'Slå på Stortromme' }).tap();
 		await isLoud(page);
 
@@ -68,7 +68,7 @@ test.describe('with touch', () => {
 			// Chromium makes no click from a tap that comes less than about 600 ms after such a drag.
 			await page.waitForTimeout(1200);
 		}
-		await kick.getByRole('button', { name: 'Smid Stortromme ud' }).tap();
+		await kick.getByRole('button', { name: 'Slet Stortromme' }).tap();
 		await expect(kick).toHaveCount(0);
 	});
 });

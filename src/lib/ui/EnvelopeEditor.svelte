@@ -1,13 +1,19 @@
-<!-- Three dots change how a sound starts, stays and fades. Move a dot, or use the arrow keys. -->
+<!-- Three dots change the attack, the sustain and the release of a sound. Move a dot, or use the arrow keys. -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { drawEnvelope, valueAt, type Handle } from './envelope.ts';
+	import type { Player } from '#lib/sound/player.svelte.js';
+	import { drawEnvelope, playheadAt, valueAt, type Handle } from './envelope.ts';
+	import { onFrame } from './frame.ts';
+	import type { Point } from './geometry.ts';
 
 	interface Props {
+		player: Player;
+		/** The line with the sound. */
+		line: string;
 		settings: Record<string, number>;
 		change: (name: string, value: number) => void;
 	}
-	let { settings, change }: Props = $props();
+	let { player, line, settings, change }: Props = $props();
 
 	const WIDTH = 420;
 	const HEIGHT = 160;
@@ -15,9 +21,35 @@
 	/** A sound that never ends must be loud enough to hear. */
 	const HEARD = 7;
 	const shape = $derived(drawEnvelope(settings, WIDTH, HEIGHT, EDGE));
-	const names: Record<Handle, () => string> = { start: m.starts, stay: m.stays, fade: m.fades };
+	const names: Record<Handle, () => string> = { start: m.attack, stay: m.sustain, fade: m.release };
 	const handles = $derived((['start', 'stay', 'fade'] as Handle[]).filter(isShown));
 	let svg: SVGSVGElement;
+
+	/** The sounds that play now, and the point of each of them on the curve. */
+	let points = $state.raw<(Point & { id: number })[]>([]);
+	$effect(() => {
+		const voices = new Map<number, { start: number; end: number | null }>();
+		const own = line;
+		const listener = (node: string, id: number, start: number, end: number | null) => {
+			if (node === own) voices.set(id, { start, end });
+		};
+		player.voiceListeners.add(listener);
+		const stop = onFrame((still) => {
+			if (!voices.size && !points.length) return;
+			const now = performance.now();
+			points = [...voices].flatMap(([id, { start, end }]) => {
+				const ended = end === null ? null : (now - end) / 1000;
+				const played = (now - start) / 1000;
+				const point = playheadAt(settings, played, ended, WIDTH, HEIGHT, EDGE);
+				if (!point && played > 0) voices.delete(id);
+				return point && !still ? [{ id, ...point }] : [];
+			});
+		});
+		return () => {
+			player.voiceListeners.delete(listener);
+			stop();
+		};
+	});
 
 	function isShown(handle: Handle) {
 		return handle !== 'fade' || !settings.never;
@@ -49,6 +81,10 @@
 	<path class="floor" d="M{EDGE} {HEIGHT - EDGE}H{WIDTH - EDGE}" />
 	<path class="fill" d="{shape.path}V{HEIGHT - EDGE}H{EDGE}Z" />
 	<path class="curve" d={shape.path} />
+	{#each points as { id, x, y } (id)}
+		<path class="now" d="M{x} {HEIGHT - EDGE}V{y}" />
+		<circle class="playhead" cx={x} cy={y} r="7" data-playhead />
+	{/each}
 	{#each handles as handle (handle)}
 		<text
 			x={labelPlace(handle).x}
@@ -102,6 +138,16 @@
 		stroke: var(--sound);
 		stroke-width: 4;
 		stroke-linejoin: round;
+	}
+	.now {
+		stroke: var(--sound);
+		stroke-width: 3;
+		opacity: 0.5;
+	}
+	.playhead {
+		fill: var(--sound);
+		stroke: var(--card);
+		stroke-width: 3;
 	}
 	g {
 		cursor: grab;

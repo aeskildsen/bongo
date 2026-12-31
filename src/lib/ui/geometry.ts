@@ -50,8 +50,8 @@ export function cablePath(from: Point, to: Point): string {
 	return `M${from.x} ${from.y}C${from.x} ${from.y + bend} ${to.x} ${to.y - bend} ${to.x} ${to.y}`;
 }
 
-/** The path of a cable that has the shape of the sound in it. */
-export function wavePath(from: Point, to: Point, wave: Float32Array): string {
+/** The path of a cable that has the shape of the sound in it. It moves "most" pixels to each side. */
+export function wavePath(from: Point, to: Point, wave: Float32Array, most = 13): string {
 	const count = Math.max(16, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 5));
 	const points = Array.from({ length: count + 1 }, (_, i) => cablePoint(from, to, i / count));
 	return points
@@ -59,11 +59,12 @@ export function wavePath(from: Point, to: Point, wave: Float32Array): string {
 			const before = points[Math.max(0, i - 1)];
 			const after = points[Math.min(count, i + 1)];
 			const length = Math.hypot(after.x - before.x, after.y - before.y) || 1;
-			const sample = wave[Math.floor((i / count) * (wave.length - 1))];
+			// A signal that is not a number must not hide the cable.
+			const sample = wave[Math.floor((i / count) * (wave.length - 1))] || 0;
 			const swing =
 				Math.sign(sample) *
 				Math.min(1, Math.sqrt(Math.abs(sample)) * 1.3) *
-				13 *
+				most *
 				Math.sqrt(Math.max(0, Math.sin((Math.PI * i) / count)));
 			const x = point.x - ((after.y - before.y) / length) * swing;
 			const y = point.y + ((after.x - before.x) / length) * swing;
