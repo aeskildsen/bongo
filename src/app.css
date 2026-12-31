@@ -8,8 +8,13 @@
 	--notes: #b84a00;
 	--sound: #2467c9;
 	/* Light backgrounds for things that belong to data or to sound. */
-	--notes-soft: #ffe3d1;
-	--sound-soft: #dbe8fb;
+	--notes-soft: #ffd9bf;
+	--sound-soft: #cfe0fb;
+	--plain: #e0e3d8;
+	/* The place behind the open recipe. */
+	--bench: #d3d8e4;
+	--button: #dfe3ee;
+	--button-hover: #c9d0e2;
 	--bad: #b3261e;
 	/* The size of things that you press or grab: design rule 21. */
 	--press: 44px;
@@ -40,8 +45,9 @@ button {
 	font: inherit;
 	font-weight: 600;
 	color: var(--ink);
-	background: var(--card);
-	border: 2px solid var(--ink);
+	background: var(--button);
+	border: 2px solid transparent;
+	/* Only things that you press have round corners: design rule 9. */
 	border-radius: 10px;
 	min-height: var(--press);
 	min-width: var(--press);
@@ -55,12 +61,12 @@ button {
 /* After a tap, a phone keeps the hover color, so only a mouse gets it. */
 @media (hover: hover) {
 	button:hover:not(:disabled) {
-		background: #fff3c4;
+		background: var(--button-hover);
 	}
 }
 button:disabled {
 	color: var(--quiet);
-	border-color: var(--line);
+	background: #eceef3;
 	cursor: default;
 }
 button.icon {

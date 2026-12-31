@@ -29,7 +29,7 @@ This is a draft. The rules come from research on children, on coding tools and o
 | 6   | A sentence in the interface is short: 12 words at most.                                                                                                                                                                         | some [7], the limit is ours    | test   |
 | 7   | All interface text comes from `messages/`, Danish first. The words in the recipes are English.                                                                                                                                  | ours                           | lint   |
 | 8   | Use the word that a coding pirate can explain after they hear the sound once. See [Words for sounds](#words-for-sounds). No baby talk, praise or points.                                                                        | some [7], ours                 | person |
-| 9   | Two things that act differently also look different, in shape and not only in colour.                                                                                                                                           | practice [4], standard (1.4.1) | person |
+| 9   | Two things that act differently also look different, in shape and not only in colour. Things that you press have round corners. All other things, also machines, have sharp corners.                                            | practice [4], standard (1.4.1) | person |
 
 ### Words for sounds
 

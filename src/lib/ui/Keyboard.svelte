@@ -105,8 +105,7 @@
 
 <style>
 	.keyboard {
-		margin: 10px 0 6px;
-		border-radius: 4px;
+		margin: 6px 0;
 	}
 	/* Design rule 22: it is clear that the letters now play notes. */
 	.keyboard:focus-within {
@@ -126,6 +125,8 @@
 		flex-direction: column;
 		justify-content: end;
 		gap: 0;
+		background: var(--card);
+		border-color: var(--ink);
 		border-radius: 0 0 6px 6px;
 		touch-action: none;
 	}

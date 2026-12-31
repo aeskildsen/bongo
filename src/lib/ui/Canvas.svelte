@@ -4,7 +4,6 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import BoxView from './BoxView.svelte';
 	import Cables from './Cables.svelte';
-	import EditorLink from './EditorLink.svelte';
 	import { hasKeys } from './faces.ts';
 	import { small } from './screen.ts';
 	import SpeakerBox from './SpeakerBox.svelte';
@@ -60,7 +59,6 @@
 >
 	<div bind:this={area} class="area" style:width="{width}px" style:height="{height}px">
 		<Cables {stage} />
-		{#if view && stage.opened && !small.current}<EditorLink {stage} {view} />{/if}
 		{#each patch.boxes as box (box.id)}
 			<BoxView {stage} {box} {toCanvas} first={box.id === firstKeyboard} />
 		{/each}

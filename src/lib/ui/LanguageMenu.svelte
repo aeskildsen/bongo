@@ -36,8 +36,8 @@
 		font: inherit;
 		font-weight: 600;
 		color: inherit;
-		background: var(--card);
-		border: 2px solid var(--ink);
+		background: var(--button);
+		border: 2px solid transparent;
 		border-radius: 10px;
 	}
 </style>

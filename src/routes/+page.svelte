@@ -5,6 +5,7 @@
 	import { PatchStore } from '#lib/patch/store.js';
 	import { Player } from '#lib/sound/player.svelte.js';
 	import Canvas from '#lib/ui/Canvas.svelte';
+	import EditorLine from '#lib/ui/EditorLine.svelte';
 	import RecipePanel from '#lib/ui/RecipePanel.svelte';
 	import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
 	import { low, narrow, small } from '#lib/ui/screen.js';
@@ -64,6 +65,7 @@
 	<main class={{ open: openBox }}>
 		{#if !small.current}<Shelf {stage} {view} />{/if}
 		<Canvas {stage} bind:view />
+		{#if openBox && !small.current}<EditorLine id={openBox.id} />{/if}
 		{#key openBox?.id}
 			{#if openBox}<RecipePanel {stage} box={openBox} />{/if}
 		{/key}
@@ -127,7 +129,6 @@
 		padding: 12px 18px;
 		color: #fff;
 		background: var(--ink);
-		border-radius: 10px;
 		text-align: center;
 	}
 	.shown[role='alert'] {

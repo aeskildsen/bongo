@@ -33,13 +33,11 @@
 		padding: 6px;
 		margin-bottom: 4px;
 		background: var(--paper);
-		border-radius: 8px;
 	}
 	span {
 		flex: 1;
 		min-width: 2px;
 		background: var(--notes);
-		border-radius: 3px;
 	}
 	.rest {
 		background: var(--line);

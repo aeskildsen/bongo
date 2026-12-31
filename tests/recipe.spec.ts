@@ -127,13 +127,11 @@ test('a new line lights up its slider on the box, and the old sliders stay still
 	await expect.poll(() => moves('dirt')).toBe(0);
 });
 
-test('a ribbon goes from the open box to its recipe, and the box stays in view', async ({
-	page
-}) => {
-	const ribbon = page.locator('[data-ribbon]');
-	await expect(ribbon).toHaveCount(1);
+test('a line goes from the open box to its recipe, and the box stays in view', async ({ page }) => {
+	const link = page.locator('[data-editor-line]');
+	await expect(link).toHaveCount(1);
 	await page.getByRole('button', { name: 'Luk' }).click();
-	await expect(ribbon).toHaveCount(0);
+	await expect(link).toHaveCount(0);
 	// This box is at the right edge, where the recipe opens.
 	await page.evaluate(() => {
 		const key = `bongo:patch:${localStorage.getItem('bongo:open')}`;
@@ -144,7 +142,7 @@ test('a ribbon goes from the open box to its recipe, and the box stays in view',
 	});
 	await page.reload();
 	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
-	await expect(ribbon).toHaveCount(1);
+	await expect(link).toHaveCount(1);
 	const sidesOf = async (locator: Locator) => {
 		const { x, width } = (await locator.boundingBox())!;
 		return { left: x, right: x + width };
@@ -155,8 +153,31 @@ test('a ribbon goes from the open box to its recipe, and the box stays in view',
 		.toBeLessThanOrEqual(0);
 });
 
+test('a person chooses the color of a machine, and a reload keeps it', async ({ page }) => {
+	const color = () =>
+		box(page, 'Lydkilde')
+			.locator('header')
+			.evaluate((header) => getComputedStyle(header).backgroundColor);
+	const before = await color();
+	await page.getByRole('button', { name: 'Farve', exact: true }).press('Enter');
+	await page.getByRole('button', { name: 'Grøn' }).press('Enter');
+	await expect(page.getByRole('button', { name: 'Grøn' })).toHaveAttribute('aria-pressed', 'true');
+	const green = await color();
+	expect(green).not.toBe(before);
+	await expect.poll(async () => (await patch(page)).boxes[1].color).toBe('green');
+	await page.reload();
+	await expect.poll(color).toBe(green);
+	await page.getByRole('button', { name: 'Åbn Lydkilde' }).click();
+	await page.getByRole('button', { name: 'Farve', exact: true }).click();
+	await page.getByRole('button', { name: 'Automatisk farve' }).click();
+	await expect.poll(color).toBe(before);
+	await page.getByRole('button', { name: 'Fortryd' }).click();
+	await expect.poll(color).toBe(green);
+});
+
 test('axe finds no problems, and nothing goes outside a small screen', async ({ page }) => {
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).click();
+	await page.getByRole('button', { name: 'Farve', exact: true }).click();
 	await line(page, 2).fill('x');
 	await line(page, 1).focus();
 	await page.getByRole('tab', { name: 'Input' }).click();

@@ -122,7 +122,7 @@
 	}
 	.notes span {
 		background: var(--notes);
-		border-radius: 3px;
+		border-radius: 0;
 	}
 	.port:hover span,
 	.accepts span,

@@ -12,7 +12,7 @@
 
 	/** The middle of the sign of a line, or of a socket. */
 	function placeOf(node: string): number | null {
-		const element = layer.parentElement!.querySelector(`[data-node="${node}"]`);
+		const element = layer.closest('[data-frame]')!.querySelector(`[data-node="${node}"]`);
 		if (!element) return null;
 		const { top, height } = element.getBoundingClientRect();
 		return top + height / 2 - layer.getBoundingClientRect().top;

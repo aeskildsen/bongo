@@ -179,8 +179,7 @@
 </BoxFrame>
 
 <style>
-	.opened,
-	.opened:hover:not(:disabled) {
-		background: var(--active);
+	.opened {
+		border-color: var(--ink);
 	}
 </style>

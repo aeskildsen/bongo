@@ -73,7 +73,7 @@
 	bind:clientHeight={stage.heights[id]}
 	onpointerdown={pointerdown}
 >
-	<header>
+	<header style:background={stage.colorOf(id)}>
 		<button
 			type="button"
 			class="name"
@@ -87,7 +87,7 @@
 		</button>
 		{@render tools?.()}
 	</header>
-	{@render children()}
+	<div class="body">{@render children()}</div>
 	{#each takes as flow, index (flow)}
 		<Port {stage} box={id} side="in" {flow} {index} {toCanvas} />
 	{/each}
@@ -99,17 +99,15 @@
 		position: absolute;
 		background: var(--card);
 		outline: 3px solid var(--ink);
-		border-radius: 14px;
-		padding: 18px 14px 26px;
 		touch-action: manipulation;
 		cursor: grab;
 		scroll-margin: 24px;
 	}
-	/* The open box, the ribbon and the header of the recipe have the same color. */
 	.opened {
-		box-shadow:
-			0 0 0 11px var(--active),
-			0 0 0 13px var(--ink);
+		outline-width: 6px;
+	}
+	.body {
+		padding: 10px 14px 26px;
 	}
 	.carried {
 		outline: 6px solid var(--active);
@@ -117,19 +115,34 @@
 	header {
 		display: flex;
 		gap: 4px;
-		margin-bottom: 6px;
+		padding: 12px 10px 8px 14px;
+		border-bottom: 3px solid var(--ink);
 	}
 	.name {
 		flex: 1;
 		min-width: 0;
 		border: 0;
+		border-radius: 0;
 		padding: 0;
+		background: none;
 		justify-content: start;
 		gap: 8px;
 		text-align: left;
 		line-height: 1.1;
 		cursor: grab;
 		touch-action: none;
+	}
+	/* These buttons are on a color. */
+	header :global(button.icon) {
+		background: var(--card);
+	}
+	@media (hover: hover) {
+		header :global(button.icon:hover:not(:disabled)) {
+			background: var(--button-hover);
+		}
+		.name:hover:not(:disabled) {
+			background: none;
+		}
 	}
 	.name span {
 		overflow-wrap: anywhere;

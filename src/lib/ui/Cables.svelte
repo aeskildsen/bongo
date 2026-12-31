@@ -203,6 +203,8 @@
 	.remove {
 		position: absolute;
 		translate: -50% -50%;
+		background: var(--card);
+		border-color: var(--ink);
 		border-radius: 50%;
 		opacity: 0;
 		pointer-events: none;

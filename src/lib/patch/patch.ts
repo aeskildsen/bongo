@@ -24,6 +24,8 @@ export interface Box {
 	kind: string;
 	/** Empty until a person writes a name. */
 	name: string;
+	/** The name of a color for the header. Empty until a person chooses one. */
+	color: string;
 	x: number;
 	y: number;
 	/** From 0 to 10. */
@@ -60,6 +62,7 @@ export const newBox = (kind: string, lines: string[], x: number, y: number): Box
 	id: newId(),
 	kind,
 	name: '',
+	color: '',
 	x,
 	y,
 	volume: 5,
@@ -128,6 +131,7 @@ export function readPatch(data: unknown): Patch | null {
 		// Older patches have the kind in the name.
 		kind: text(box.kind, text(box.name)),
 		name: 'kind' in box ? text(box.name) : '',
+		color: text(box.color),
 		x: place(box.x),
 		y: place(box.y),
 		volume: number(box.volume, 0, 10, 5),

@@ -11,6 +11,8 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 - Machines with cables between them. The inside of a machine is a recipe, with one word on each line.
 - Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
 - Editors for envelopes, rhythms and echoes.
+- Colors for the machines.
+- A ping pong echo, and sound with a left and a right side.
 - Many patches, which the browser saves without a button.
 - Danish and English.
 - Use with a mouse, a finger or only the keyboard, on a computer or a phone.

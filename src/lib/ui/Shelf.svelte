@@ -128,7 +128,7 @@
 		{#each open ? SHELF_GROUPS[open] : [] as box (box.name)}
 			<button
 				type="button"
-				class="box"
+				class={['box', `gives-${box.gives}`]}
 				data-kind={box.name}
 				title={about(box)}
 				onpointerdown={(event) => drag(box.name, event)}
@@ -178,7 +178,7 @@
 		padding: 12px 4px 6px;
 		font-size: 15px;
 		line-height: 1.1;
-		border-color: transparent;
+		background: none;
 	}
 	.open,
 	.open:hover:not(:disabled) {
@@ -192,7 +192,6 @@
 		height: 26px;
 		background: var(--card);
 		border: 2.5px solid var(--ink);
-		border-radius: 6px;
 	}
 	i {
 		position: absolute;
@@ -206,7 +205,7 @@
 	}
 	.notes {
 		background: var(--notes);
-		border-radius: 2px;
+		border-radius: 0;
 	}
 	/* The recipe decides the sockets, so the empty box does not have them yet. */
 	b {
@@ -217,7 +216,6 @@
 		font: 800 13px/15px system-ui;
 		color: #fff;
 		background: var(--ink);
-		border-radius: 5px;
 		outline: 2px solid var(--card);
 	}
 	.in {
@@ -261,9 +259,17 @@
 		min-height: 56px;
 		padding: 0 14px;
 		font-weight: 600;
-		border-width: 3px;
-		border-radius: 12px;
+		background: var(--plain);
+		border: 3px solid var(--ink);
+		/* It is a box that you take, and not a button. */
+		border-radius: 0;
 		cursor: grab;
+	}
+	.gives-notes {
+		background: var(--notes-soft);
+	}
+	.gives-sound {
+		background: var(--sound-soft);
 	}
 	.box i {
 		left: 14px;
@@ -283,8 +289,6 @@
 		align-items: center;
 		width: 180px;
 		translate: -30px -28px;
-		background: var(--card);
-		border: 3px solid var(--ink);
 		opacity: 0.85;
 		pointer-events: none;
 	}

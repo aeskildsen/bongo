@@ -83,14 +83,16 @@
 		min-width: 0;
 		min-height: 34px;
 		padding: 0;
+		background: var(--card);
+		border-color: var(--ink);
 		border-radius: 6px;
 	}
 	/* Groups of four make the beats easy to see. */
-	.other {
+	.squares .other {
 		background: #dfe1d8;
 	}
-	.on,
-	.on:hover:not(:disabled) {
+	.squares .on,
+	.squares .on:hover:not(:disabled) {
 		background: var(--notes);
 	}
 	.now {

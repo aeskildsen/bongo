@@ -1,6 +1,7 @@
 <!-- The inside of a box: its recipe, one word on each line. -->
 <script lang="ts">
 	import { boxName, kindName } from '#lib/patch/names.js';
+	import Palette from '@lucide/svelte/icons/palette';
 	import Pointer from '@lucide/svelte/icons/pointer';
 	import Plus from '@lucide/svelte/icons/plus';
 	import X from '@lucide/svelte/icons/x';
@@ -11,6 +12,8 @@
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
 	import { lanesOf } from '#lib/recipe/lanes.js';
 	import { inputOf, outputOf } from '#lib/recipe/recipe.js';
+	import ColorPicker from './ColorPicker.svelte';
+	import { iconOf } from './faces.ts';
 	import FlowDots from './FlowDots.svelte';
 	import LineRow from './LineRow.svelte';
 	import { small, touch } from './screen.ts';
@@ -20,6 +23,7 @@
 
 	const editor = $derived(stage.editor);
 	const recipe = $derived(editor.graph.recipes.get(box.id));
+	const Picture = $derived(iconOf(box.lines.map(({ text }) => text)));
 	const lanes = $derived(recipe ? lanesOf(box, recipe) : []);
 	const groups: [Category, () => string][] = [
 		['make-notes', m.make_notes],
@@ -51,6 +55,7 @@
 		event.currentTarget.querySelectorAll('button')[next].focus();
 	}
 
+	let coloring = $state(false);
 	let drop = $state<{ from: number; to: number } | null>(null);
 	let panel: HTMLElement;
 	/** A word from the list goes below the line where the text cursor was. */
@@ -84,35 +89,6 @@
 </script>
 
 <section bind:this={panel} aria-label={m.recipe()}>
-	<header>
-		<input
-			type="text"
-			value={box.name}
-			placeholder={kindName(box.kind)}
-			maxlength="24"
-			aria-label={m.box_name()}
-			spellcheck="false"
-			oninput={(event) => {
-				const name = event.currentTarget.value;
-				editor.change(`name:${box.id}`, () => (box.name = name));
-			}}
-		/>
-		<!-- The recipe hides the box here, but a change must still be easy to hear. -->
-		{#if small.current && recipe?.takes.includes('notes')}
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.poke({ name: boxName(box) })}
-				title={m.poke({ name: boxName(box) })}
-				onclick={() => stage.player.poke(inputOf(box.id, 'notes'))}
-			>
-				<Pointer aria-hidden="true" />
-			</button>
-		{/if}
-		<button type="button" onclick={() => stage.close()}>
-			<X size={20} aria-hidden="true" />{m.close()}
-		</button>
-	</header>
 	<div class="words" role="group" aria-label={m.words()}>
 		<div role="tablist" tabindex="-1" onkeydown={tabKeydown}>
 			{#each groups as [category, title] (category)}
@@ -144,55 +120,101 @@
 			{/each}
 		</div>
 	</div>
-	<div class="recipe">
-		<div class="inside">
-			<FlowDots player={stage.player} links={recipe?.links ?? []} />
-			{#if recipe?.takes.length}
-				<div class="end in">
-					{#each recipe.takes as flow (flow)}
-						<i class={['socket', flow]} data-node={inputOf(box.id, flow)}></i>
-						<i class={['lane', flow]}></i>
-					{/each}
-					<p>
-						{recipe.takes
-							.map((flow) => (flow === 'notes' ? m.notes_in() : m.sound_in()))
-							.join(', ')}
-					</p>
-				</div>
-			{/if}
-			<ol
-				onfocusin={(event) => (lastLine = (event.target as HTMLElement).dataset.line ?? lastLine)}
+	<!-- The frame is the box itself, seen from the inside. -->
+	<div class="frame" data-frame>
+		{#each recipe?.takes ?? [] as flow (flow)}
+			<i class={['socket', 'in', flow]} data-node={inputOf(box.id, flow)}></i>
+		{/each}
+		<header style:background={stage.colorOf(box.id)}>
+			<Picture size={26} aria-hidden="true" />
+			<input
+				type="text"
+				value={box.name}
+				placeholder={kindName(box.kind)}
+				maxlength="24"
+				aria-label={m.box_name()}
+				spellcheck="false"
+				oninput={(event) => {
+					const name = event.currentTarget.value;
+					editor.change(`name:${box.id}`, () => (box.name = name));
+				}}
+			/>
+			<button
+				type="button"
+				class="icon"
+				aria-label={m.color()}
+				title={m.color()}
+				aria-expanded={coloring}
+				onclick={() => (coloring = !coloring)}
 			>
-				{#each box.lines as line, index (line.id)}
-					<LineRow
-						{stage}
-						{box}
-						{line}
-						number={index + 1}
-						hint={recipe?.hints.get(line.id)}
-						lanes={lanes[index]}
-						{focusLine}
-						bind:drop
-					/>
-				{/each}
-			</ol>
-			<div class="add">
-				{#if recipe?.gives}<i class={recipe.gives}></i>{/if}
+				<Palette aria-hidden="true" />
+			</button>
+			<!-- The recipe hides the box here, but a change must still be easy to hear. -->
+			{#if small.current && recipe?.takes.includes('notes')}
 				<button
 					type="button"
-					onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
+					class="icon"
+					aria-label={m.poke({ name: boxName(box) })}
+					title={m.poke({ name: boxName(box) })}
+					onclick={() => stage.player.poke(inputOf(box.id, 'notes'))}
 				>
-					<Plus size={20} aria-hidden="true" />{m.add_line()}
+					<Pointer aria-hidden="true" />
 				</button>
-			</div>
-			{#if recipe?.gives}
-				<div class="end out">
-					<p>{recipe.gives === 'notes' ? m.notes_out() : m.sound_out()}</p>
-					<i class={['lane', recipe.gives]}></i>
-					<i class={['socket', recipe.gives]} data-node={outputOf(box.id)}></i>
-				</div>
 			{/if}
+			<button type="button" onclick={() => stage.close()}>
+				<X size={20} aria-hidden="true" /><span class="wide">{m.close()}</span>
+			</button>
+		</header>
+		{#if coloring}<ColorPicker {stage} {box} />{/if}
+		<div class="recipe">
+			<div class="inside">
+				<FlowDots player={stage.player} links={recipe?.links ?? []} />
+				{#if recipe?.takes.length}
+					<div class="end">
+						{#each recipe.takes as flow (flow)}<i class={['lane', flow]}></i>{/each}
+						<p>
+							{recipe.takes
+								.map((flow) => (flow === 'notes' ? m.notes_in() : m.sound_in()))
+								.join(', ')}
+						</p>
+					</div>
+				{/if}
+				<ol
+					onfocusin={(event) => (lastLine = (event.target as HTMLElement).dataset.line ?? lastLine)}
+				>
+					{#each box.lines as line, index (line.id)}
+						<LineRow
+							{stage}
+							{box}
+							{line}
+							number={index + 1}
+							hint={recipe?.hints.get(line.id)}
+							lanes={lanes[index]}
+							{focusLine}
+							bind:drop
+						/>
+					{/each}
+				</ol>
+				<div class="add">
+					{#if recipe?.gives}<i class={recipe.gives}></i>{/if}
+					<button
+						type="button"
+						onclick={() => focusLine(editor.addLines(box, box.lines.length, ['']).id)}
+					>
+						<Plus size={20} aria-hidden="true" />{m.add_line()}
+					</button>
+				</div>
+				{#if recipe?.gives}
+					<div class="end">
+						<p>{recipe.gives === 'notes' ? m.notes_out() : m.sound_out()}</p>
+						<i class={['lane', recipe.gives]}></i>
+					</div>
+				{/if}
+			</div>
 		</div>
+		{#if recipe?.gives}
+			<i class={['socket', 'out', recipe.gives]} data-node={outputOf(box.id)}></i>
+		{/if}
 	</div>
 	<!-- The help is always at the same place, so that nothing moves when the cursor goes to a different line. -->
 	<p class="help">
@@ -205,42 +227,18 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
-		margin: 10px 10px 10px 0;
-		overflow: hidden;
-		background: var(--card);
-		border: 3px solid var(--ink);
-		border-radius: 16px;
-		box-shadow: 0 4px 14px #23252f33;
-	}
-	header {
-		display: flex;
-		gap: 10px;
-		padding: 10px 14px;
-		margin-bottom: 10px;
-		background: var(--active);
-		border-bottom: 3px solid var(--ink);
-	}
-	header input {
-		flex: 1;
-		min-width: 0;
-		padding: 0 8px;
-		font: 700 20px system-ui;
-		color: inherit;
-		background: none;
-		border: 0;
-		border-bottom: 2px solid var(--ink);
-	}
-	header input::placeholder {
-		color: inherit;
-		opacity: 1;
+		padding: 12px 14px 0;
+		background: var(--bench);
+		border-left: 3px solid var(--ink);
 	}
 	.words {
-		padding: 0 14px;
+		padding-bottom: 28px;
 	}
 	[role='tablist'] {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: 6px;
+		margin-bottom: 8px;
 	}
 	[role='tab'] {
 		flex: 1;
@@ -250,9 +248,6 @@
 		font-size: 15px;
 		line-height: 1.1;
 		background: var(--soft);
-		border-color: var(--flow);
-		border-bottom: 0;
-		border-radius: 10px 10px 0 0;
 	}
 	.sound {
 		--flow: var(--sound);
@@ -264,13 +259,15 @@
 	}
 	/* The sockets on the canvas have the same shapes, so the color is not the only difference. */
 	i {
+		background: var(--flow);
+	}
+	[role='tab'] i {
 		width: 10px;
 		height: 10px;
-		background: var(--flow);
 		border-radius: 50%;
 	}
-	.notes i {
-		border-radius: 2px;
+	[role='tab'].notes i {
+		border-radius: 0;
 	}
 	[aria-selected='true'],
 	[aria-selected='true']:hover:not(:disabled) {
@@ -284,12 +281,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-content: start;
-		gap: 5px;
-		min-height: 86px;
-		padding: 8px;
-		background: var(--soft);
-		border-top: 4px solid var(--flow);
-		border-radius: 0 0 10px 10px;
+		gap: 6px;
+		min-height: 70px;
 	}
 	#word-list button {
 		min-height: 32px;
@@ -298,35 +291,63 @@
 		font:
 			15px ui-monospace,
 			monospace;
-		border: 1.5px solid var(--flow);
+		background: var(--soft);
 		border-radius: 8px;
 	}
-	.help {
-		min-height: 46px;
-		margin: 0;
-		padding: 10px 14px;
-		border-top: 2px solid var(--line);
+	@media (hover: hover) {
+		#word-list button:hover {
+			background: var(--card);
+		}
+	}
+	.frame {
+		--lane-notes: 67px;
+		--lane-sound: 87px;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
+		background: var(--card);
+		border: 3px solid var(--ink);
+	}
+	header {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 12px 8px 8px 10px;
+		border-bottom: 3px solid var(--ink);
+	}
+	header > :global(svg) {
+		flex: none;
+	}
+	header input {
+		flex: 1;
+		min-width: 0;
+		min-height: var(--press);
+		padding: 0 6px;
+		font: 700 20px system-ui;
+		color: inherit;
+		background: none;
+		border: 0;
+	}
+	header input::placeholder {
+		color: inherit;
+		opacity: 1;
+	}
+	header button {
+		background: var(--card);
 	}
 	.recipe {
-		flex: 1;
 		min-height: 0;
 		overflow: auto;
-		padding: 8px 14px 24px;
+	}
+	.inside {
+		position: relative;
+		padding-right: 6px;
 	}
 	ol {
 		list-style: none;
 		margin: 0;
 		padding: 0;
-	}
-	/* The box from the inside, with the same sockets on its edge as on the canvas. */
-	.inside {
-		--lane-notes: 67px;
-		--lane-sound: 87px;
-		position: relative;
-		margin: 14px 0;
-		padding-right: 6px;
-		border: 3px solid var(--ink);
-		border-radius: 14px;
 	}
 	.end {
 		position: relative;
@@ -334,80 +355,64 @@
 	}
 	.end p {
 		margin: 0;
-		padding: 10px 0 0 108px;
+		padding: 9px 0 9px 108px;
 		font-weight: 600;
 	}
-	.out p {
-		padding: 6px 0 10px 108px;
-	}
-	.end i {
+	.end i,
+	.add i,
+	.socket {
 		position: absolute;
 		left: var(--lane-sound);
-		background: var(--flow);
 	}
-	.end .notes {
+	.end .notes,
+	.add .notes,
+	.socket.notes {
 		left: var(--lane-notes);
 	}
-	.end .lane {
+	.end i,
+	.add i {
 		top: 0;
 		bottom: 0;
 		width: 5px;
-		height: auto;
 		margin-left: -2.5px;
-		border-radius: 0;
 	}
-	.end .socket {
+	.socket {
 		z-index: 1;
-		top: -13px;
 		width: 22px;
 		height: 22px;
 		margin-left: -11px;
 		border: 3px solid var(--card);
 		outline: 2px solid var(--ink);
+		border-radius: 50%;
 	}
-	.end .notes.socket {
-		border-radius: 3px;
+	.socket.notes {
+		border-radius: 0;
 	}
-	.out .socket {
-		top: auto;
+	.in {
+		top: -13px;
+	}
+	.out {
 		bottom: -13px;
 	}
 	.add {
 		position: relative;
-		padding: 4px 0 6px 98px;
+		padding: 4px 0 6px 106px;
 	}
-	/* What the box gives goes past the button. */
-	.add i {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: var(--lane-sound);
-		width: 5px;
-		height: auto;
-		margin-left: -2.5px;
-		border-radius: 0;
-	}
-	.add i.notes {
-		left: var(--lane-notes);
+	.help {
+		min-height: 46px;
+		margin: 24px 0 0;
+		padding: 0 0 10px;
 	}
 	@media (max-width: 860px), (max-height: 500px) {
 		section {
 			position: absolute;
 			inset: 0;
 			z-index: 5;
-			margin: 0;
+			padding: 6px 8px 0;
 			border: 0;
-			border-radius: 0;
-		}
-		header,
-		.help {
-			padding: 6px 10px;
-		}
-		.help {
-			min-height: 36px;
 		}
 		.words {
-			padding: 0 8px;
+			padding-bottom: 20px;
 		}
 		#word-list {
 			flex-wrap: nowrap;
@@ -419,8 +424,19 @@
 			flex: none;
 			min-height: var(--press);
 		}
-		.recipe {
-			padding: 4px 8px 16px;
+		.help {
+			min-height: 30px;
+			margin-top: 18px;
+			padding-bottom: 6px;
+		}
+	}
+	/* A phone on its side has little height, so all of it moves together. */
+	@media (max-height: 500px) {
+		section {
+			overflow: auto;
+		}
+		.frame {
+			flex: none;
 		}
 	}
 </style>

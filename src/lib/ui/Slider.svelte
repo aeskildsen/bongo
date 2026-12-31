@@ -51,7 +51,7 @@
 	}
 	.strong {
 		font-weight: 700;
-		border-top: 2px solid var(--paper);
+		border-top: 2px solid var(--plain);
 	}
 	.value {
 		text-align: right;

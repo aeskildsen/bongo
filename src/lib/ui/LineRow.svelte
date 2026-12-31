@@ -301,7 +301,7 @@
 		gap: 4px;
 	}
 	.plain {
-		border-color: transparent;
+		background: none;
 		touch-action: none;
 	}
 	/* The lanes start at the inside of the frame. The frame sets their places. */
@@ -338,7 +338,6 @@
 		width: 22px;
 		height: 5px;
 		background: var(--notes);
-		border-radius: 3px 0 0 3px;
 	}
 	.sign {
 		position: absolute;
@@ -357,7 +356,7 @@
 	}
 	.sign.notes {
 		background: var(--notes);
-		border-radius: 4px;
+		border-radius: 0;
 	}
 	input {
 		flex: 1;
@@ -377,17 +376,14 @@
 	}
 	.picture {
 		padding: 0 4px;
-		border-color: var(--line);
 	}
 	.unfolded {
-		background: #fff3c4;
 		border-color: var(--ink);
 	}
 	.fold {
 		margin: 6px 0 6px 98px;
 		padding: 10px 14px;
 		background: var(--paper);
-		border-radius: 10px;
 	}
 	.hint {
 		margin: 2px 0 4px 106px;

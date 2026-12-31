@@ -160,7 +160,6 @@
 		padding: 16px;
 		color: inherit;
 		border: 3px solid var(--ink);
-		border-radius: 14px;
 	}
 	dialog::backdrop {
 		background: #23252f99;
@@ -180,7 +179,6 @@
 	.new {
 		width: 100%;
 		margin: 14px 0 10px;
-		border-style: dashed;
 	}
 	ul {
 		display: grid;
@@ -202,9 +200,8 @@
 	input {
 		font: 700 16px system-ui;
 		color: inherit;
-		background: #fff3c4;
+		background: var(--card);
 		border: 3px solid var(--ink);
-		border-radius: 10px;
 	}
 	[role='status']:not(:empty) {
 		margin-top: 12px;

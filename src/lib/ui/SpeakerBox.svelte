@@ -85,7 +85,6 @@
 	canvas {
 		display: block;
 		width: 100%;
-		border-radius: 8px;
 	}
 	meter {
 		width: 100%;

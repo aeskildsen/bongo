@@ -12,6 +12,7 @@ import {
 	type Rect
 } from './geometry.ts';
 import { innerWidth } from 'svelte/reactivity/window';
+import { colorValue } from './colors.ts';
 import { hasKeys } from './faces.ts';
 import { narrow, touch } from './screen.ts';
 
@@ -76,6 +77,17 @@ export class Stage {
 	widthOf(id: string): number {
 		const box = this.editor.box(id);
 		return box && hasKeys(box) ? this.keysWidth : BOX_WIDTH;
+	}
+
+	/** The color of the header of a box: the one that a person chose, or else that of its flow. */
+	colorOf(id: string): string {
+		return colorValue(this.editor.box(id)?.color ?? '') ?? this.flowColorOf(id);
+	}
+
+	/** The color for data or for sound. It shows what the box gives. */
+	flowColorOf(id: string): string {
+		const flow = this.editor.gives(id);
+		return flow ? `var(--${flow}-soft)` : 'var(--plain)';
 	}
 
 	rects(): Rect[] {
