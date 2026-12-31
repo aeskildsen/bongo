@@ -61,9 +61,9 @@
 		position: absolute;
 		width: 16px;
 		height: 16px;
-		margin: -8px;
+		margin: calc(-1 * var(--space-3));
 		background: var(--notes);
-		border: 3px solid var(--card);
+		border: var(--stroke) solid var(--card);
 		border-radius: 50%;
 		animation: go linear both;
 	}

@@ -1,6 +1,6 @@
 <!-- The cables. A sound cable has the shape of its sound. A note cable has a dot for each note. -->
 <script lang="ts">
-	import X from '@lucide/svelte/icons/x';
+	import Trash from '@lucide/svelte/icons/trash';
 	import { m } from '#lib/paraglide/messages.js';
 	import { SPEAKER } from '#lib/patch/patch.js';
 	import { outputOf } from '#lib/recipe/recipe.js';
@@ -176,7 +176,7 @@
 {#each cables as cable (cable.key)}
 	<button
 		type="button"
-		class={['icon', 'remove', { shown: hovered === cable.key || !cable.fits }]}
+		class={['icon', 'flat', 'remove', { shown: hovered === cable.key || !cable.fits }]}
 		style:left="{cable.button.x}px"
 		style:top="{cable.button.y}px"
 		data-remove={cable.key}
@@ -186,7 +186,7 @@
 		onpointerleave={leave}
 		onclick={once(() => remove(cable))}
 	>
-		<X aria-hidden="true" />
+		<Trash aria-hidden="true" />
 	</button>
 {/each}
 
@@ -233,7 +233,7 @@
 	.remove {
 		position: absolute;
 		translate: -50% -50%;
-		background: var(--card);
+		--face: var(--card);
 		border-color: var(--ink);
 		border-radius: 50%;
 		opacity: 0;

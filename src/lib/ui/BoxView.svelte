@@ -20,6 +20,7 @@
 	import StepBars from './StepBars.svelte';
 	import BoxFrame from './BoxFrame.svelte';
 	import Keyboard from './Keyboard.svelte';
+	import IconButton from './IconButton.svelte';
 	import Slider from './Slider.svelte';
 	import { splash } from './splash.ts';
 	import type { Stage } from './stage.svelte.ts';
@@ -89,60 +90,37 @@
 	{#snippet tools()}
 		{#if keysLine}
 			<!-- A press here does not take the focus from the keys, so the letters continue to play. -->
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.octave_down()}
-				title={m.octave_down()}
+			<IconButton
+				icon={Minus}
+				label={m.octave_down()}
 				disabled={stage.octaveOf(keysLine) <= OCTAVES.min}
 				onmousedown={(event) => event.preventDefault()}
 				onclick={() => stage.shiftOctave(keysLine, -1)}
-			>
-				<Minus aria-hidden="true" />
-			</button>
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.octave_up()}
-				title={m.octave_up()}
+			/>
+			<IconButton
+				icon={Plus}
+				label={m.octave_up()}
 				disabled={stage.octaveOf(keysLine) >= OCTAVES.max}
 				onmousedown={(event) => event.preventDefault()}
 				onclick={() => stage.shiftOctave(keysLine, 1)}
-			>
-				<Plus aria-hidden="true" />
-			</button>
+			/>
 		{/if}
 		{#if editor.takes(box.id).includes('notes') && !drum}
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.poke({ name: boxName(box) })}
-				title={m.poke({ name: boxName(box) })}
+			<IconButton
+				icon={Pointer}
+				label={m.poke({ name: boxName(box) })}
 				onclick={() => stage.player.poke(inputOf(box.id, 'notes'))}
-			>
-				<Pointer aria-hidden="true" />
-			</button>
+			/>
 		{/if}
-		<button
-			type="button"
-			class={['icon', { opened }]}
-			aria-label={m.open_box({ name: boxName(box) })}
-			title={m.open_box({ name: boxName(box) })}
+		<IconButton
+			icon={Code}
+			label={m.open_box({ name: boxName(box) })}
+			class={{ chosen: opened }}
 			aria-expanded={opened}
 			data-open={box.id}
 			onclick={() => (stage.opened = opened ? null : box.id)}
-		>
-			<Code aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.remove_box({ name: boxName(box) })}
-			title={m.remove_box({ name: boxName(box) })}
-			onclick={remove}
-		>
-			<Trash aria-hidden="true" />
-		</button>
+		/>
+		<IconButton icon={Trash} label={m.remove_box({ name: boxName(box) })} onclick={remove} />
 	{/snippet}
 	{#if keysLine}<div in:splash><Keyboard {stage} line={keysLine} {first} /></div>{/if}
 	{#if metro && !beat}<div in:splash><Pendulum player={stage.player} line={metro.id} /></div>{/if}
@@ -191,15 +169,13 @@
 </BoxFrame>
 
 <style>
-	.opened {
-		border-color: var(--ink);
-	}
 	.wrong {
+		--face: var(--card);
+		--face-hover: var(--card);
 		width: 100%;
 		justify-content: start;
 		color: var(--bad);
 		border-color: var(--bad);
-		background: var(--card);
 		overflow-wrap: anywhere;
 		text-align: left;
 	}

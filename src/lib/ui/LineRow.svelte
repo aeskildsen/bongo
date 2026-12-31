@@ -3,7 +3,7 @@
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import Plus from '@lucide/svelte/icons/plus';
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
-	import X from '@lucide/svelte/icons/x';
+	import Trash from '@lucide/svelte/icons/trash';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Box, Line } from '#lib/patch/patch.js';
 	import { parseLine, placeOfNumber, valuesOf, writeBeats, splitExtra } from '#lib/recipe/line.js';
@@ -15,6 +15,7 @@
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
 	import EnvelopeEditor from './EnvelopeEditor.svelte';
+	import IconButton from './IconButton.svelte';
 	import { LastNumber, StepLight } from './lights.svelte.ts';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
@@ -175,44 +176,33 @@
 	{#if lane?.above}<i class="lane above"></i>{/if}
 	{#if lane?.below}<i class="lane below"></i>{/if}
 	<div class="line">
-		<button
-			type="button"
-			class="icon plain"
-			aria-label={m.move_line({ number })}
-			title={m.move_line({ number })}
+		<IconButton
+			icon={GripVertical}
+			label={m.move_line({ number })}
+			class="flat"
 			aria-expanded={moving}
 			onpointerdown={drag}
 			onkeydown={gripKeydown}
-		>
-			<GripVertical aria-hidden="true" />
-		</button>
+		/>
 		{#if moving}
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.move_up()}
-				title={m.move_up()}
+			<IconButton
+				icon={ArrowUp}
+				label={m.move_up()}
 				disabled={index === 0}
 				onclick={() => editor.moveLine(box, line, index - 1)}
-			>
-				<ArrowUp aria-hidden="true" />
-			</button>
-			<button
-				type="button"
-				class="icon"
-				aria-label={m.move_down()}
-				title={m.move_down()}
+			/>
+			<IconButton
+				icon={ArrowDown}
+				label={m.move_down()}
 				disabled={number === box.lines.length}
 				onclick={() => editor.moveLine(box, line, index + 1)}
-			>
-				<ArrowDown aria-hidden="true" />
-			</button>
+			/>
 		{/if}
 		<span class="place" data-node={line.id}>
 			{#if word?.takes === 'notes' && word.gives === 'sound'}<i class="branch"></i>{/if}
 			<button
 				type="button"
-				class={['sign', word?.gives ?? 'empty']}
+				class={['sign', 'flat', word?.gives ?? 'empty']}
 				data-sound={word?.gives === 'sound' ? line.id : undefined}
 				aria-label={m.change_word({ number })}
 				title={m.change_word({ number })}
@@ -261,7 +251,7 @@
 		{#if word?.settings.length}
 			<button
 				type="button"
-				class={['icon', 'picture', { unfolded }]}
+				class={['icon', 'picture', { chosen: unfolded }]}
 				aria-label={m.settings({ word: parsed.word })}
 				title={m.settings({ word: parsed.word })}
 				aria-expanded={unfolded}
@@ -270,22 +260,20 @@
 				<SettingsPicture {settings} />
 			</button>
 		{/if}
-		<button
-			type="button"
-			class="icon plain"
-			aria-label={m.remove_line({ number })}
-			title={m.remove_line({ number })}
+		<IconButton
+			icon={Trash}
+			label={m.remove_line({ number })}
+			size={20}
+			class="flat"
 			onclick={once(() => {
 				const next = box.lines[index + 1] ?? box.lines[index - 1];
 				editor.removeLine(box, line);
 				focusLine((next ?? box.lines[0]).id);
 			})}
-		>
-			<X aria-hidden="true" />
-		</button>
+		/>
 	</div>
 	{#if unfolded && word?.settings.length}
-		<div class="fold">
+		<div class="fold display">
 			{#if 'start' in settings}
 				<EnvelopeEditor player={stage.player} line={line.id} {settings} {change} />
 			{:else}
@@ -303,7 +291,7 @@
 			{/if}
 		</div>
 	{/if}
-	{#if word?.pattern}<div class="fold"><BeatRow {stage} {line} /></div>{/if}
+	{#if word?.pattern}<div class="fold display"><BeatRow {stage} {line} /></div>{/if}
 	<p id="hint-{line.id}" class={['hint', { shown: hint && hint.kind !== 'replaced', news }]}>
 		{#if hint?.kind === 'unknown-word'}
 			{#if wrong}{m.hint_unknown({ word: hint.word })}{/if}
@@ -328,7 +316,7 @@
 	{#if number < box.lines.length}
 		<button
 			type="button"
-			class={['insert', word?.gives]}
+			class={['insert', 'flat', word?.gives]}
 			aria-label={m.insert_after({ number })}
 			title={m.insert_after({ number })}
 			onmousedown={(event) => event.preventDefault()}
@@ -344,7 +332,8 @@
 		position: relative;
 		/* The margins stay inside, so that the lanes have no holes. */
 		display: flow-root;
-		border-left: 6px solid transparent;
+		--mark: 6px;
+		border-left: var(--mark) solid transparent;
 	}
 	.wrong {
 		border-color: var(--bad);
@@ -361,18 +350,17 @@
 	.line {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--space-2);
 	}
-	.plain {
-		background: none;
+	.line > :global(.flat) {
+		color: var(--quiet);
 		touch-action: none;
 	}
 	/* The lane of the data. The frame sets its place. */
 	.lane {
 		position: absolute;
-		left: calc(var(--lane-notes) - 6px);
+		left: calc(var(--lane-notes) - 8.5px);
 		width: 5px;
-		margin-left: -2.5px;
 		background: var(--notes);
 	}
 	.above {
@@ -400,6 +388,8 @@
 	}
 	/* The word of the line as a picture, or the last number. A press changes the word. */
 	.sign {
+		--face: none;
+		--face-hover: none;
 		position: absolute;
 		left: 0;
 		width: 26px;
@@ -408,7 +398,7 @@
 		min-height: 0;
 		padding: 0;
 		border: 0;
-		color: #fff;
+		color: var(--on-strong);
 	}
 	/* A finger needs more place than the picture. */
 	.sign::before {
@@ -416,26 +406,28 @@
 		position: absolute;
 		inset: -4px -6px;
 	}
-	.sign.sound,
-	.sign.sound:hover {
+	.sign.sound {
+		--face: var(--sound);
+		--face-hover: var(--sound);
 		left: 20px;
-		background: var(--sound);
 		border-radius: 50%;
 	}
-	.sign.notes,
-	.sign.notes:hover {
-		background: var(--notes);
-		border-radius: 5px;
+	.sign.notes {
+		--face: var(--notes);
+		--face-hover: var(--notes);
+		border-radius: var(--round-small);
 	}
 	.sign.empty {
 		left: 10px;
 		color: var(--ink);
 	}
 	.sign[aria-expanded='true'] {
-		outline: 3px solid var(--ink);
+		outline: var(--stroke) solid var(--ink);
+		outline-offset: 1px;
 	}
 	/* It is between two lines, on the lane. It shows only near the pointer, so that the recipe is calm. */
 	.insert {
+		--face: var(--card);
 		position: absolute;
 		z-index: 1;
 		/* In the middle between two signs. */
@@ -448,7 +440,6 @@
 		padding: 0;
 		border-radius: 50%;
 		border-color: var(--ink);
-		background: var(--card);
 		opacity: 0;
 	}
 	.insert.sound {
@@ -459,15 +450,18 @@
 		opacity: 1;
 	}
 	.sign b {
-		font-size: 13px;
+		font-size: var(--text-tiny);
 	}
+	/* Five characters must fit in the sign. */
 	.sign .long {
-		font-size: 10px;
+		letter-spacing: -0.06em;
+		font-weight: 600;
 	}
 	/* An empty sign: the number that leaves this line does nothing. */
 	.replaced .sign.notes {
+		--face: var(--card);
+		--face-hover: var(--card);
 		color: var(--ink);
-		background: var(--card);
 		box-shadow: inset 0 0 0 3px var(--notes);
 	}
 	.replaced input {
@@ -484,9 +478,7 @@
 		position: absolute;
 		inset: 0 8px;
 		overflow: hidden;
-		font:
-			18px ui-monospace,
-			monospace;
+		font: var(--text-code) var(--font-code);
 	}
 	.steps i {
 		position: absolute;
@@ -500,32 +492,28 @@
 		position: relative;
 		width: 100%;
 		min-height: var(--press);
-		padding: 0 8px;
-		font:
-			18px ui-monospace,
-			monospace;
+		padding: 0 var(--space-3);
+		font: var(--text-code) var(--font-code);
 		color: inherit;
 		background: none;
 		border: 0;
-		border-bottom: 2px solid var(--line);
+		border-bottom: var(--stroke) solid var(--line);
 	}
 	.wrong input {
 		border-color: var(--bad);
 	}
 	.picture {
-		padding: 0 4px;
-	}
-	.unfolded {
-		border-color: var(--ink);
+		padding: 0 var(--space-2);
 	}
 	.fold {
-		margin: 6px 0 6px 98px;
-		padding: 10px 14px;
-		background: var(--paper);
+		/* On a phone, the lanes go behind it. */
+		position: relative;
+		z-index: 3;
+		margin: var(--space-3) 0 var(--space-3) calc(var(--beside-lanes) - var(--space-3));
+		padding: var(--space-3) var(--space-4);
 	}
 	.hint {
-		margin: 2px 0 4px 106px;
-		font-size: 15px;
+		margin: var(--space-1) 0 var(--space-2) var(--beside-lanes);
 		color: var(--quiet);
 	}
 	/* The place of the hint does not change its height, so that nothing moves below the pointer. */
@@ -534,7 +522,7 @@
 	}
 	/* The place is always there, so that nothing moves when the text comes. */
 	.replaced .hint {
-		margin-block: 0 2px;
+		margin-block: 0 var(--space-1);
 		visibility: hidden;
 	}
 	.replaced:hover .hint,
@@ -548,17 +536,16 @@
 	.small {
 		min-height: 32px;
 		min-width: 32px;
-		padding: 0 8px;
-		border-radius: 8px;
+		padding: 0 var(--space-3);
 	}
 	@media (max-width: 540px) {
 		.fold {
-			margin-left: 40px;
-			padding: 8px;
+			margin-left: calc(var(--beside-lanes) - 66px);
+			padding: var(--space-3);
 		}
 		.hint {
-			margin-left: 88px;
-			font-size: 14px;
+			margin-left: calc(var(--beside-lanes) - 18px);
+			font-size: var(--text-small);
 		}
 	}
 </style>

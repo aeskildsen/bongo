@@ -104,7 +104,7 @@
 		{#each shown as code, key (code)}
 			<button
 				type="button"
-				class={['key', { black: isBlack(key), down: down.includes(key) }]}
+				class={['key', 'flat', { black: isBlack(key), down: down.includes(key) }]}
 				style:left="{(keyPlace(key) * 100) / whites}%"
 				style:width="{(isBlack(key) ? 68 : 100) / whites}%"
 				tabindex={key === current ? 0 : -1}
@@ -127,58 +127,54 @@
 
 <style>
 	.keyboard {
-		margin: 6px 0;
+		margin: var(--space-3) 0;
 	}
 	/* Design rule 22: it is clear that the letters now play notes. */
 	.listens {
 		background: var(--active);
-		outline: 6px solid var(--active);
-		box-shadow: 0 0 0 8px var(--ink);
+		--ring: 5px;
+		outline: var(--ring) solid var(--active);
+		box-shadow: 0 0 0 7px var(--active-edge);
 	}
 	.keys {
 		position: relative;
 		height: 96px;
 	}
 	.key {
+		--face: var(--card);
+		--face-hover: var(--button-hover);
 		position: absolute;
 		height: 100%;
 		min-width: 0;
-		padding: 0 0 4px;
+		padding: 0 0 var(--space-2);
 		flex-direction: column;
 		justify-content: end;
 		gap: 0;
-		background: var(--card);
 		border-color: var(--ink);
-		border-radius: 0 0 6px 6px;
+		border-radius: 0 0 var(--round-small) var(--round-small);
 		touch-action: none;
 	}
 	.black {
+		--face: var(--ink);
+		--face-hover: var(--main-hover);
 		z-index: 1;
 		height: 62%;
-		background: var(--ink);
-		color: #fff;
+		color: var(--on-strong);
 	}
-	.black:hover:not(.down) {
-		background: var(--ink);
-	}
-	@media (hover: hover) {
-		.black:hover:not(.down) {
-			background: #4a4f60;
-		}
-	}
-	.key.down,
-	.key.down:hover {
-		background: #ff9d3c;
+	.key.down {
+		--face: var(--notes-lit);
+		--face-hover: var(--notes-lit);
 		color: var(--ink);
 	}
 	.key:focus-visible {
 		outline-offset: -6px;
+		box-shadow: none;
 	}
 	kbd {
-		font: 700 14px/1.1 system-ui;
+		font: 700 var(--text-small) / 1.1 var(--font);
 	}
 	small {
-		font-size: 12px;
+		font-size: var(--text-tiny);
 		line-height: 1.2;
 	}
 	/* On a phone the keys need all the width, and there are no letters to press. */
@@ -190,7 +186,7 @@
 			display: none;
 		}
 		small {
-			font-size: 14px;
+			font-size: var(--text-small);
 		}
 	}
 </style>

@@ -12,13 +12,7 @@
 	label {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--space-3);
 		min-height: 24px;
-	}
-	input {
-		width: 20px;
-		height: 20px;
-		margin: 0;
-		accent-color: var(--ink);
 	}
 </style>

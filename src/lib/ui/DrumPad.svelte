@@ -54,12 +54,11 @@
 
 <style>
 	button {
+		--face: var(--well);
+		--face-hover: var(--button-hover);
 		display: block;
 		width: 100%;
-		padding: 4px;
-		border-color: transparent;
-		background: var(--paper);
-		touch-action: manipulation;
+		padding: var(--space-2);
 	}
 	svg {
 		display: block;

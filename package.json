@@ -16,7 +16,8 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test": "vitest run",
-		"test:browser": "playwright test"
+		"test:browser": "playwright test",
+		"screens": "node scripts/screens.ts"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.1",

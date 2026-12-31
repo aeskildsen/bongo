@@ -5,8 +5,10 @@
 <script lang="ts">
 	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
-	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
+	import { findWord, WORDS, type Category, type Flow } from '#lib/recipe/words.js';
 	import { once } from './press.ts';
+	import IconButton from './IconButton.svelte';
+	import Socket from './Socket.svelte';
 	import WordPicture from './WordPicture.svelte';
 
 	interface Props {
@@ -26,6 +28,7 @@
 		['change-sound', m.change_sound]
 	];
 	const about = (name: string) => (m as unknown as Record<string, () => string>)[`short_${name}`]();
+	const flowOf = (category: Category) => category.split('-')[1] as Flow;
 	const wordsOf = (category: Category) =>
 		Object.keys(WORDS).filter((name) => WORDS[name].category === category);
 
@@ -45,7 +48,7 @@
 
 <!-- The keys on the buttons in here do the same as a click. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="picker" onmousedown={keepFocus}>
+<div class="picker display" onmousedown={keepFocus}>
 	<div class="top">
 		<div role="tablist" tabindex="-1" aria-label={m.words()} onkeydown={tabKeydown}>
 			{#each groups as [category, title] (category)}
@@ -56,25 +59,17 @@
 					aria-selected={category === shown}
 					aria-controls="word-list"
 					tabindex={category === shown ? 0 : -1}
-					class={category.split('-')[1]}
+					class={['flat', flowOf(category)]}
 					onclick={() => (shown = category)}
 				>
 					{title()}
-					<i></i>
+					<Socket flow={flowOf(category)} size={10} />
 				</button>
 			{/each}
 		</div>
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.hide_words()}
-			title={m.hide_words()}
-			onclick={close}
-		>
-			<X aria-hidden="true" />
-		</button>
+		<IconButton icon={X} label={m.hide_words()} class="flat" onclick={close} />
 	</div>
-	<div id="word-list" role="tabpanel" class={shown.split('-')[1]} aria-labelledby="tab-{shown}">
+	<div id="word-list" role="tabpanel" class={flowOf(shown)} aria-labelledby="tab-{shown}">
 		{#each wordsOf(shown) as name (name)}
 			<button type="button" aria-pressed={name === word} onclick={once(() => choose(name))}>
 				<span class="picture"><WordPicture word={name} size={26} /></span>
@@ -90,33 +85,18 @@
 		position: relative;
 		z-index: 3;
 		display: grid;
-		gap: 8px;
-		padding: 10px;
-		background: var(--paper);
+		gap: var(--space-3);
+		padding: var(--space-3);
 	}
 	.top {
 		display: flex;
-		gap: 4px;
-	}
-	.top .icon {
-		background: none;
+		gap: var(--space-2);
 	}
 	[role='tablist'] {
 		flex: 1;
 		min-width: 0;
 		display: flex;
-		gap: 4px;
-	}
-	[role='tab'] {
-		flex: 1;
-		flex-direction: column;
-		gap: 3px;
-		min-width: 0;
-		padding: 0 4px;
-		font-size: 14px;
-		line-height: 1.1;
-		background: var(--soft);
-		border-color: var(--flow);
+		gap: var(--space-2);
 	}
 	.sound {
 		--flow: var(--sound);
@@ -126,37 +106,36 @@
 		--flow: var(--notes);
 		--soft: var(--notes-soft);
 	}
-	/* The sockets on the canvas have the same shapes, so the color is not the only difference. */
-	i {
-		width: 10px;
-		height: 10px;
-		background: var(--flow);
-		border-radius: 50%;
+	[role='tab'] {
+		--face: var(--soft);
+		--face-hover: var(--card);
+		flex: 1;
+		flex-direction: column;
+		gap: var(--space-2);
+		min-width: 0;
+		padding: 0 var(--space-1);
+		font-size: var(--text-small);
+		line-height: 1.1;
+		border-color: var(--flow);
 	}
-	.notes i {
-		border-radius: 0;
-	}
-	[aria-selected='true'],
-	[aria-selected='true']:hover:not(:disabled) {
-		background: var(--flow);
-		color: #fff;
-	}
-	[aria-selected='true'] i {
-		background: #fff;
+	[role='tab'][aria-selected='true'] {
+		--face: var(--flow);
+		--face-hover: var(--flow);
+		color: var(--on-strong);
 	}
 	#word-list {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-		gap: 6px;
+		gap: var(--space-3);
 	}
 	#word-list button {
+		--face: var(--card);
+		--face-hover: var(--soft);
 		justify-content: start;
-		gap: 10px;
 		min-width: 0;
 		min-height: 52px;
-		padding: 4px 8px;
+		padding: var(--space-2) var(--space-3);
 		text-align: left;
-		background: var(--card);
 	}
 	.picture {
 		flex: none;
@@ -168,22 +147,15 @@
 		min-width: 0;
 		line-height: 1.15;
 	}
+	b {
+		font-weight: 700;
+	}
 	small {
-		font-size: 13px;
+		font-size: var(--text-small);
 		font-weight: 400;
-		color: var(--quiet);
 	}
-	@media (hover: hover) {
-		#word-list button:hover {
-			background: var(--soft);
-		}
-	}
-	#word-list [aria-pressed='true'],
-	#word-list [aria-pressed='true']:hover {
-		background: var(--soft);
+	#word-list [aria-pressed='true'] {
+		--face: var(--soft);
 		border-color: var(--flow);
-	}
-	[aria-pressed='true'] small {
-		color: var(--ink);
 	}
 </style>

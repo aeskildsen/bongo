@@ -5,6 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Line } from '#lib/patch/patch.js';
 	import { parseLine, withStep } from '#lib/recipe/line.js';
+	import IconButton from './IconButton.svelte';
 	import { StepLight } from './lights.svelte.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -47,71 +48,61 @@
 		{/each}
 	</div>
 	<div class="length">
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.fewer_steps()}
-			title={m.fewer_steps()}
+		<IconButton
+			icon={Minus}
+			label={m.fewer_steps()}
 			disabled={steps.length < 2}
 			onclick={() => set(steps.length - 1, '')}
-		>
-			<Minus aria-hidden="true" />
-		</button>
-		<button
-			type="button"
-			class="icon"
-			aria-label={m.more_steps()}
-			title={m.more_steps()}
+		/>
+		<IconButton
+			icon={Plus}
+			label={m.more_steps()}
 			disabled={steps.length >= MOST_STEPS}
 			onclick={() => set(steps.length, '-')}
-		>
-			<Plus aria-hidden="true" />
-		</button>
+		/>
 	</div>
 </div>
 
 <style>
 	.row {
-		margin-bottom: 6px;
+		margin-bottom: var(--space-3);
 	}
 	.squares {
 		display: grid;
 		grid-template-columns: repeat(8, 1fr);
-		gap: 4px;
+		gap: var(--space-2);
 	}
 	.squares button {
+		--face: var(--card);
+		--face-hover: var(--button-hover);
 		min-width: 0;
-		min-height: var(--press);
 		padding: 0;
-		background: var(--card);
-		border-color: var(--ink);
-		border-radius: 6px;
+		border: var(--stroke-quiet) solid var(--line);
+		border-radius: var(--round-small);
 	}
 	/* Groups of four make the beats easy to see. */
 	.squares .other {
-		background: #dfe1d8;
+		--face: var(--line-soft);
 	}
-	.squares .on,
-	.squares .on:hover:not(:disabled) {
-		background: var(--notes);
+	.squares .on {
+		--face: var(--notes);
+		--face-hover: var(--notes);
 	}
+	/* The dark edge shows the place of the light also on an empty square. */
 	.squares .now {
 		position: relative;
-		border-color: var(--notes-lit);
+		border: var(--stroke) solid var(--ink);
 		box-shadow: var(--lift);
 		translate: 0 -2px;
 	}
-	.squares .now.on,
-	.squares .now.on:hover:not(:disabled) {
-		background: var(--notes-lit);
+	.squares .now.on {
+		--face: var(--notes-lit);
+		--face-hover: var(--notes-lit);
 	}
 	.length {
 		display: flex;
 		justify-content: end;
-		gap: 6px;
-		margin-top: 6px;
-	}
-	.length button {
-		min-height: var(--press);
+		gap: var(--space-2);
+		margin-top: var(--space-3);
 	}
 </style>

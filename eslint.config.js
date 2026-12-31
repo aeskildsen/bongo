@@ -4,6 +4,7 @@ import svelte from 'eslint-plugin-svelte';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import designTokens from './lint/design-tokens.js';
 import noRawText from './lint/no-raw-text.js';
 import { svelteConfig } from './vite.config.ts';
 
@@ -23,8 +24,9 @@ export default defineConfig(
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts'],
-		plugins: { bongo: { rules: { 'no-raw-text': noRawText } } },
+		plugins: { bongo: { rules: { 'design-tokens': designTokens, 'no-raw-text': noRawText } } },
 		rules: {
+			'bongo/design-tokens': 'error',
 			'bongo/no-raw-text': 'error',
 			// The accessibility warnings of the Svelte compiler are errors here.
 			'svelte/valid-compile': 'error',

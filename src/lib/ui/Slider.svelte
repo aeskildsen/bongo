@@ -1,6 +1,7 @@
 <script lang="ts">
 	import VolumeX from '@lucide/svelte/icons/volume-x';
 	import type { Flow, Param } from '#lib/recipe/words.js';
+	import Range from './Range.svelte';
 
 	interface Props {
 		label: string;
@@ -30,15 +31,14 @@
 
 <label class={{ strong }}>
 	<span {lang}>{label}</span>
-	<input
-		type="range"
-		class={flow}
+	<Range
 		min={range.min}
 		max={range.max}
 		step={range.step}
 		{value}
+		{flow}
+		{change}
 		aria-valuetext={shown}
-		oninput={(event) => change(+event.currentTarget.value)}
 	/>
 	<span class="value" aria-hidden="true">
 		{#if strong && value === 0}
@@ -54,12 +54,11 @@
 		display: grid;
 		grid-template-columns: 92px 1fr 4ch;
 		align-items: center;
-		gap: 8px;
-		font-size: 15px;
+		gap: var(--space-3);
 	}
 	.strong {
 		font-weight: 700;
-		border-top: 2px solid var(--plain);
+		border-top: var(--stroke) solid var(--line-soft);
 	}
 	.value {
 		text-align: right;
@@ -69,12 +68,5 @@
 		display: block;
 		margin-left: auto;
 		color: var(--bad);
-	}
-	input {
-		width: 100%;
-		min-width: 0;
-	}
-	.notes {
-		accent-color: var(--notes);
 	}
 </style>

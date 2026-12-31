@@ -1,5 +1,6 @@
 <!-- Each language has its own name in its own language, so that a person can always find theirs. -->
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Languages from '@lucide/svelte/icons/languages';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, locales, setLocale, type Locale } from '#lib/paraglide/runtime.js';
@@ -21,23 +22,38 @@
 			<option value={locale} lang={locale}>{m.language_name({}, { locale })}</option>
 		{/each}
 	</select>
+	<span class="arrow"><ChevronDown size={18} aria-hidden="true" /></span>
 </label>
 
 <style>
 	label {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--space-2);
 		margin-left: auto;
 	}
 	select {
+		/* Safari draws a menu in its own way without this. */
+		appearance: none;
 		min-height: var(--press);
-		padding: 0 8px;
+		padding: 0 calc(var(--space-6) + var(--space-3)) 0 var(--space-4);
 		font: inherit;
 		font-weight: 600;
 		color: inherit;
 		background: var(--button);
-		border: 2px solid transparent;
-		border-radius: 10px;
+		border: var(--stroke) solid transparent;
+		border-radius: var(--round-press);
+		box-shadow: var(--raised);
+	}
+	select:hover {
+		background: var(--button-hover);
+	}
+	.arrow {
+		display: flex;
+		width: 18px;
+		margin-left: calc(-1 * (var(--space-6) + var(--space-3)));
+		margin-right: var(--space-3);
+		/* A press on the arrow must reach the menu below it. */
+		pointer-events: none;
 	}
 </style>

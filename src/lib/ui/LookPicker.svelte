@@ -59,7 +59,7 @@
 {#snippet picture(name: string, index: number, Picture: LucideIcon)}
 	<button
 		type="button"
-		class="icon"
+		class={['icon', name === chosenPicture ? 'chosen' : 'flat']}
 		aria-label={pictureLabelOf(name)}
 		title={pictureLabelOf(name)}
 		aria-pressed={name === chosenPicture}
@@ -76,25 +76,17 @@
 	.look {
 		flex: none;
 		display: grid;
-		gap: 10px;
+		gap: var(--space-3);
 		max-height: 45dvh;
 		overflow: auto;
-		padding: 8px 10px;
-		border-bottom: 3px solid var(--ink);
+		padding: var(--space-3);
+		border-bottom: var(--stroke) solid var(--line-soft);
 	}
 	.colors,
 	.icons {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(var(--press), 1fr));
-		gap: 4px;
-	}
-	.icons button {
-		background: none;
-	}
-	@media (hover: hover) {
-		.icons button:hover {
-			background: var(--button-hover);
-		}
+		gap: var(--space-2);
 	}
 	[aria-pressed='true'] {
 		border-color: var(--ink);

@@ -18,6 +18,7 @@
 	import { follow } from './drag.ts';
 	import { iconOf } from './faces.ts';
 	import { BOX_WIDTH, freeSpot, type Point } from './geometry.ts';
+	import Socket from './Socket.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
 	let { stage, view }: { stage: Stage; view: HTMLElement | undefined } = $props();
@@ -128,7 +129,7 @@
 	<button
 		bind:this={button}
 		type="button"
-		class="new"
+		class="new main"
 		aria-expanded={shown}
 		aria-controls="shelf"
 		onclick={show}
@@ -137,20 +138,20 @@
 	</button>
 	<div id="shelf" class={['drawer', { hidden: dragged }]} hidden={!shown}>
 		<div class="groups">
-			<button type="button" class="group" data-kind={EMPTY} onclick={() => take(EMPTY)}>
+			<button type="button" class="group flat" data-kind={EMPTY} onclick={() => take(EMPTY)}>
 				<span class="shape" aria-hidden="true"><b class="in">?</b><b class="out">?</b></span>
 				{kindName(EMPTY)}
 			</button>
 			{#each groups as [group, title] (group)}
 				<button
 					type="button"
-					class={['group', { open: open === group }]}
+					class={['group', 'flat', { open: open === group }]}
 					data-group={group}
 					aria-expanded={open === group}
 					aria-controls="shelf-boxes"
 					onclick={() => (open = open === group ? null : group)}
 				>
-					<span class="shape" aria-hidden="true">{@render sockets(SHAPES[group])}</span>
+					<span class="shape" aria-hidden="true">{@render sockets(SHAPES[group], 9)}</span>
 					{title()}
 				</button>
 			{/each}
@@ -159,13 +160,13 @@
 			{#each open ? SHELF_GROUPS[open] : [] as box (box.name)}
 				<button
 					type="button"
-					class={['box', `gives-${box.gives}`]}
+					class={['box', 'plate', `gives-${box.gives}`]}
 					data-kind={box.name}
 					title={about(box)}
 					onpointerdown={(event) => drag(box.name, event)}
 					onclick={() => click(box.name)}
 				>
-					{@render sockets(box)}
+					{@render sockets(box, 13)}
 					{@render face(box.name)}
 				</button>
 			{/each}
@@ -173,7 +174,7 @@
 	</div>
 </nav>
 {#if dragged}
-	<div class="box ghost" style:left="{dragged.at.x}px" style:top="{dragged.at.y}px">
+	<div class="box plate ghost" style:left="{dragged.at.x}px" style:top="{dragged.at.y}px">
 		{@render face(dragged.name)}
 	</div>
 {/if}
@@ -185,9 +186,9 @@
 		size={24}
 		aria-hidden="true"
 	/>{/snippet}
-{#snippet sockets({ takes, gives }: { takes: Flow[]; gives: Flow | null })}
-	{#each takes as flow (flow)}<i class={['in', flow]}></i>{/each}
-	{#if gives}<i class={['out', gives]}></i>{/if}
+{#snippet sockets({ takes, gives }: { takes: Flow[]; gives: Flow | null }, size: number)}
+	{#each takes as flow (flow)}<i class="in"><Socket {flow} {size} /></i>{/each}
+	{#if gives}<i class="out"><Socket flow={gives} {size} /></i>{/if}
 {/snippet}
 
 <style>
@@ -201,18 +202,9 @@
 	.new {
 		position: absolute;
 		width: max-content;
-		left: 14px;
+		left: var(--space-4);
 		/* In the bar below the canvas, so that it covers no box. */
 		bottom: -48px;
-		padding: 0 18px 0 12px;
-		min-height: var(--press);
-		color: #fff;
-		background: var(--ink);
-	}
-	@media (hover: hover) {
-		.new:hover:not(:disabled) {
-			background: #3d4152;
-		}
 	}
 	.drawer {
 		position: absolute;
@@ -220,9 +212,7 @@
 		inset: 0 auto 0 0;
 		display: flex;
 		background: var(--card);
-		border-top: 2px solid var(--ink);
-		border-right: 2px solid var(--ink);
-		box-shadow: 6px 0 14px #23252f33;
+		box-shadow: var(--float);
 	}
 	.drawer[hidden] {
 		display: none;
@@ -233,7 +223,7 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.drawer {
-			animation: slide 0.18s ease-out;
+			animation: slide var(--calm) ease-out;
 		}
 	}
 	@keyframes slide {
@@ -244,24 +234,22 @@
 	.groups {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--space-2);
 		width: 124px;
-		padding: 10px 8px;
+		padding: var(--space-3);
 		overflow: auto;
 	}
 	.group {
 		flex: none;
 		flex-direction: column;
-		gap: 9px;
+		gap: var(--space-4);
 		min-height: 78px;
-		padding: 12px 4px 6px;
-		font-size: 15px;
+		padding: var(--space-4) var(--space-2) var(--space-3);
 		line-height: 1.1;
-		background: none;
 	}
-	.open,
-	.open:hover:not(:disabled) {
-		background: var(--paper);
+	.open {
+		--face: var(--paper);
+		--face-hover: var(--paper);
 		border-color: var(--ink);
 	}
 	/* A small box. It has the same sockets as the boxes in the group. */
@@ -270,32 +258,22 @@
 		width: 52px;
 		height: 26px;
 		background: var(--card);
-		border: 2.5px solid var(--ink);
+		border: var(--stroke) solid var(--line);
+		border-radius: var(--round-small);
 	}
-	i {
-		position: absolute;
-		left: 9px;
-		width: 13px;
-		height: 13px;
-		background: var(--sound);
-		border: 2px solid var(--card);
-		outline: 1.5px solid var(--ink);
-		border-radius: 50%;
-	}
-	.notes {
-		background: var(--notes);
-		border-radius: 0;
-	}
-	/* The recipe decides the sockets, so the empty box does not have them yet. */
+	i,
 	b {
 		position: absolute;
 		left: 8px;
+	}
+	/* The recipe decides the sockets, so the empty box does not have them yet. */
+	b {
 		width: 15px;
 		height: 15px;
-		font: 800 13px/15px system-ui;
-		color: #fff;
+		font: 700 var(--text-tiny) / 1.25 var(--font);
+		color: var(--on-strong);
 		background: var(--ink);
-		outline: 2px solid var(--card);
+		outline: var(--stroke) solid var(--card);
 	}
 	.in {
 		top: -8px;
@@ -303,49 +281,37 @@
 	.out {
 		bottom: -8px;
 	}
-	b.in {
-		top: -9px;
-	}
-	b.out {
-		bottom: -9px;
-	}
 	#shelf-boxes {
 		display: flex;
 		flex-direction: column;
-		gap: 26px;
+		gap: calc(var(--space-6) + var(--space-3));
 		width: min(220px, 100vw - 126px);
-		padding: 24px 18px;
+		padding: var(--space-6) var(--space-5);
 		overflow: auto;
 		background: var(--paper);
-		border-left: 2px solid var(--ink);
 	}
 	#shelf-boxes[hidden] {
 		display: none;
 	}
+	/* It looks like the machine that you get. */
 	.box {
+		--face: var(--tint);
+		--face-hover: var(--tint);
 		position: relative;
 		flex: none;
 		justify-content: start;
-		gap: 10px;
 		min-height: 56px;
-		padding: 0 14px;
-		font-weight: 600;
-		background: var(--plain);
-		border: 3px solid var(--ink);
-		/* It is a box that you take, and not a button. */
-		border-radius: 0;
+		padding: 0 var(--space-4);
+		font-weight: 700;
+		background: var(--tint);
+		border: var(--stroke) solid var(--rim);
 		cursor: grab;
 	}
 	.gives-notes {
-		background: var(--notes-soft);
+		--tint: var(--notes-soft);
 	}
 	.gives-sound {
-		background: var(--sound-soft);
-	}
-	.box i {
-		left: 14px;
-		width: 18px;
-		height: 18px;
+		--tint: var(--sound-soft);
 	}
 	.box .in {
 		top: -11px;
@@ -358,6 +324,7 @@
 		z-index: 20;
 		display: flex;
 		align-items: center;
+		gap: var(--space-3);
 		width: 180px;
 		translate: -30px -28px;
 		opacity: 0.85;
