@@ -10,7 +10,7 @@
 	import type { Box } from '#lib/patch/patch.js';
 	import { parseLine, within, withNumber, writeBeats } from '#lib/recipe/line.js';
 	import { inputOf } from '#lib/recipe/recipe.js';
-	import { sampleLabel } from '#lib/recipe/samples.js';
+	import { soundLabel } from './own.svelte.ts';
 	import { findWord, WORDS } from '#lib/recipe/words.js';
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
@@ -58,7 +58,7 @@
 							: param.name === 'highest'
 								? m.highest({ word })
 								: known!.sample
-									? sampleLabel(line.sample)
+									? soundLabel(line.sample)
 									: word,
 					value: within(param, numbers[index])
 				}));

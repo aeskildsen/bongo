@@ -26,6 +26,23 @@ export function mix(channels: Float32Array[]): Float32Array {
 	);
 }
 
+/** A recording that is quieter than this has nothing to hear. */
+const SILENT = 0.005;
+/** The start and the end go away until the sound has this part of its peak. */
+const HEARD = 0.05;
+/** What stays before and after the sound, in seconds. */
+const ROOM = 0.02;
+
+/** Removes the silence before and after a sound, so that a key plays it at once. */
+export function trim(samples: Float32Array, rate: number): Float32Array | null {
+	const peak = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
+	if (peak < SILENT) return null;
+	const heard = (sample: number) => Math.abs(sample) >= peak * HEARD;
+	const room = Math.round(rate * ROOM);
+	const start = Math.max(0, samples.findIndex(heard) - room);
+	return samples.slice(start, samples.findLastIndex(heard) + room);
+}
+
 /** A sound file with one channel. The synths read only one, and Bongo puts it on both sides. */
 export function toWav(samples: Float32Array, rate: number, gain = 1): ArrayBuffer {
 	const bytes = samples.length * 2;

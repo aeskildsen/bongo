@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { gainFor, mix, toWav } from './wav.ts';
+import { gainFor, mix, toWav, trim } from './wav.ts';
 
 const tone = (level: number, seconds = 1) =>
 	Float32Array.from({ length: 8000 * seconds }, (_, i) => level * Math.sin(i / 3));
@@ -21,4 +21,15 @@ test('the file has the correct size, rate and samples', () => {
 	expect(view.byteLength).toBe(50);
 	expect(view.getUint32(24, true)).toBe(48000);
 	expect([44, 46, 48].map((at) => view.getInt16(at, true))).toEqual([0, 16383, -32767]);
+});
+
+test('the silence before and after a recording goes away', () => {
+	const samples = new Float32Array(8000);
+	samples.fill(0.001);
+	samples.fill(0.5, 4000, 5000);
+	const short = trim(samples, 1000)!;
+	expect(short.length).toBe(1039);
+	expect(short.findIndex((sample) => sample === 0.5)).toBe(20);
+	expect(trim(new Float32Array(8000), 1000)).toBeNull();
+	expect(trim(new Float32Array(0), 1000)).toBeNull();
 });

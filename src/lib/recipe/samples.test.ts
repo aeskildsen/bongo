@@ -1,6 +1,14 @@
 import { readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { groupOf, SAMPLE_GROUPS, sampleLabel, sampleOf } from './samples.ts';
+import {
+	groupOf,
+	isOwn,
+	newOwnName,
+	ownNumber,
+	SAMPLE_GROUPS,
+	sampleLabel,
+	sampleOf
+} from './samples.ts';
 
 const all = Object.values(SAMPLE_GROUPS).flat();
 
@@ -23,4 +31,14 @@ test('an unknown name gives the first sound, and never a different address', () 
 	expect(sampleOf('../../secret')).toBe('elec_bell');
 	expect(sampleOf('constructor')).toBe('elec_bell');
 	expect(groupOf(undefined)).toBe('electric');
+});
+
+test('a recording has its own group and the next free number', () => {
+	const first = newOwnName([]);
+	const next = newOwnName([first, 'own:7-0123abcd']);
+	expect([first, next].map(ownNumber)).toEqual([1, 8]);
+	expect(sampleOf(next)).toBe(next);
+	expect(groupOf(next)).toBe('own');
+	expect(isOwn('own:../../secret')).toBe(false);
+	expect(isOwn('misc_crow')).toBe(false);
 });

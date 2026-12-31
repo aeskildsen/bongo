@@ -13,16 +13,27 @@
 		sampleOf,
 		type SampleGroup
 	} from '#lib/recipe/samples.js';
+	import { own } from './own.svelte.ts';
 	import { SAMPLE_ICONS } from './pictures.ts';
+	import RecordingList from './RecordingList.svelte';
+	import { settings } from './settings.svelte.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	let { stage, line }: { stage: Stage; line: Line } = $props();
 
 	const chosen = $derived(sampleOf(line.sample));
 	const chosenGroup = $derived(groupOf(line.sample));
-	let open = $state<SampleGroup | null>(null);
-	const groups = SAMPLE_GROUP_NAMES.map((name) => [name, SAMPLE_ICONS[name]] as const);
-	const titles: Record<SampleGroup, () => string> = {
+	let open = $state<SampleGroup | 'own' | null>(null);
+	own.load();
+	/** A person can always find and delete their recordings, also when they cannot make new ones. */
+	const hasOwn = $derived(settings.recording || own.names.length > 0);
+	const groups = $derived(
+		[...(hasOwn ? (['own'] as const) : []), ...SAMPLE_GROUP_NAMES].map(
+			(name) => [name, SAMPLE_ICONS[name]] as const
+		)
+	);
+	const titles: Record<SampleGroup | 'own', () => string> = {
+		own: m.samples_own,
 		drums: m.samples_drums,
 		kicks: m.samples_kicks,
 		cymbals: m.samples_cymbals,
@@ -61,10 +72,14 @@
 			</button>
 		{/each}
 	</div>
-	{#if open}
+	{#if open === 'own' && hasOwn}
+		<div role="group" aria-label={titles.own()} {@attach show}>
+			<RecordingList {stage} {chosen} {choose} />
+		</div>
+	{:else if open}
 		{#key open}
 			<div role="group" class="sounds" aria-label={titles[open]()} {@attach show}>
-				{#each SAMPLE_GROUPS[open] as name (name)}
+				{#each open === 'own' ? [] : SAMPLE_GROUPS[open] as name (name)}
 					<button
 						type="button"
 						lang="en"

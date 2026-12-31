@@ -119,7 +119,7 @@ export class Machine {
 	onVoice: (node: string, id: number, start: number, end: number | null) => void = () => {};
 
 	/** Called when a recorded sound that must play did not load. */
-	onSampleLost: () => void = () => {};
+	onSampleLost: (name: string) => void = () => {};
 
 	private graph: Graph = { nodes: new Map(), links: [], levels: new Map() };
 	private readonly nodes = new Map<string, Node>();
@@ -387,7 +387,7 @@ export class Machine {
 					const last = waiting!;
 					waiting = null;
 					if (loaded && this.nodes.get(name) === node) node.note(last);
-					else if (!loaded) this.onSampleLost();
+					else if (!loaded) this.onSampleLost(sample);
 				});
 			}
 			return null;

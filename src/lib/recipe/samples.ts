@@ -65,6 +65,17 @@ export const SAMPLE_GROUPS = {
 	`)
 };
 export type SampleGroup = keyof typeof SAMPLE_GROUPS;
+
+/**
+ * The name of a sound that a person recorded: "own:3-1f2e3d4c" is recording 3. The sound itself is
+ * only in the browser that recorded it, and never in the patch.
+ */
+const OWN = /^own:(\d+)-[0-9a-f]+$/;
+export const isOwn = (name: string | undefined): name is string => OWN.test(name ?? '');
+export const ownNumber = (name: string): number => Number(OWN.exec(name)?.[1] ?? 0);
+export const newOwnName = (others: string[]): string =>
+	`own:${Math.max(0, ...others.map(ownNumber)) + 1}-${crypto.randomUUID().slice(0, 8)}`;
+
 export const SAMPLE_GROUP_NAMES = Object.keys(SAMPLE_GROUPS) as SampleGroup[];
 
 const GROUP_OF = new Map(
@@ -75,9 +86,10 @@ export const FIRST_SAMPLE = 'elec_bell';
 
 /** A line without a sound, or with a sound that this version does not have, gets the first one. */
 export const sampleOf = (name: string | undefined): string =>
-	name !== undefined && GROUP_OF.has(name) ? name : FIRST_SAMPLE;
+	name !== undefined && (GROUP_OF.has(name) || isOwn(name)) ? name : FIRST_SAMPLE;
 
-export const groupOf = (name: string | undefined): SampleGroup => GROUP_OF.get(sampleOf(name))!;
+export const groupOf = (name: string | undefined): SampleGroup | 'own' =>
+	GROUP_OF.get(sampleOf(name)) ?? 'own';
 
 const withoutPrefix = (name: string) => name.slice(name.indexOf('_') + 1);
 
@@ -85,6 +97,7 @@ const withoutPrefix = (name: string) => name.slice(name.indexOf('_') + 1);
 export function sampleLabel(name: string | undefined): string {
 	const sample = sampleOf(name);
 	const short = withoutPrefix(sample);
-	const twins = SAMPLE_GROUPS[groupOf(sample)].filter((other) => withoutPrefix(other) === short);
+	const group = SAMPLE_GROUPS[GROUP_OF.get(sample)!];
+	const twins = group.filter((other) => withoutPrefix(other) === short);
 	return (twins.length > 1 ? sample : short).replace(/([a-z])(\d+)$/, '$1 $2').replaceAll('_', ' ');
 }

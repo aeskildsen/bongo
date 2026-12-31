@@ -37,6 +37,16 @@ Colors, text sizes, spaces, corners and strokes are in `src/tokens.css`. The lin
 
 Interface text goes in `messages/da.json` and `messages/en.json`, never in the code. The lint finds text in the markup.
 
+## Features that are off
+
+Some features are in the site, but not ready for everyone. An address switches a feature on or off in one browser, and the browser remembers it.
+
+| Feature                            | On              | Off              |
+| ---------------------------------- | --------------- | ---------------- |
+| Record a sound with the microphone | `?recording=on` | `?recording=off` |
+
+A recording stays in the browser that made it. Code that saves or shares a patch must not include a recording unless the person chooses it.
+
 ## CI and publishing
 
 `scripts/ci.sh` builds the site and runs all checks. The workflow `.github/workflows/deploy.yml` runs it for each pull request and for each push to `main`. A push to `main` then publishes the same build on GitHub Pages.

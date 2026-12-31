@@ -9,7 +9,26 @@ function read(key: string): string | null {
 	}
 }
 
+/**
+ * Features that are not ready for everyone. The address "?recording=on" switches one on in this
+ * browser, and "?recording=off" switches it off.
+ */
+function readFeature(name: string): boolean {
+	const key = `bongo:feature:${name}`;
+	const wanted = new URLSearchParams(globalThis.location?.search).get(name);
+	if (wanted !== 'on' && wanted !== 'off') return read(key) === 'on';
+	try {
+		localStorage.setItem(key, wanted);
+	} catch {
+		// The setting stays until the page closes.
+	}
+	return wanted === 'on';
+}
+
 class Settings {
+	/** Can a person record sounds with the microphone? */
+	readonly recording = readFeature('recording');
+
 	#letters = $state(read(LETTERS) !== 'off');
 
 	/**

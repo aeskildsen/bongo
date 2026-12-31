@@ -94,6 +94,21 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
 		await press(page, 'Åbn Sample');
 		await press(page, 'sjove');
 		await press(page, 'crow');
+	},
+	'10-recording': async (page) => {
+		await page.goto(`${url}?recording=on`);
+		await ready(page);
+		await press(page, 'Ny maskine');
+		await press(page, 'Lydkilder');
+		await page.locator('[data-kind=Sample]').click();
+		await press(page, 'Åbn Sample');
+		await press(page, 'optagelser');
+		await press(page, 'Optag');
+		await page.waitForTimeout(1500);
+		await page.getByRole('button', { name: /^Stop \(/ }).click();
+		await page.waitForTimeout(600);
+		await press(page, 'Optag');
+		await page.waitForTimeout(700);
 	}
 };
 const SIZES = {
@@ -106,7 +121,11 @@ async function ready(page: Page) {
 	await page.evaluate(() => document.fonts.ready);
 }
 async function start(): Promise<Browser> {
-	const args = ['--mute-audio'];
+	const args = [
+		'--mute-audio',
+		'--use-fake-device-for-media-stream',
+		'--use-fake-ui-for-media-stream'
+	];
 	try {
 		return await chromium.launch({ args });
 	} catch {

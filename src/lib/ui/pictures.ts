@@ -21,6 +21,7 @@ import Laugh from '@lucide/svelte/icons/laugh';
 import Layers from '@lucide/svelte/icons/layers';
 import Grid from '@lucide/svelte/icons/layout-grid';
 import Metronome from '@lucide/svelte/icons/metronome';
+import Mic from '@lucide/svelte/icons/mic';
 import Piano from '@lucide/svelte/icons/piano';
 import Puzzle from '@lucide/svelte/icons/puzzle';
 import Repeat from '@lucide/svelte/icons/repeat';
@@ -56,7 +57,8 @@ export const WORD_ICONS: Record<string, LucideIcon> = {
 	room: Warehouse
 };
 
-export const SAMPLE_ICONS: Record<SampleGroup, LucideIcon> = {
+export const SAMPLE_ICONS: Record<SampleGroup | 'own', LucideIcon> = {
+	own: Mic,
 	drums: Drum,
 	kicks: CircleDot,
 	cymbals: Disc,

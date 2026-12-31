@@ -15,7 +15,7 @@ export class Player {
 	/** "offline" can become better, and the next press tries again. */
 	state = $state<'silent' | 'starting' | 'ready' | 'offline' | 'broken'>('silent');
 	/** Called when a recorded sound did not load. */
-	onSampleLost: () => void = () => {};
+	onSampleLost: (name: string) => void = () => {};
 	readonly preload = preload;
 	#engine: Engine | null = null;
 	#machine: Machine | null = null;
@@ -41,7 +41,21 @@ export class Player {
 	/** From 0 to 10. */
 	volume(value: number): void {
 		this.#volume = value / 10;
-		this.#machine?.volume(this.#volume);
+		this.#machine?.volume(this.#hushed ? 0 : this.#volume);
+	}
+
+	#hushed = false;
+	/** Makes everything silent while the microphone is open, or it would record Bongo itself. */
+	hush(on: boolean): void {
+		this.#hushed = on;
+		this.volume(this.#volume * 10);
+		// The person pressed Start while the microphone was open.
+		if (!on && this.#running) this.start();
+	}
+
+	/** Removes a recorded sound from the memory. */
+	async forget(name: string): Promise<void> {
+		await this.#engine?.forget(name);
 	}
 
 	tempo(value: number): void {
@@ -135,6 +149,8 @@ export class Player {
 
 	#starting: Promise<void> | null = null;
 	start(): Promise<void> {
+		// A new sound engine takes the sound of a phone away from the microphone.
+		if (this.#hushed && !this.#starting) return Promise.resolve();
 		return (this.#starting ??= this.#start());
 	}
 
@@ -142,7 +158,7 @@ export class Player {
 		this.state = 'starting';
 		try {
 			this.#engine = await Engine.start(SYNTH_DEFS);
-			const machine = new Machine(this.#engine, this.#volume);
+			const machine = new Machine(this.#engine, this.#hushed ? 0 : this.#volume);
 			machine.tempo(this.#tempo);
 			if (this.#graph) machine.set(this.#graph);
 			machine.clock(this.#running);
@@ -153,7 +169,7 @@ export class Player {
 			machine.onStep = (node, time, step) => {
 				for (const listener of this.stepListeners) listener(node, delay(time), step);
 			};
-			machine.onSampleLost = () => this.onSampleLost();
+			machine.onSampleLost = (name) => this.onSampleLost(name);
 			machine.onVoice = (node, id, start, end) => {
 				const now = performance.now();
 				const at = (time: number) => now + (time - this.#engine!.now()) * 1000;

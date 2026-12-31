@@ -2,6 +2,7 @@ import { m } from '../paraglide/messages.js';
 import type { Editor } from '../patch/editor.svelte.ts';
 import { SPEAKER, type Line, type Patch } from '../patch/patch.ts';
 import { parseLine, valuesOf, within, withNumber } from '../recipe/line.ts';
+import { isOwn } from '../recipe/samples.ts';
 import { WORDS, type Flow } from '../recipe/words.ts';
 import type { Player } from '../sound/player.svelte.ts';
 import {
@@ -52,7 +53,7 @@ export class Stage {
 		readonly editor: Editor,
 		readonly player: Player
 	) {
-		player.onSampleLost = () => this.say(m.sound_offline());
+		player.onSampleLost = (name) => this.say(isOwn(name) ? m.recording_lost() : m.sound_offline());
 	}
 
 	/** The box with an open recipe. */
