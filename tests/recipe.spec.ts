@@ -31,7 +31,10 @@ const add = (page: Page) => page.getByRole('button', { name: 'Ny linje' });
 const card = (page: Page, word: string) =>
 	page.getByRole('tabpanel').getByRole('button', { name: word });
 
-test('try one word after another while you play, and keep the last one', async ({ page }) => {
+const other = (page: Page, number: number) =>
+	page.getByRole('button', { name: `Vælg et andet ord på linje ${number}` });
+
+test('choose a word while you play, and then a different one', async ({ page }) => {
 	const key = keyboard(page).getByRole('button').first();
 	await key.click();
 	await add(page).click();
@@ -40,29 +43,36 @@ test('try one word after another while you play, and keep the last one', async (
 		'true'
 	);
 	await card(page, 'dirt').click();
+	await expect(page.getByRole('tabpanel')).toHaveCount(0);
 	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'dirt 5']);
 	await expect(key).toBeFocused();
 	await page.keyboard.down('a');
 	await isLoud(page);
 	await page.keyboard.up('a');
+	await other(page, 3).click();
+	await expect(card(page, 'dirt')).toHaveAttribute('aria-pressed', 'true');
 	await card(page, 'crush').click();
 	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'crush 5']);
-	await expect(card(page, 'crush')).toHaveAttribute('aria-pressed', 'true');
 	await page.getByRole('button', { name: 'Fortryd' }).click();
 	await expect.poll(() => lines(page)).toEqual(['saw 3', 'lowpass 4', 'dirt 5']);
-	await page.getByRole('button', { name: 'Færdig' }).click();
+	await add(page).click();
+	await page.getByRole('button', { name: 'Skjul ordene' }).click();
 	await expect(page.getByRole('tabpanel')).toHaveCount(0);
+	expect(await lines(page)).toHaveLength(3);
 });
 
 test('change the word of a line with only the keyboard, and keep its amount', async ({ page }) => {
-	await page.getByRole('button', { name: 'Vælg et andet ord på linje 1' }).focus();
+	await other(page, 1).focus();
 	await page.keyboard.press('Enter');
+	await expect(card(page, 'saw')).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('tabpanel')).toHaveCount(0);
+	await expect(line(page, 1)).toBeFocused();
+	await other(page, 1).press('Enter');
 	await expect(card(page, 'saw')).toBeFocused();
 	await page.keyboard.press('Tab');
 	await page.keyboard.press('Enter');
 	await expect.poll(() => lines(page)).toEqual(['square 3', 'lowpass 4']);
-	await page.keyboard.press('Escape');
-	await expect(page.getByRole('tabpanel')).toHaveCount(0);
 	await expect(line(page, 1)).toBeFocused();
 });
 

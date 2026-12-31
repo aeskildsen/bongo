@@ -115,6 +115,19 @@ test('build, connect, open a recipe and hear a change', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Ny maskine' })).toBeInViewport();
 });
 
+test('no lane goes over the words', async ({ page }) => {
+	await open(page);
+	await page.getByRole('button', { name: 'Åbn Keyboard' }).tap();
+	await page.getByRole('button', { name: 'Ny linje' }).tap();
+	const { x, width } = (await page.locator('.socket.out').boundingBox())!;
+	const { y, height } = (await page.getByRole('tab', { name: 'Input' }).boundingBox())!;
+	const onTop = await page.evaluate(
+		([x, y]) => document.elementFromPoint(x, y)?.closest('.picker') !== null,
+		[x + width / 2, y + height / 2]
+	);
+	expect(onTop).toBe(true);
+});
+
 test('a finger on a box moves the canvas, and not the box', async ({ page, browserName }) => {
 	test.skip(browserName !== 'chromium', 'Only Chromium can make the movement of a finger.');
 	await open(page);

@@ -1,10 +1,9 @@
 <!--
-	The words for one line of a recipe. A click puts the word in the recipe at once, and the picker
-	stays open, so that it is easy to try the next one. It does not take the focus from the keys of a
-	keyboard, so a person can play while they try.
+	The words for one line of a recipe. A click puts the word in the recipe. The picker does not take
+	the focus from the keys of a keyboard, so a person can continue to play.
 -->
 <script lang="ts">
-	import Check from '@lucide/svelte/icons/check';
+	import X from '@lucide/svelte/icons/x';
 	import { m } from '#lib/paraglide/messages.js';
 	import { findWord, WORDS, type Category } from '#lib/recipe/words.js';
 	import WordPicture from './WordPicture.svelte';
@@ -46,22 +45,33 @@
 <!-- The keys on the buttons in here do the same as a click. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="picker" onmousedown={keepFocus}>
-	<div role="tablist" tabindex="-1" aria-label={m.words()} onkeydown={tabKeydown}>
-		{#each groups as [category, title] (category)}
-			<button
-				type="button"
-				role="tab"
-				id="tab-{category}"
-				aria-selected={category === shown}
-				aria-controls="word-list"
-				tabindex={category === shown ? 0 : -1}
-				class={category.split('-')[1]}
-				onclick={() => (shown = category)}
-			>
-				{title()}
-				<i></i>
-			</button>
-		{/each}
+	<div class="top">
+		<div role="tablist" tabindex="-1" aria-label={m.words()} onkeydown={tabKeydown}>
+			{#each groups as [category, title] (category)}
+				<button
+					type="button"
+					role="tab"
+					id="tab-{category}"
+					aria-selected={category === shown}
+					aria-controls="word-list"
+					tabindex={category === shown ? 0 : -1}
+					class={category.split('-')[1]}
+					onclick={() => (shown = category)}
+				>
+					{title()}
+					<i></i>
+				</button>
+			{/each}
+		</div>
+		<button
+			type="button"
+			class="icon"
+			aria-label={m.hide_words()}
+			title={m.hide_words()}
+			onclick={close}
+		>
+			<X aria-hidden="true" />
+		</button>
 	</div>
 	<div id="word-list" role="tabpanel" class={shown.split('-')[1]} aria-labelledby="tab-{shown}">
 		{#each wordsOf(shown) as name (name)}
@@ -71,19 +81,28 @@
 			</button>
 		{/each}
 	</div>
-	<button type="button" class="done" onclick={close}>
-		<Check size={20} aria-hidden="true" />{m.done()}
-	</button>
 </div>
 
 <style>
 	.picker {
+		/* On a phone, the lanes and the dots go behind it. */
+		position: relative;
+		z-index: 3;
 		display: grid;
 		gap: 8px;
 		padding: 10px;
 		background: var(--paper);
 	}
+	.top {
+		display: flex;
+		gap: 4px;
+	}
+	.top .icon {
+		background: none;
+	}
 	[role='tablist'] {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		gap: 4px;
 	}
@@ -165,8 +184,5 @@
 	}
 	[aria-pressed='true'] small {
 		color: var(--ink);
-	}
-	.done {
-		justify-self: end;
 	}
 </style>

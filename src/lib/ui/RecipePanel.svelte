@@ -106,29 +106,30 @@
 		const first = find('[aria-pressed=true]') ?? find('[aria-selected=true]');
 		first?.focus({ preventScroll: true });
 	}
-	function closePicker() {
-		const back = box.lines[picked]?.id;
+	/** The text cursor goes to the line, but not away from the keys of a keyboard. */
+	function closePicker(back = box.lines[picked]?.id) {
 		const inside = panel.querySelector('.picker')?.contains(document.activeElement);
 		picker = null;
 		if (inside && back && !touch.current) focusLine(back);
-		else if (inside) panel.querySelector<HTMLElement>('[data-add]')?.focus();
+		else if (inside) {
+			panel.querySelector<HTMLElement>('[data-add]')?.focus({ preventScroll: true });
+		}
 	}
 	function choose(word: string) {
-		const line = box.lines[picked];
+		let line = box.lines[picked];
 		const { example, numbers } = WORDS[word];
-		if (!line) {
-			const { id } = editor.addLines(box, pickerPlace, [example]);
-			picker = { ...picker!, line: id };
-		} else {
+		if (!line) line = editor.addLines(box, pickerPlace, [example]);
+		else {
+			const { id } = line;
 			const old = parseLine(line.text);
-			if (old.word === word) return;
 			// An amount from 0 to 10 means "how much" for all words, so it stays.
 			const [amount] = findWord(old.word)?.numbers ?? [];
 			const same = amount?.name === 'amount' && numbers[0]?.name === 'amount';
 			const text = same && old.numbers.length ? `${word} ${old.numbers[0]}` : example;
-			editor.change(`word:${line.id}:${word}`, () => (line.text = text));
+			if (old.word !== word) editor.change(`word:${id}:${word}`, () => (line.text = text));
 		}
-		showLine(box.lines[picked].id);
+		closePicker(line.id);
+		showLine(line.id);
 	}
 	function keydown(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || !picker) return;
@@ -240,7 +241,7 @@
 									start={likelyCategory(pickerPlace)}
 									word={parseLine(box.lines[picked]?.text ?? '').word}
 									{choose}
-									close={closePicker}
+									close={() => closePicker()}
 								/>
 							</li>
 						{/if}
@@ -372,7 +373,7 @@
 		margin-left: -2.5px;
 	}
 	.socket {
-		z-index: 1;
+		z-index: 4;
 		width: 22px;
 		height: 22px;
 		margin-left: -11px;
