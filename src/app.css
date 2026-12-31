@@ -7,6 +7,9 @@
 	--active: #ffd84d;
 	--notes: #b84a00;
 	--sound: #2467c9;
+	/* Light backgrounds for things that belong to data or to sound. */
+	--notes-soft: #ffe3d1;
+	--sound-soft: #dbe8fb;
 	--bad: #b3261e;
 	/* The size of things that you press or grab: design rule 21. */
 	--press: 44px;

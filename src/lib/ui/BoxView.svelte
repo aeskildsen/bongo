@@ -40,8 +40,10 @@
 				const { word, numbers } = parseLine(line.text);
 				// These two have their own controls.
 				if (word === 'keys' || word === 'echo') return [];
-				return (findWord(word)?.numbers ?? []).map((param, index) => ({
+				const known = findWord(word);
+				return (known?.numbers ?? []).map((param, index) => ({
 					line,
+					flow: known!.gives,
 					param,
 					index,
 					label:
@@ -145,10 +147,11 @@
 	{#if echo}<EchoEditor {editor} line={echo} />{/if}
 	{#if steps}<StepBars player={stage.player} line={steps} />{/if}
 	{#if drum}<DrumPad player={stage.player} {box} {drum} />{/if}
-	{#each sliders as { line, param, index, label, value } (`${line.id}:${index}`)}
+	{#each sliders as { line, param, index, label, value, flow } (`${line.id}:${index}`)}
 		<Slider
 			{label}
 			lang="en"
+			{flow}
 			range={param}
 			{value}
 			shown={param.name === 'beats' ? writeBeats(value) : undefined}

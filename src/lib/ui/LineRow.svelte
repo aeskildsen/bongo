@@ -233,6 +233,7 @@
 				{#each word.settings as param (param.name)}
 					<Slider
 						label={settingNames[param.name]()}
+						flow={word.gives}
 						range={param}
 						value={settings[param.name]}
 						shown={param.name === 'gap' ? writeBeats(settings[param.name]) : undefined}

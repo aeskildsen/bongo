@@ -124,10 +124,16 @@
 					onclick={() => (shownCategory = category)}
 				>
 					{title()}
+					<i></i>
 				</button>
 			{/each}
 		</div>
-		<div id="word-list" role="tabpanel" aria-labelledby="tab-{shownCategory}">
+		<div
+			id="word-list"
+			role="tabpanel"
+			class={shownCategory.split('-')[1]}
+			aria-labelledby="tab-{shownCategory}"
+		>
 			{#each wordsOf(shownCategory) as word (word)}
 				<button type="button" lang="en" title={helpFor(word)} onclick={() => addWord(word)}>
 					{word}
@@ -207,20 +213,41 @@
 	}
 	[role='tab'] {
 		flex: 1;
+		flex-direction: column;
+		gap: 3px;
 		padding: 0 6px;
 		font-size: 15px;
-		border-bottom-width: 6px;
+		line-height: 1.1;
+		background: var(--soft);
+		border-color: var(--flow);
+		border-bottom: 0;
 		border-radius: 10px 10px 0 0;
-		border-bottom-color: var(--sound);
 	}
-	[role='tab'].notes {
-		border-bottom-style: double;
-		border-bottom-color: var(--notes);
+	.sound {
+		--flow: var(--sound);
+		--soft: var(--sound-soft);
+	}
+	.notes {
+		--flow: var(--notes);
+		--soft: var(--notes-soft);
+	}
+	/* The sockets on the canvas have the same shapes, so the color is not the only difference. */
+	i {
+		width: 10px;
+		height: 10px;
+		background: var(--flow);
+		border-radius: 50%;
+	}
+	.notes i {
+		border-radius: 2px;
 	}
 	[aria-selected='true'],
 	[aria-selected='true']:hover:not(:disabled) {
-		background: var(--ink);
+		background: var(--flow);
 		color: #fff;
+	}
+	[aria-selected='true'] i {
+		background: #fff;
 	}
 	#word-list {
 		display: flex;
@@ -229,7 +256,8 @@
 		gap: 5px;
 		min-height: 86px;
 		padding: 8px;
-		background: var(--paper);
+		background: var(--soft);
+		border-top: 4px solid var(--flow);
 		border-radius: 0 0 10px 10px;
 	}
 	#word-list button {
@@ -239,7 +267,7 @@
 		font:
 			15px ui-monospace,
 			monospace;
-		border-width: 1.5px;
+		border: 1.5px solid var(--flow);
 		border-radius: 8px;
 	}
 	.help {
@@ -267,7 +295,7 @@
 		border-left: 8px solid var(--sound);
 	}
 	.end.notes {
-		border-left: 8px double var(--notes);
+		border-left-color: var(--notes);
 	}
 	.recipe > button {
 		margin: 4px 0 10px 48px;

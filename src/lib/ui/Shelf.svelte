@@ -116,12 +116,12 @@
 			aria-controls="shelf-boxes"
 			onclick={() => (open = open === group ? null : group)}
 		>
-			<span class="shape">{@render sockets(SHAPES[group])}</span>
+			<span class="shape" aria-hidden="true">{@render sockets(SHAPES[group])}</span>
 			{title()}
 		</button>
 	{/each}
 	<button type="button" class="group" data-kind={EMPTY} onclick={() => take(EMPTY)}>
-		<span class="shape empty"></span>
+		<span class="shape" aria-hidden="true"><b class="in">?</b><b class="out">?</b></span>
 		{kindName(EMPTY)}
 	</button>
 	<div id="shelf-boxes" class={{ hidden: dragged }} hidden={open === null}>
@@ -194,9 +194,6 @@
 		border: 2.5px solid var(--ink);
 		border-radius: 6px;
 	}
-	.empty {
-		border-style: dashed;
-	}
 	i {
 		position: absolute;
 		left: 9px;
@@ -211,11 +208,29 @@
 		background: var(--notes);
 		border-radius: 2px;
 	}
+	/* The recipe decides the sockets, so the empty box does not have them yet. */
+	b {
+		position: absolute;
+		left: 7px;
+		width: 17px;
+		height: 17px;
+		font: 800 14px/17px system-ui;
+		color: #fff;
+		background: var(--ink);
+		border-radius: 5px;
+		outline: 2px solid var(--card);
+	}
 	.in {
 		top: -8px;
 	}
 	.out {
 		bottom: -8px;
+	}
+	b.in {
+		top: -10px;
+	}
+	b.out {
+		bottom: -10px;
 	}
 	#shelf-boxes {
 		position: absolute;
@@ -298,6 +313,13 @@
 			left: 6px;
 			width: 11px;
 			height: 11px;
+		}
+		.group b {
+			left: 4px;
+			width: 14px;
+			height: 14px;
+			font-size: 12px;
+			line-height: 14px;
 		}
 		.group .in {
 			top: -7px;

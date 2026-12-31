@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Param } from '#lib/recipe/words.js';
+	import type { Flow, Param } from '#lib/recipe/words.js';
 
 	interface Props {
 		label: string;
@@ -11,14 +11,26 @@
 		shown?: string;
 		change: (value: number) => void;
 		strong?: boolean;
+		/** What the slider changes. Data has a different color from sound. */
+		flow?: Flow;
 	}
-	let { label, lang, range, value, shown, change, strong = false }: Props = $props();
+	let {
+		label,
+		lang,
+		range,
+		value,
+		shown,
+		change,
+		strong = false,
+		flow = 'sound'
+	}: Props = $props();
 </script>
 
 <label class={{ strong }}>
 	<span {lang}>{label}</span>
 	<input
 		type="range"
+		class={flow}
 		min={range.min}
 		max={range.max}
 		step={range.step}
@@ -48,5 +60,8 @@
 	input {
 		width: 100%;
 		min-width: 0;
+	}
+	.notes {
+		accent-color: var(--notes);
 	}
 </style>
