@@ -12,6 +12,7 @@
 	import EditorLine from '#lib/ui/EditorLine.svelte';
 	import { takesText } from '#lib/ui/keys.js';
 	import LetterSetting from '#lib/ui/LetterSetting.svelte';
+	import { own } from '#lib/ui/own.svelte.js';
 	import RecipePanel from '#lib/ui/RecipePanel.svelte';
 	import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
 	import { low, narrow, small, touch } from '#lib/ui/screen.js';
@@ -21,6 +22,7 @@
 
 	const SAVE_DELAY = 150;
 	const build = __BONGO_BUILD__;
+	own.load();
 	const store = new PatchStore(localStorage, () => narrow.current, sessionStorage);
 	const player = new Player();
 	const first = store.open();
@@ -90,6 +92,13 @@
 		save();
 		store.saveSteps(editor.patch.id, editor.steps);
 	}
+	/**
+	 * A browser can keep a page that the person leaves, and show it again. The sound engine stopped
+	 * when the page went away, so the page starts again. It saved everything when it went away.
+	 */
+	function comeBack({ persisted }: PageTransitionEvent) {
+		if (persisted) location.reload();
+	}
 	/** Another tab saved something. */
 	function changed({ key }: StorageEvent) {
 		const newer = store.changed(key, $state.snapshot(editor.patch));
@@ -115,6 +124,7 @@
 <svelte:window
 	onkeydown={keydown}
 	onpagehide={leave}
+	onpageshow={comeBack}
 	onstorage={changed}
 	onfocusin={(event) => (stage.typing = takesText(event.target))}
 	onfocusout={() => (stage.typing = false)}

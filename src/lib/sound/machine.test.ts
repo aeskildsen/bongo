@@ -1,7 +1,7 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { readPatchGraph } from '../patch/graph.ts';
 import { newBox, SPEAKER, type Patch, startPatch } from '../patch/patch.ts';
-import { Machine, type Arg, type Server } from './machine.ts';
+import { Machine, type Arg, type Loaded, type Server } from './machine.ts';
 
 /** Records the messages. It does not play. */
 class FakeServer implements Server {
@@ -13,6 +13,25 @@ class FakeServer implements Server {
 	send = (address: string, ...args: Arg[]) => this.sendAt(this.time, address, ...args);
 	sendAt = (time: number, address: string, ...args: Arg[]) =>
 		void this.messages.push({ time, address, args });
+
+	/** The sounds that are there. The others wait for "load". */
+	loaded = new Map<string, Loaded>();
+	private loading = new Map<string, { promise: Promise<boolean>; end: (ok: boolean) => void }>();
+	sample = (name: string) => {
+		if (this.loaded.has(name)) return this.loaded.get(name)!;
+		if (!this.loading.has(name)) {
+			const { promise, resolve } = Promise.withResolvers<boolean>();
+			this.loading.set(name, { promise, end: resolve });
+		}
+		return this.loading.get(name)!.promise;
+	};
+	load = async (name: string, ok = true) => {
+		if (ok) this.loaded.set(name, { buffer: this.loaded.size, length: 2 });
+		this.loading.get(name)!.end(ok);
+		this.loading.delete(name);
+		await Promise.resolve();
+		await Promise.resolve();
+	};
 
 	started = (def: string) =>
 		this.messages.filter(({ address, args }) => address === '/s_new' && args[0] === def);
@@ -179,4 +198,112 @@ test('the number of a metronome is its ticks in one round', () => {
 	const times = (def: string) => server.started(def).map(({ time }) => +time.toFixed(3));
 	expect(times('bg_kick').slice(0, 3)).toEqual([2, 2.667, 3.333]);
 	expect(times('bg_hat').slice(0, 4)).toEqual([2, 2.5, 3, 3.5]);
+});
+
+describe('a recorded sound', () => {
+	const samplePatch = (sample?: string) => {
+		const patch = oneBox(sample ? `sample ${sample}` : 'sample');
+		patch.boxes[0].lines[0].settings.place = 5;
+		return patch;
+	};
+	const input = (patch: Patch) => `${patch.boxes[0].id}:in:notes`;
+
+	test('starts to load before the first note, and plays from its place', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'buffer')).toBe(0);
+		expect(control(args, 'place')).toBe(5);
+	});
+
+	test('plays only the last note that came while it loaded', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		for (let i = 0; i < 5; i++) machine.poke(input(patch));
+		expect(server.started('bg_sample')).toEqual([]);
+		server.time = 3;
+		await server.load('misc_crow');
+		expect(server.started('bg_sample').map(({ time }) => time)).toEqual([3]);
+	});
+
+	test('does not play a note that waited, after a stop', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		machine.poke(input(patch));
+		machine.silence();
+		await server.load('misc_crow');
+		expect(server.started('bg_sample')).toEqual([]);
+	});
+
+	test('tells when it did not load', async () => {
+		const patch = samplePatch('misc_crow');
+		set(patch);
+		const lost = vi.fn();
+		machine.onSampleLost = lost;
+		machine.poke(input(patch));
+		await server.load('misc_crow', false);
+		expect(lost).toHaveBeenCalledOnce();
+		expect(server.started('bg_sample')).toEqual([]);
+	});
+
+	test('plays the whole part that the person chose, also with a short press', async () => {
+		const patch = samplePatch('misc_crow');
+		patch.boxes[0].lines[0].settings.end = 7.5;
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'dur')).toBeCloseTo(0.5);
+	});
+
+	test('tells the synth to play backwards, and keeps the speed of the note', async () => {
+		const patch = samplePatch('misc_crow');
+		Object.assign(patch.boxes[0].lines[0].settings, { place: 0, reverse: 1 });
+		patch.boxes[0].lines.unshift({ id: 'row', text: 'up 12', settings: {} });
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'reverse')).toBe(1);
+		// The sound is 2 seconds long, and an octave higher is twice as fast.
+		expect(control(args, 'dur')).toBeCloseTo(1);
+	});
+
+	test('takes the place of the same note before it, but not of a different note', async () => {
+		const patch = samplePatch('misc_crow');
+		patch.boxes[0].lines[0].settings.place = 0;
+		patch.boxes[0].lines.unshift({ id: 'row', text: 'steps 60 60 64', settings: {} });
+		set(patch);
+		await server.load('misc_crow');
+		for (const time of [1, 1.5, 1.75]) {
+			server.time = time;
+			machine.poke(input(patch));
+		}
+		const ids = server.started('bg_sample').map(({ args }) => args[1]);
+		expect(ids).toHaveLength(3);
+		expect(ids.map((id) => server.set(id).map(({ time }) => time))).toEqual([[1.502], [], []]);
+	});
+
+	test('ignores an envelope from the word that was there before', async () => {
+		const patch = samplePatch('misc_crow');
+		Object.assign(patch.boxes[0].lines[0].settings, { never: 1, stay: 3, fade: 9 });
+		set(patch);
+		await server.load('misc_crow');
+		for (let i = 0; i < 2; i++) machine.poke(input(patch));
+		const started = server.started('bg_sample');
+		expect(started.map(({ args }) => control(args, 'dur'))).toEqual([1, 1]);
+		expect(control(started[0].args, 'stay')).toBe(10);
+	});
+
+	test('without a name is the first one, and with a wrong name it is silent', async () => {
+		for (const name of [undefined, '../secret', 'loop_ame']) {
+			const patch = samplePatch(name);
+			set(patch);
+			machine.poke(input(patch));
+			if (!name) await server.load('elec_bell');
+		}
+		expect(server.started('bg_sample')).toHaveLength(1);
+	});
 });

@@ -4,9 +4,13 @@
  */
 import { resolve } from '$app/paths';
 import type { SuperSonic } from 'flux-engine';
-import type { Arg, Server } from './machine.ts';
+import type { Arg, Loaded, Server } from './machine.ts';
+import { readSound } from './sounds.ts';
+import { gainFor, toWav } from './wav.ts';
 
 const OUTPUTS = 32;
+/** How long a sound file that did not load waits for the next try, in milliseconds. */
+const RETRY = 500;
 
 /**
  * A phone permits sound when the finger goes up, not when it goes down. It also stops the sound
@@ -139,6 +143,46 @@ export class Engine implements Server {
 			return analyser;
 		});
 		return new Engine(server, module.SuperSonic.osc, audio, outputs);
+	}
+
+	private readonly samples = new Map<string, Loaded | Promise<boolean>>();
+	private buffers = 0;
+
+	/** Loads a recorded sound at its first use. After an error, a later use tries again. */
+	sample(name: string): Loaded | Promise<boolean> {
+		const known = this.samples.get(name);
+		if (known !== undefined) return known;
+		const loading = this.loadSample(name).then(
+			(loaded) => {
+				this.samples.set(name, loaded);
+				return true;
+			},
+			(error: unknown) => {
+				console.error(error);
+				setTimeout(() => this.samples.delete(name), RETRY);
+				return false;
+			}
+		);
+		this.samples.set(name, loading);
+		return loading;
+	}
+
+	/** The engine can also get the file, but it tries for many seconds before it tells about an error. */
+	private async loadSample(name: string): Promise<Loaded> {
+		const { samples, rate } = await readSound(name);
+		const buffer = this.buffers++;
+		const wav = toWav(samples, rate, gainFor(samples, rate));
+		await this.server.loadSample(buffer, wav);
+		return { buffer, length: samples.length / rate };
+	}
+
+	/** Removes a recorded sound from the memory. */
+	async forget(name: string): Promise<void> {
+		// It can be on its way.
+		await this.samples.get(name);
+		const loaded = this.samples.get(name);
+		this.samples.delete(name);
+		if (loaded && 'buffer' in loaded) this.send('/b_free', loaded.buffer);
 	}
 
 	now(): number {

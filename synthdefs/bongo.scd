@@ -131,6 +131,24 @@ var rq = x.linexp(0, 1, 0.01, 3);
 BPF.ar(WhiteNoise.ar, (freq * 3).min(12000), rq) * (rq ** -0.4) * 5;
 });
 
+// A recorded sound. Middle C is its own speed. The place is where it starts, and the end is where it stops, from 0 to 10.
+// Backwards, the sound is a mirror image of itself. The place, the end and the form are then places in the mirror image.
+voice.(\bg_sample, { |freq, x, env, hit|
+var buffer = \buffer.kr(0), frames = BufFrames.kr(buffer);
+var place = \place.kr(0).clip(0, 9.8), from = frames * place / 10;
+var length = frames * \end.kr(10).clip(place + 0.2, 10) / 10 - from;
+var at = Sweep.ar(T2A.ar(hit), BufSampleRate.kr(buffer) * freq / middleC).min(length);
+// The last 5 ms fade, so that there is no click.
+var ends = ((length - at) / (BufSampleRate.kr(buffer) * 0.005)).clip(0, 1);
+// The form is the part of the sound that fades: below 0 it fades out, and above 0 it fades in. form.ts has the same formula for the picture.
+var form = \form.kr(0).clip(-10, 10) / 10, played = at / length;
+var falls = ((1 - played) / form.neg.max(0.0001)).min(1);
+var rises = (played / form.max(0.0001)).min(1);
+// BufRd gets each place from here, and the last place is inside the buffer. So it does not matter in which direction it reads.
+var spot = (from + at).min(frames - 1);
+BufRd.ar(1, buffer, Select.ar(\reverse.kr(0) > 0.5, [spot, frames - 1 - spot]), 0, 4) * ends * falls * rises;
+}, 0.9);
+
 if (plaits.notNil) {
 // Plaits model 22 is a string machine. Model 7 speaks.
 voice.(\bg_strings, { |freq, x| LPF.ar(plaits.ar(freq.cpsmidi, 22, 0.1, x, 0.8)[0], 700 * (20 ** x)) }, 0.75);

@@ -140,7 +140,10 @@ import Worm from '@lucide/svelte/icons/worm';
 import Zap from '@lucide/svelte/icons/zap';
 import { m } from '../paraglide/messages.js';
 import type { Box } from '../patch/patch.ts';
+import { parseLine } from '../recipe/line.ts';
+import { groupOf } from '../recipe/samples.ts';
 import { iconOf } from './faces.ts';
+import { SAMPLE_ICONS, WORD_ICONS } from './pictures.ts';
 
 /** The icons that a person can give a box. The names are in the saved patches, so they must stay. */
 const ICONS: Record<string, { icon: LucideIcon; label: () => string }> = {
@@ -292,6 +295,12 @@ export const chosenIcon = (name: string): LucideIcon | null =>
 export const iconLabel = (name: string): string => ICONS[name].label();
 
 /** The icon that the recipe gives a box. */
-export const ownIcon = (box: Box): LucideIcon => iconOf(box.lines.map(({ text }) => text));
+export function ownIcon(box: Box): LucideIcon {
+	const icon = iconOf(box.lines.map(({ text }) => text));
+	if (icon !== WORD_ICONS.sample) return icon;
+	// A machine that plays a recorded sound shows which one.
+	const line = box.lines.find(({ text }) => parseLine(text).word === 'sample');
+	return SAMPLE_ICONS[groupOf(parseLine(line!.text).sample)];
+}
 /** The icon that a person chose, or else the one from the recipe. */
 export const iconFor = (box: Box): LucideIcon => chosenIcon(box.icon) ?? ownIcon(box);

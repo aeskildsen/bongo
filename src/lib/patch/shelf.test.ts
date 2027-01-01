@@ -8,7 +8,7 @@ test('each box is in the group that its sockets show', () => {
 	expect(names).toEqual({
 		'make-notes': ['Keyboard', 'Metronome', 'Steps', 'Beat'],
 		'change-notes': ['Dice', 'Note changer'],
-		'make-sound': ['Sound maker', 'Kick', 'Snare', 'Hat'],
+		'make-sound': ['Sound maker', 'Kick', 'Snare', 'Hat', 'Sample'],
 		'change-sound': ['Echo', 'Ping pong']
 	});
 	// Only the empty box has no sockets, so it has no group.

@@ -57,7 +57,9 @@
 	function labelPlace(handle: Handle) {
 		const { x, y } = shape.handles[handle];
 		if (handle === 'stay') return { x, y: y < 60 ? y + 36 : y - 22 };
-		return handle === 'start' ? { x: x + 18, y: y + 5 } : { x, y: y + 34 };
+		// A loud sustain puts the curve beside the dot, so the text goes below it.
+		if (handle === 'start') return { x: x + 18, y: settings.stay > 8 ? y + 28 : y + 5 };
+		return { x, y: y + 34 };
 	}
 	function move(handle: Handle, event: PointerEvent) {
 		const { left, top, width } = svg.getBoundingClientRect();

@@ -9,7 +9,7 @@
 	import { parseLine, placeOfNumber, valuesOf, writeBeats, splitExtra } from '#lib/recipe/line.js';
 	import type { Lane } from '#lib/recipe/lanes.js';
 	import type { Hint } from '#lib/recipe/recipe.js';
-	import { suggest } from '#lib/recipe/suggest.js';
+	import { suggest, suggestSamples } from '#lib/recipe/suggest.js';
 	import { findWord } from '#lib/recipe/words.js';
 	import { follow } from './drag.ts';
 	import BeatRow from './BeatRow.svelte';
@@ -17,9 +17,12 @@
 	import EnvelopeEditor from './EnvelopeEditor.svelte';
 	import IconButton from './IconButton.svelte';
 	import { LastNumber, StepLight } from './lights.svelte.ts';
+	import SamplePicker from './SamplePicker.svelte';
+	import SampleSettings from './SampleSettings.svelte';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
 	import WordPicture from './WordPicture.svelte';
+	import { own } from './own.svelte.ts';
 	import { once } from './press.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -80,17 +83,28 @@
 	const settingNames: Record<string, () => string> = { feedback: m.feedback, gap: m.gap };
 	const change = (name: string, value: number) => editor.setSetting(line, name, value);
 
+	/** The settings of a recorded sound are always open, because its picture shows what you hear. */
+	const folds = $derived(word && word.settings.length > 0 && !word.sample);
+
 	let typing = $state(false);
 	let unfolded = $state(false);
 	let moving = $state(false);
 	let row: HTMLElement;
 
-	const suggestions = $derived(hint?.kind === 'unknown-word' ? suggest(hint.word) : []);
+	const suggestions = $derived(
+		hint?.kind === 'unknown-word'
+			? suggest(hint.word)
+			: hint?.kind === 'unknown-sample'
+				? suggestSamples(hint.word, own.names)
+				: []
+	);
 	/** A word is not wrong while a person still types it. */
-	const wrong = $derived(hint?.kind === 'extra-word' || (hint?.kind === 'unknown-word' && !typing));
+	const unknown = $derived(hint?.kind === 'unknown-word' || hint?.kind === 'unknown-sample');
+	const wrong = $derived(hint?.kind === 'extra-word' || (unknown && !typing));
 
 	function use(name: string) {
-		editor.setWord(line, line.text.trim().replace(/^[^\s,]+/, name), { ...line.settings });
+		if (hint?.kind === 'unknown-sample') editor.setSample(line, name);
+		else editor.setWord(line, line.text.trim().replace(/^[^\s,]+/, name), { ...line.settings });
 		focusLine(line.id);
 	}
 	function splitLine() {
@@ -212,7 +226,7 @@
 			>
 				{#if word?.gives === 'notes' && shownNumber}
 					<b class={{ long: shownNumber.length > 3 }}>{shownNumber}</b>
-				{:else if word}<WordPicture word={parsed.word} size={16} />
+				{:else if word}<WordPicture word={parsed.word} sample={parsed.sample} size={16} />
 				{:else}<Plus size={16} aria-hidden="true" />{/if}
 			</button>
 		</span>
@@ -248,7 +262,7 @@
 				}}
 			/>
 		</span>
-		{#if word?.settings.length}
+		{#if folds}
 			<button
 				type="button"
 				class={['icon', 'picture', { chosen: unfolded }]}
@@ -272,7 +286,7 @@
 			})}
 		/>
 	</div>
-	{#if unfolded && word?.settings.length}
+	{#if unfolded && word && folds}
 		<div class="fold display">
 			{#if 'start' in settings}
 				<EnvelopeEditor player={stage.player} line={line.id} {settings} {change} />
@@ -291,10 +305,16 @@
 			{/if}
 		</div>
 	{/if}
+	{#if word?.sample}
+		<div class="fold display"><SampleSettings {stage} {line} {settings} {change} /></div>
+	{/if}
+	{#if word?.sample}<div class="fold display"><SamplePicker {stage} {line} /></div>{/if}
 	{#if word?.pattern}<div class="fold display"><BeatRow {stage} {line} /></div>{/if}
 	<p id="hint-{line.id}" class={['hint', { shown: hint && hint.kind !== 'replaced', news }]}>
-		{#if hint?.kind === 'unknown-word'}
-			{#if wrong}{m.hint_unknown({ word: hint.word })}{/if}
+		{#if hint?.kind === 'unknown-word' || hint?.kind === 'unknown-sample'}
+			{#if wrong}
+				{(hint.kind === 'unknown-word' ? m.hint_unknown : m.hint_sample)({ word: hint.word })}
+			{/if}
 			{#if suggestions.length}
 				{m.hint_mean()}
 				{#each suggestions as name (name)}

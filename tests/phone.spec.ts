@@ -90,6 +90,18 @@ test('the bars and all keys fit on the screen, lying down', async ({ page }) => 
 	await expect(page.getByRole('combobox', { name: 'Sprog' })).toBeInViewport();
 });
 
+test('a recorded sound plays at a tap', async ({ page }) => {
+	await page.addInitScript(PEAK);
+	await open(page);
+	await take(page, 'Sample', 'tap');
+	await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).tap();
+	await page.getByRole('button', { name: 'loops', exact: true }).tap();
+	const sound = page.getByRole('button', { name: 'loop_amen', exact: true });
+	await expect(sound).toBeInViewport({ ratio: 1 });
+	await sound.tap();
+	await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.02);
+});
+
 test('build, connect, open a recipe and hear a change', async ({ page }) => {
 	await page.addInitScript(PEAK);
 	await open(page);

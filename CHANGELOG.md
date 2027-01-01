@@ -10,6 +10,10 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 
 - Machines with cables between them. The inside of a machine is a recipe, with one word on each line.
 - Sound sources, drums, effects, a keyboard, metronomes, rhythms and rows of steps.
+- A machine that plays recorded sounds: the 206 samples of Sonic Pi, in groups. The line has the name of the sound: `sample loop_amen`.
+- A picture of each recorded sound, with a start and an end that you can move. One slider makes the sound fade in or fade out, and a check box plays it backwards.
+- Your own sound files in the sample machine. They stay in the browser.
+- Recordings with the microphone, for testing. This is off, and [Developing](DEVELOPING.md#features-that-are-off) tells how to switch it on.
 - Editors for envelopes, rhythms and echoes.
 - The numbers on their way through a recipe, and a hint at a line that has no effect.
 - Colors and icons for the machines, and a picture for each word.

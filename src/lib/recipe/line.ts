@@ -6,6 +6,8 @@ export interface Instruction {
 	/** The numbers in the text. A null is a rest. In a row of x and -, each x is 1. */
 	numbers: (number | null)[];
 	settings: Record<string, number>;
+	/** The recorded sound, for a word that plays one. */
+	sample?: string;
 }
 
 export interface ParsedLine {
@@ -13,6 +15,8 @@ export interface ParsedLine {
 	numbers: (number | null)[];
 	/** The first part that is not a number. It must go on a line of its own. */
 	extra: string | null;
+	/** The name after a word that plays a recorded sound. */
+	sample?: string;
 }
 
 /** Reads "1/2", "0.5", "0,5" and "3". Gives null for all other text. */
@@ -56,6 +60,9 @@ function ownParts(text: string): number {
 
 export function parseLine(text: string): ParsedLine {
 	const [word = '', ...parts] = textsOf(text.toLowerCase());
+	// The name of a sound can have spaces on its button, so "heavy kick" is one name.
+	if (findWord(word)?.sample)
+		return { word, numbers: [], extra: null, ...(parts.length && { sample: parts.join('_') }) };
 	const count = ownParts(text);
 	const own = parts.slice(0, count);
 	const numbers = findWord(word)?.pattern

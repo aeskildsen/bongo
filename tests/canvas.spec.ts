@@ -206,6 +206,8 @@ test('the keyboard plays more than one octave, and shows the note numbers', asyn
 });
 
 test('every box from the shelf has its own face, and sounds when it can', async ({ page }) => {
+	// It takes all the machines, one after the other.
+	test.setTimeout(40_000);
 	const names = SHELF_NAMES;
 	const icons = [];
 	await openMenu(page);

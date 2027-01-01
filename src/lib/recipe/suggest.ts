@@ -1,3 +1,4 @@
+import { partsOfName, SAMPLE_GROUPS } from './samples.ts';
 import { WORDS } from './words.ts';
 
 /** Words that children write, in Danish and in English, and the word of the recipe for each. */
@@ -44,6 +45,9 @@ export const OTHER_WORDS: Record<string, string> = {
 	strygere: 'strings',
 	stemme: 'talk',
 	voice: 'talk',
+	optagelse: 'sample',
+	recording: 'sample',
+	lydklip: 'sample',
 	ekko: 'echo',
 	delay: 'echo',
 	rum: 'room',
@@ -74,6 +78,22 @@ export function suggest(typed: string, most = 3): string[] {
 		0,
 		most
 	);
+}
+
+/** The recorded sounds that a person perhaps wants to write, best first. */
+export function suggestSamples(typed: string, own: string[] = [], most = 3): string[] {
+	const names = [...own, ...Object.values(SAMPLE_GROUPS).flat()];
+	const has = typed.length >= 2 ? names.filter((name) => name.includes(typed)) : [];
+	const near = names
+		.map((name) => {
+			// A person perhaps knows only the last part of a name.
+			const [, short] = partsOfName(name);
+			return { name, distance: Math.min(distance(typed, name), distance(typed, short)) };
+		})
+		.filter(({ distance }) => distance <= (typed.length > 3 ? 2 : 1))
+		.sort((a, b) => a.distance - b.distance)
+		.map(({ name }) => name);
+	return (has.length ? has : near).slice(0, most);
 }
 
 /** The number of letters to add, remove or change to get from one word to the other. */

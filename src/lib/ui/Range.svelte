@@ -12,14 +12,16 @@
 		flow?: Flow;
 		/** The bar becomes higher to the right. This is the shape of a volume. */
 		wedge?: boolean;
+		/** The color starts in the middle, for a value that goes two ways. */
+		middle?: boolean;
 	}
-	let { min, max, value, change, flow, wedge = false, ...rest }: Props = $props();
+	let { min, max, value, change, flow, wedge = false, middle = false, ...rest }: Props = $props();
 	const part = $derived(Math.max(0, Math.min(1, (value - min) / (max - min))));
 </script>
 
 <input
 	type="range"
-	class={[flow, { wedge }]}
+	class={[flow, { wedge, middle }]}
 	{min}
 	{max}
 	{value}
@@ -55,6 +57,14 @@
 	}
 	.notes {
 		--fill: var(--notes);
+	}
+	.middle {
+		--paint: linear-gradient(
+			90deg,
+			var(--line-soft) min(50%, var(--at)),
+			var(--fill) 0 max(50%, var(--at)),
+			var(--line-soft) 0
+		);
 	}
 	/* White covers the part above the diagonal. A clip would also cut the cap. The color starts one
 	   pixel lower, and has no round corner on the left, so that it does not shine through. */

@@ -170,7 +170,12 @@ export function readPatch(data: unknown): Patch | null {
 				)
 			);
 			if (format < 3 && isExact(written)) settings.exact = 1;
-			return { ...line, id: unique(line.id), text: written, settings };
+			return {
+				...line,
+				id: unique(line.id),
+				text: written,
+				settings
+			};
 		})
 	}));
 	const starts = new Set(boxes.map((box) => box.id));

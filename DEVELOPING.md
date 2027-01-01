@@ -37,6 +37,16 @@ Colors, text sizes, spaces, corners and strokes are in `src/tokens.css`. The lin
 
 Interface text goes in `messages/da.json` and `messages/en.json`, never in the code. The lint finds text in the markup.
 
+## Features that are off
+
+Some features are in the site, but not ready for everyone. An address switches a feature on. The browser does not remember it, so the normal address always gives the normal Bongo.
+
+| Feature                            | On              |
+| ---------------------------------- | --------------- |
+| Record a sound with the microphone | `?recording=on` |
+
+The recordings and the sound files of a person stay in their browser. Code that saves or shares a patch must not include them unless the person chooses it.
+
 ## CI and publishing
 
 `scripts/ci.sh` builds the site and runs all checks. The workflow `.github/workflows/deploy.yml` runs it for each pull request and for each push to `main`. A push to `main` then publishes the same build on GitHub Pages.

@@ -9,7 +9,17 @@ function read(key: string): string | null {
 	}
 }
 
+/**
+ * Features that are not ready for everyone. The address "?recording=on" switches one on. The browser
+ * does not remember it, so the normal address always gives the normal Bongo.
+ */
+const readFeature = (name: string): boolean =>
+	new URLSearchParams(globalThis.location?.search).get(name) === 'on';
+
 class Settings {
+	/** Can a person record sounds with the microphone? */
+	readonly recording = readFeature('recording');
+
 	#letters = $state(read(LETTERS) !== 'off');
 
 	/**

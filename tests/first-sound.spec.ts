@@ -45,6 +45,23 @@ test('the first note also ends when the sound device starts slowly', async ({ pa
 	await isSilent(page);
 });
 
+test('a page that the browser kept, and shows again, still has sound', async ({ page }) => {
+	await open(page);
+	await page.keyboard.press('a');
+	await isLoud(page);
+	await isSilent(page);
+	// The engine stops when the page goes away. The test browsers do not keep pages, so the events are made here.
+	const loaded = page.waitForEvent('load', { timeout: 5000 }).catch(() => null);
+	await page.evaluate(() => {
+		for (const name of ['pagehide', 'pageshow'])
+			dispatchEvent(new PageTransitionEvent(name, { persisted: true }));
+	});
+	await loaded;
+	await expect(keyboard(page).getByRole('button').first()).toBeFocused();
+	await page.keyboard.press('a');
+	await isLoud(page);
+});
+
 test('a browser that cannot start the engine shows what to do', async ({ page }) => {
 	await page.route('**/supersonic.js', (route) =>
 		route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("old browser")' })

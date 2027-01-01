@@ -1,5 +1,6 @@
-import { parseLine } from '../recipe/line.ts';
+import { parseLine, valuesOf } from '../recipe/line.ts';
 import type { Flow } from '../recipe/words.ts';
+import { mirrored, partOf } from '../sound/form.ts';
 import { readPatchGraph } from './graph.ts';
 import { MOST_PLACE, newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
 import { boxName, kindName } from './names.ts';
@@ -166,6 +167,7 @@ export class Editor {
 
 	setText(line: Line, text: string): void {
 		this.#changeRecipe(`text:${line.id}`, this.#boxOf(line), () => {
+			if (parseLine(text).sample !== parseLine(line.text).sample) this.#newSample(line);
 			line.text = text;
 			// The person writes a new row now, so it follows the new rule for small numbers.
 			delete line.settings.exact;
@@ -183,6 +185,29 @@ export class Editor {
 
 	setSetting(line: Line, name: string, value: number): void {
 		this.change(`setting:${line.id}:${name}`, () => (line.settings[name] = value));
+	}
+
+	/** Plays a recorded sound backwards, or forwards again. The same part of it stays chosen. */
+	setReverse(line: Line, reverse: boolean): void {
+		const { place, end } = mirrored(
+			partOf(valuesOf({ ...parseLine(line.text), settings: line.settings }))
+		);
+		this.change(`reverse:${line.id}`, () =>
+			Object.assign(line.settings, { place, end, reverse: reverse ? 1 : 0 })
+		);
+	}
+
+	/** Chooses the recorded sound of a line. */
+	setSample(line: Line, name: string): void {
+		this.#changeRecipe(`sample:${line.id}:${name}`, this.#boxOf(line), () => {
+			line.text = `sample ${name}`;
+			this.#newSample(line);
+		});
+	}
+	/** The start and the end are places in the old sound. */
+	#newSample(line: Line): void {
+		delete line.settings.place;
+		delete line.settings.end;
 	}
 
 	/** Puts lines into a box. If the line at that place is empty, they replace it. Gives the last one. */
