@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { box, isLoud, open, patch, take } from './helpers.ts';
+import { box, isLoud, isSilent, open, patch, take } from './helpers.ts';
 
 const line = async (page: Page) => (await patch(page)).boxes[3].lines[0];
 const wave = (page: Page) => page.locator('[data-waveform]');
@@ -57,4 +57,27 @@ test('a line follows the sound, and a new sound has its whole length', async ({ 
 		.include('[aria-label="Opskrift"]')
 		.analyze();
 	expect(violations.map(({ id }) => id)).toEqual([]);
+});
+
+test('the form changes the picture and the sound, also from the keyboard', async ({ page }) => {
+	const heard = () => wave(page).locator('[data-heard]').getAttribute('d');
+	const before = await heard();
+	await page.getByRole('slider', { name: 'form' }).focus();
+	for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft');
+	await isLoud(page);
+	await expect.poll(async () => (await line(page)).settings.form).toBe(2);
+	expect(await heard()).not.toBe(before);
+});
+
+test('a sound plays again and again until a person chooses a different way', async ({ page }) => {
+	const way = (name: string) =>
+		page.getByRole('group', { name: 'Sådan spiller lyden' }).getByRole('button', { name });
+	await expect(way('hele lyden')).toHaveAttribute('aria-pressed', 'true');
+	await way('igen og igen').click();
+	// The sound is shorter than this, so only a repeat is loud after it.
+	await page.waitForTimeout(3000);
+	await isLoud(page);
+	await way('mens du holder').click();
+	await isSilent(page);
+	await expect.poll(async () => (await line(page)).settings.play).toBe(1);
 });

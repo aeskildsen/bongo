@@ -1,9 +1,8 @@
+import { LEAST, type Part } from '../sound/form.ts';
+
 /** The two ends of the part of a recorded sound that plays. They are numbers from 0 to 10. */
 export type Edge = 'place' | 'end';
-export type Part = Record<Edge, number>;
 
-/** The ends stay so far from each other. The SynthDef has the same limit. */
-export const LEAST = 0.2;
 const tenth = (value: number) => Math.round(value * 10) / 10;
 
 /** A new place for one end. It never passes the other end. */
@@ -28,7 +27,7 @@ export function placeNow(
 	length: number,
 	around: boolean
 ): number | null {
-	const end = Math.max(part.end, part.place + LEAST);
+	const { end } = part;
 	const gone = (played / length) * 10;
 	if (gone < 0) return null;
 	if (around) return part.place + (gone % (end - part.place));

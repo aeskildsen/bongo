@@ -1,6 +1,7 @@
 /** Reads recorded sounds: those of Bongo, and those that a person added. */
 import { resolve } from '$app/paths';
 import { isOwn } from '../recipe/samples.ts';
+import type { Shape } from './form.ts';
 import { readRecording } from './recordings.ts';
 import { mix, peaksOf, toWav, trim } from './wav.ts';
 
@@ -31,22 +32,17 @@ async function readBytes(name: string): Promise<ArrayBuffer> {
 }
 export const readSound = async (name: string): Promise<Sound> => decode(await readBytes(name));
 
-/** What a picture of a sound needs. */
-export interface Shape {
-	/** The loudest place of each part, from 0 to 1. The loudest part is 1. */
-	peaks: number[];
-	/** In seconds. */
-	length: number;
-}
+/** The number of bars in a picture. */
 const PARTS = 130;
+export const shapeOfSound = ({ samples, rate }: Sound): Shape => ({
+	peaks: peaksOf(samples, PARTS),
+	length: samples.length / rate
+});
 const shapes = new Map<string, Promise<Shape>>();
 export function shapeOf(name: string): Promise<Shape> {
 	let shape = shapes.get(name);
 	if (!shape) {
-		shape = readSound(name).then(({ samples, rate }) => ({
-			peaks: peaksOf(samples, PARTS),
-			length: samples.length / rate
-		}));
+		shape = readSound(name).then(shapeOfSound);
 		shapes.set(name, shape);
 		// The next look tries again.
 		shape.catch(() => shapes.delete(name));

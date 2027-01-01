@@ -4,8 +4,8 @@
  */
 import { resolve } from '$app/paths';
 import type { SuperSonic } from 'flux-engine';
-import type { Arg, Server } from './machine.ts';
-import { readSound } from './sounds.ts';
+import type { Arg, Loaded, Server } from './machine.ts';
+import { readSound, shapeOfSound } from './sounds.ts';
 import { gainFor, toWav } from './wav.ts';
 
 const OUTPUTS = 32;
@@ -145,16 +145,16 @@ export class Engine implements Server {
 		return new Engine(server, module.SuperSonic.osc, audio, outputs);
 	}
 
-	private readonly samples = new Map<string, number | Promise<boolean>>();
+	private readonly samples = new Map<string, Loaded | Promise<boolean>>();
 	private buffers = 0;
 
 	/** Loads a recorded sound at its first use. After an error, a later use tries again. */
-	sample(name: string): number | Promise<boolean> {
+	sample(name: string): Loaded | Promise<boolean> {
 		const known = this.samples.get(name);
 		if (known !== undefined) return known;
 		const loading = this.loadSample(name).then(
-			(buffer) => {
-				this.samples.set(name, buffer);
+			(loaded) => {
+				this.samples.set(name, loaded);
 				return true;
 			},
 			(error: unknown) => {
@@ -168,21 +168,22 @@ export class Engine implements Server {
 	}
 
 	/** The engine can also get the file, but it tries for many seconds before it tells about an error. */
-	private async loadSample(name: string): Promise<number> {
-		const { samples, rate } = await readSound(name);
+	private async loadSample(name: string): Promise<Loaded> {
+		const sound = await readSound(name);
+		const { samples, rate } = sound;
 		const buffer = this.buffers++;
 		const wav = toWav(samples, rate, gainFor(samples, rate));
 		await this.server.loadSample(buffer, wav);
-		return buffer;
+		return { buffer, ...shapeOfSound(sound) };
 	}
 
 	/** Removes a recorded sound from the memory. */
 	async forget(name: string): Promise<void> {
 		// It can be on its way.
 		await this.samples.get(name);
-		const buffer = this.samples.get(name);
+		const loaded = this.samples.get(name);
 		this.samples.delete(name);
-		if (typeof buffer === 'number') this.send('/b_free', buffer);
+		if (loaded && 'buffer' in loaded) this.send('/b_free', loaded.buffer);
 	}
 
 	now(): number {

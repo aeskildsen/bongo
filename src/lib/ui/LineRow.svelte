@@ -18,9 +18,9 @@
 	import IconButton from './IconButton.svelte';
 	import { LastNumber, StepLight } from './lights.svelte.ts';
 	import SamplePicker from './SamplePicker.svelte';
+	import SampleSettings from './SampleSettings.svelte';
 	import SettingsPicture from './SettingsPicture.svelte';
 	import Slider from './Slider.svelte';
-	import Waveform from './Waveform.svelte';
 	import WordPicture from './WordPicture.svelte';
 	import { once } from './press.ts';
 	import type { Stage } from './stage.svelte.ts';
@@ -276,8 +276,9 @@
 	</div>
 	{#if unfolded && word?.settings.length}
 		<div class="fold display">
-			{#if word.sample}<Waveform {stage} {line} />{/if}
-			{#if 'start' in settings}
+			{#if word.sample}
+				<SampleSettings {stage} {line} {settings} {change} />
+			{:else if 'start' in settings}
 				<EnvelopeEditor player={stage.player} line={line.id} {settings} {change} />
 			{:else}
 				{#if parsed.word === 'echo'}<EchoEditor {editor} {line} />{/if}

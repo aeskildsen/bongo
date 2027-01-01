@@ -140,7 +140,11 @@ var played = Sweep.ar(T2A.ar(hit), BufSampleRate.kr(buffer) * freq / middleC);
 var at = Select.ar(\loop.kr(0) > 0, [played.min(length), played.wrap(0, length)]);
 // The last 5 ms fade, so that there is no click.
 var ends = ((length - at) / (BufSampleRate.kr(buffer) * 0.005)).clip(0, 1);
-BufRd.ar(1, buffer, from + at, 0, 4) * ends;
+// The form follows the place in the sound: below 5 it falls, and above 5 it rises. form.ts has the same formula for the picture.
+var turn = \form.kr(5).clip(0, 10) / 5 - 1;
+var falls = (turn.min(0).squared * -30 * at / length).exp;
+var rises = (at / length / (turn * 0.9).max(0.0001)).min(1).squared;
+BufRd.ar(1, buffer, from + at, 0, 4) * ends * falls * rises * \boost.kr(1).lag(0.05);
 }, 0.9);
 
 if (plaits.notNil) {

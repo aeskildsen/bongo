@@ -107,6 +107,7 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
 		await start.first().press('PageUp');
 		await start.first().press('PageUp');
 		await start.last().press('PageDown');
+		for (let i = 0; i < 4; i++) await page.getByRole('slider', { name: 'form' }).press('ArrowLeft');
 		await page.getByRole('button', { name: 'Prik til Sample' }).last().click();
 	},
 	'10-recording': async (page) => {

@@ -19,7 +19,7 @@ function play(patch: Patch) {
 		nextId: () => id++,
 		send: (address: string, ...args: Arg[]) => void sent.push({ address, args }),
 		sendAt: (_: number, address: string, ...args: Arg[]) => void sent.push({ address, args }),
-		sample: () => 0
+		sample: () => ({ buffer: 0, peaks: [1], length: 1 })
 	};
 	const machine = new Machine(server, 0.4);
 	machine.set(readPatchGraph(patch));

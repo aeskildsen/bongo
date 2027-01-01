@@ -118,12 +118,14 @@ export const WORDS: Record<string, Word> = {
 	snare: sound('snare', 0, 0, 3.5),
 	hat: sound('hat', 0, 0, 2),
 	noise: sound('noise', 1, 3, 3),
-	// Its number is a place and not an amount, so it does not come from the word that was there before.
+	// A recorded sound has a shape of its own, so it has a form in place of an envelope. Its number is
+	// a place and not an amount, so it does not come from the word that was there before.
 	sample: {
-		...sound('sample', 0, 10, 7),
-		example: 'sample 0',
-		numbers: [param('place', 0, 10, 0, 0.1)],
-		settings: [...sound('sample', 0, 10, 7).settings, param('end', 0, 10, 10, 0.1)],
+		...makeSound(
+			'sample 0',
+			[param('place', 0, 10, 0, 0.1)],
+			[param('end', 0, 10, 10, 0.1), param('form', 0, 10, 5, 0.5), param('play', 0, 2, 0)]
+		),
 		sample: true
 	},
 

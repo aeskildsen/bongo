@@ -9,8 +9,14 @@ import { SPEAKER } from '../patch/patch.ts';
 import type { Graph } from '../patch/graph.ts';
 import { countsFromMiddle, MIDDLE_C, valuesOf, type Instruction } from '../recipe/line.ts';
 import { ROUND, SCALES, WORDS } from '../recipe/words.ts';
+import { AGAIN, boostOf, partOf, WHOLE, type Shape } from './form.ts';
 
 export type Arg = string | number;
+
+/** A recorded sound that is ready to play. */
+export interface Loaded extends Shape {
+	buffer: number;
+}
 
 export interface Server {
 	/** The time in seconds. */
@@ -18,8 +24,8 @@ export interface Server {
 	nextId(): number;
 	send(address: string, ...args: Arg[]): void;
 	sendAt(time: number, address: string, ...args: Arg[]): void;
-	/** The buffer of a recorded sound. While it loads: a promise that tells if it worked. */
-	sample(name: string): number | Promise<boolean>;
+	/** A recorded sound. While it loads: a promise that tells if it worked. */
+	sample(name: string): Loaded | Promise<boolean>;
 }
 
 export interface Note {
@@ -35,6 +41,7 @@ export interface Note {
 interface Voice {
 	node: string;
 	id: number;
+	midi: number;
 	time: number;
 	end: number;
 	fade: number;
@@ -108,6 +115,16 @@ export const envelopeTimes = ({ start, fade }: Record<string, number>) => ({
 	rise: 0.001 * 1500 ** (start / 10),
 	fade: 0.04 * 100 ** (fade / 10)
 });
+
+/** A recorded sound has a form. Its envelope only prevents a click when a key goes up. */
+export const SAMPLE_ENVELOPE = { start: 0, stay: 10, fade: 2 };
+
+/** What a recorded sound adds to the values of its line. */
+interface Recorded {
+	controls: Record<string, number>;
+	/** The length of the part that plays, at its own speed. */
+	seconds: number;
+}
 
 export class Machine {
 	/** Called for each note that leaves a node, for the picture on the screen. */
@@ -263,29 +280,40 @@ export class Machine {
 		node: Node,
 		instruction: Instruction,
 		note: Note,
-		more: Record<string, number>
+		recorded: Recorded
 	): void {
-		const controls = valuesOf(instruction);
+		const controls = { ...valuesOf(instruction), ...recorded.controls };
+		const speed = midiToHz(note.midi) / midiToHz(MIDDLE_C);
+		const whole = instruction.sample !== undefined && controls.play === WHOLE;
 		const now = this.server.now();
 		const time = Math.max(note.time, now);
 		this.voices = this.voices.filter((voice) => voice.end > now);
+		// The same note again takes the place of the one before. Without this, a long sound in a rhythm
+		// becomes a pile of sounds.
+		if (whole) {
+			for (const voice of this.voices) {
+				const same = voice.node === name && voice.midi === note.midi;
+				if (same && voice.time < time && voice.end > time) this.cut(voice, time);
+			}
+		}
 		if (this.voices.length >= MOST_VOICES && !this.makeRoom(name, now)) return;
 		const { rise, fade } = envelopeTimes(controls);
 		// A sound that does not stay always plays to its end, also when the note is short.
-		const stays = controls.stay > 0;
+		const stays = controls.stay > 0 && !whole;
 		const held = stays ? note.key : undefined;
-		const length = stays ? (note.length ?? 0.25) : rise + fade;
+		const own = whole ? recorded.seconds / speed : rise + fade;
+		const length = stays ? (note.length ?? 0.25) : own;
 		const voice: Voice = {
 			node: name,
 			id: this.server.nextId(),
+			midi: note.midi,
 			time,
 			fade,
 			end: held ? Infinity : time + length + fade
 		};
 		this.voices.push(voice);
 		this.onVoice(name, voice.id, time, held ? null : time + length);
-		if (instruction.sample !== undefined)
-			this.onSample(name, voice.id, time, midiToHz(note.midi) / midiToHz(MIDDLE_C));
+		if (instruction.sample !== undefined) this.onSample(name, voice.id, time, speed);
 		this.server.sendAt(
 			time,
 			'/s_new',
@@ -297,7 +325,6 @@ export class Machine {
 				out: node.output,
 				freq: midiToHz(note.midi),
 				...controls,
-				...more,
 				dur: held ? HELD : length
 			})
 		);
@@ -318,11 +345,16 @@ export class Machine {
 		// When no sound has started yet, a node does not take the place of its own earlier note.
 		if (oldest.time > now && oldest.node === node) return false;
 		this.voices.splice(this.voices.indexOf(oldest), 1);
-		const time = Math.max(now, oldest.time);
-		this.server.sendAt(time + 0.002, '/n_set', oldest.id, 'fade', 0, 'gate', 0);
-		oldest.ended = true;
-		this.onVoice(oldest.node, oldest.id, oldest.time, time);
+		this.cut(oldest, Math.max(now, oldest.time));
 		return true;
+	}
+
+	/** Stops a sound quickly, because a different one takes its place. */
+	private cut(voice: Voice, time: number): void {
+		this.server.sendAt(time + 0.002, '/n_set', voice.id, 'fade', 0, 'gate', 0);
+		voice.ended = true;
+		voice.end = time;
+		this.onVoice(voice.node, voice.id, voice.time, time);
 	}
 
 	/** A note that "wait" made late also ends late. */
@@ -373,32 +405,42 @@ export class Machine {
 	}
 
 	private makeSound(name: string, node: Node): void {
-		// With "never", one synth plays always. New notes only move its pitch.
+		// One synth can play always. New notes only move its pitch.
+		const isForever = ({ never, stay, play }: Record<string, number>) =>
+			// A sound that does not stay cannot play always.
+			play === AGAIN || (never === 1 && stay > 0);
 		let drone: number | null = null;
 		let { sample } = node.instruction!;
 		let started = 0;
 		/** The last note that came while the recorded sound loads. It plays when the sound is there. */
 		let waiting: Note | null = null;
-		/** The controls of the recorded sound. It gives null while the sound loads. */
-		const sampleControls = (note?: Note): Record<string, number> | null => {
+		/** What the recorded sound adds. It gives null while the sound loads. */
+		const readRecorded = (note?: Note): Recorded | null => {
 			const { sample } = node.instruction!;
-			if (sample === undefined) return {};
-			const buffer = this.server.sample(sample);
-			if (typeof buffer === 'number') return { buffer };
+			if (sample === undefined) return { controls: {}, seconds: 0 };
+			const loaded = this.server.sample(sample);
+			if ('buffer' in loaded) {
+				const { buffer, peaks, length } = loaded;
+				const values = valuesOf(node.instruction!);
+				const part = partOf(values);
+				const boost = boostOf(peaks, part, values.form);
+				const seconds = ((part.end - part.place) / 10) * length;
+				return { controls: { ...SAMPLE_ENVELOPE, buffer, boost }, seconds };
+			}
 			if (note && waiting) waiting = note;
 			else if (note) {
 				waiting = note;
-				buffer.then((loaded) => {
+				loaded.then((ok) => {
 					const last = waiting!;
 					waiting = null;
-					if (loaded && this.nodes.get(name) === node) node.note(last);
-					else if (!loaded) this.onSampleLost(sample);
+					if (ok && this.nodes.get(name) === node) node.note(last);
+					else if (!ok) this.onSampleLost(sample);
 				});
 			}
 			return null;
 		};
 		// The file starts to load now, so that it is there for the first note.
-		sampleControls();
+		readRecorded();
 		const stop = () => {
 			if (drone) {
 				this.server.send('/n_set', drone, 'gate', 0);
@@ -407,11 +449,10 @@ export class Machine {
 			drone = null;
 		};
 		node.note = (note) => {
-			const { never, ...controls } = valuesOf(node.instruction!);
-			const more = sampleControls(note);
-			if (!more) return;
-			// A sound that does not stay cannot play always.
-			if (!never || !controls.stay) return this.play(name, node, node.instruction!, note, more);
+			const controls = valuesOf(node.instruction!);
+			const recorded = readRecorded(note);
+			if (!recorded) return;
+			if (!isForever(controls)) return this.play(name, node, node.instruction!, note, recorded);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
 			const again = drone !== null;
@@ -424,18 +465,19 @@ export class Machine {
 			if (again) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
 			// A recorded sound has an end, so it starts again and again.
 			const loop: Record<string, number> = sample === undefined ? {} : { loop: 1 };
-			const all = { out: node.output, freq, ...controls, ...more, ...loop, dur: HELD };
+			const all = { out: node.output, freq, ...controls, ...recorded.controls, ...loop, dur: HELD };
 			const def = `bg_${node.instruction!.word}`;
 			this.server.sendAt(time, '/s_new', def, drone, TAIL, node.group, ...flat(all));
 		};
 		node.update = (next) => {
-			const { never, ...controls } = valuesOf(next);
+			const controls = valuesOf(next);
 			const changed = next.sample !== sample;
 			sample = next.sample;
-			sampleControls();
+			const recorded = readRecorded();
 			// The next note starts the new recorded sound.
-			if (!never || !controls.stay || changed) stop();
-			else if (drone) this.server.send('/n_set', drone, ...flat(controls));
+			if (!isForever(controls) || changed) stop();
+			else if (drone)
+				this.server.send('/n_set', drone, ...flat({ ...controls, ...recorded?.controls }));
 		};
 		node.clock = (running) => {
 			if (!running) stop();

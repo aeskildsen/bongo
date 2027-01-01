@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { readPatchGraph } from '../patch/graph.ts';
 import { newBox, SPEAKER, type Patch, startPatch } from '../patch/patch.ts';
-import { Machine, type Arg, type Server } from './machine.ts';
+import { AGAIN, HOLD } from './form.ts';
+import { Machine, type Arg, type Loaded, type Server } from './machine.ts';
 
 /** Records the messages. It does not play. */
 class FakeServer implements Server {
@@ -15,7 +16,7 @@ class FakeServer implements Server {
 		void this.messages.push({ time, address, args });
 
 	/** The sounds that are there. The others wait for "load". */
-	loaded = new Map<string, number>();
+	loaded = new Map<string, Loaded>();
 	private loading = new Map<string, { promise: Promise<boolean>; end: (ok: boolean) => void }>();
 	sample = (name: string) => {
 		if (this.loaded.has(name)) return this.loaded.get(name)!;
@@ -26,7 +27,9 @@ class FakeServer implements Server {
 		return this.loading.get(name)!.promise;
 	};
 	load = async (name: string, ok = true) => {
-		if (ok) this.loaded.set(name, this.loaded.size);
+		// Each sound is two seconds, and equally loud everywhere.
+		const shape = { peaks: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], length: 2 };
+		if (ok) this.loaded.set(name, { buffer: this.loaded.size, ...shape });
 		this.loading.get(name)!.end(ok);
 		this.loading.delete(name);
 		await Promise.resolve();
@@ -249,9 +252,44 @@ describe('a recorded sound', () => {
 		expect(server.started('bg_sample')).toEqual([]);
 	});
 
+	test('plays the whole part that the person chose, also with a short press', async () => {
+		const patch = samplePatch('misc_crow');
+		patch.boxes[0].lines[0].settings.end = 7.5;
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'dur')).toBeCloseTo(0.5);
+		expect(control(args, 'boost')).toBe(1);
+	});
+
+	test('takes the place of the same note before it, but not of a different note', async () => {
+		const patch = samplePatch('misc_crow');
+		patch.boxes[0].lines[0].text = 'sample 0';
+		patch.boxes[0].lines.unshift({ id: 'row', text: 'steps 60 60 64', settings: {} });
+		set(patch);
+		await server.load('misc_crow');
+		for (const time of [1, 1.5, 1.75]) {
+			server.time = time;
+			machine.poke(input(patch));
+		}
+		const ids = server.started('bg_sample').map(({ args }) => args[1]);
+		expect(ids).toHaveLength(3);
+		expect(ids.map((id) => server.set(id).map(({ time }) => time))).toEqual([[1.502], [], []]);
+	});
+
+	test('can stop with the note', async () => {
+		const patch = samplePatch('misc_crow');
+		patch.boxes[0].lines[0].settings.play = HOLD;
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		expect(control(server.started('bg_sample')[0].args, 'dur')).toBe(0.3);
+	});
+
 	test('that never ends goes around, and a new choice stops it', async () => {
 		const patch = samplePatch('misc_crow');
-		patch.boxes[0].lines[0].settings.never = 1;
+		patch.boxes[0].lines[0].settings.play = AGAIN;
 		set(patch);
 		await server.load('misc_crow');
 		machine.poke(input(patch));

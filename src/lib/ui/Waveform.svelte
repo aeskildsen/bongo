@@ -1,14 +1,24 @@
 <!--
 	A picture of a recorded sound. Two dots choose the part that plays. A press moves the nearest dot,
-	and a line shows where the sound is now.
+	and a line shows where the sound is now. The blue bars are as high as the sound is loud, and the
+	bars behind them are the sound without its form.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Line } from '#lib/patch/patch.js';
 	import { parseLine, valuesOf, withNumber } from '#lib/recipe/line.js';
 	import { sampleOf } from '#lib/recipe/samples.js';
-	import { shapeOf, type Shape } from '#lib/sound/sounds.js';
-	import { envelopeTimes } from '#lib/sound/machine.js';
+	import {
+		AGAIN,
+		boostOf,
+		heightAt,
+		isInside,
+		partOf,
+		valueOfBar,
+		type Shape
+	} from '#lib/sound/form.js';
+	import { shapeOf } from '#lib/sound/sounds.js';
+	import { envelopeTimes, SAMPLE_ENVELOPE } from '#lib/sound/machine.js';
 	import { onFrame } from './frame.ts';
 	import type { Stage } from './stage.svelte.ts';
 	import { moved, nearest, placeNow, type Edge } from './wave.ts';
@@ -21,7 +31,7 @@
 	const DOTS = 104;
 	const SPAN = WIDTH - 2 * SIDE;
 	const values = $derived(valuesOf({ ...parseLine(line.text), settings: line.settings }));
-	const part = $derived({ place: values.place, end: Math.max(values.end, values.place) });
+	const part = $derived(partOf(values));
 	const xOf = (value: number) => SIDE + (value / 10) * SPAN;
 	const edges: Edge[] = ['place', 'end'];
 	const names: Record<Edge, () => string> = { place: m.sample_start, end: m.sample_end };
@@ -45,14 +55,25 @@
 	});
 	/** One bar for each part of the sound. */
 	const bars = $derived(
-		(shape?.peaks ?? []).map((peak, i, { length }) => ({
-			value: ((i + 0.5) / length) * 10,
-			height: Math.max(1, peak * HIGH)
-		}))
+		(shape?.peaks ?? []).map((height, i, { length }) => ({ value: valueOfBar(i, length), height }))
 	);
+	/** The part that plays, as loud as the person hears it. */
+	const heard = $derived.by(() => {
+		const boost = boostOf(shape?.peaks ?? [], part, values.form);
+		return bars
+			.filter(({ value }) => isInside(part, value))
+			.map(({ value, height }) => {
+				const place = (value - part.place) / (part.end - part.place);
+				return { value, height: height * boost * heightAt(values.form, place) };
+			});
+	});
 	const pathOf = (some: typeof bars) =>
-		some.map(({ value, height }) => `M${xOf(value)} ${46 - height}v${2 * height}`).join('');
-	const inside = ({ value }: { value: number }) => value >= part.place && value <= part.end;
+		some
+			.map(({ value, height }) => {
+				const half = Math.max(1, Math.min(1, height) * HIGH);
+				return `M${xOf(value)} ${46 - half}v${2 * half}`;
+			})
+			.join('');
 
 	function set(edge: Edge, value: number) {
 		const next = moved(part, edge, value);
@@ -116,10 +137,10 @@
 		const stop = onFrame((still) => {
 			if (!voices.size && !points.length) return;
 			const now = performance.now();
-			const { fade } = envelopeTimes(values);
+			const { fade } = envelopeTimes(SAMPLE_ENVELOPE);
 			points = [...voices].flatMap(([id, { time, speed, end }]) => {
 				const played = (now - time) / 1000;
-				const value = shape && placeNow(part, played * speed, shape.length, values.never === 1);
+				const value = shape && placeNow(part, played * speed, shape.length, values.play === AGAIN);
 				const silent = end !== null && now > end + fade * 1000;
 				if (silent || (value === null && played > 0)) voices.delete(id);
 				return value === null || silent || still ? [] : [{ id, value }];
@@ -152,8 +173,8 @@
 		width={xOf(part.end) - xOf(part.place)}
 		height="88"
 	/>
-	<path class="wave away" d={pathOf(bars.filter((bar) => !inside(bar)))} />
-	<path class="wave" d={pathOf(bars.filter(inside))} />
+	<path class="wave away" d={pathOf(bars)} />
+	<path class="wave" d={pathOf(heard)} data-heard />
 	{#each points as { id, value } (id)}
 		<path class="now" d="M{xOf(value)} 2v88" data-now />
 	{/each}
