@@ -140,9 +140,13 @@ test('letters play the keyboard, but not while a person writes', async ({ page }
 test('a person can choose that letters play only from the piano', async ({ page }) => {
 	const setting = page.getByRole('checkbox', { name: 'Bogstaverne spiller altid' });
 	const down = page.locator('.keys .down');
+	const menu = page.getByRole('button', { name: 'Bongo 1' });
+	await menu.click();
 	await setting.uncheck();
 	await page.reload();
+	await menu.click();
 	await expect(setting).not.toBeChecked();
+	await page.getByRole('button', { name: 'Luk' }).click();
 	await page.getByRole('button', { name: 'Start' }).focus();
 	await page.keyboard.down('d');
 	await page.waitForTimeout(200);
@@ -235,6 +239,10 @@ test('the menu of boxes: groups, sockets, Escape and a drag to a place', async (
 	const group = page.getByRole('navigation').getByRole('button', { name: 'Lydkilder' });
 	const kick = page.getByRole('navigation').getByRole('button', { name: 'Stortromme' });
 	const button = page.getByRole('button', { name: 'Ny maskine' });
+	await expect(group).toBeHidden();
+	await button.click();
+	// The same button, in the same place, closes the menu.
+	await page.getByRole('navigation').getByRole('button', { name: 'Luk' }).click();
 	await expect(group).toBeHidden();
 	await button.click();
 	await group.press('Enter');

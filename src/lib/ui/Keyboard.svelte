@@ -156,7 +156,7 @@
 	}
 	.black {
 		--face: var(--ink);
-		--face-hover: var(--main-hover);
+		--face-hover: var(--ink-hover);
 		z-index: 1;
 		height: 62%;
 		color: var(--on-strong);

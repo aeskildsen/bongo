@@ -1,6 +1,6 @@
 // The SynthDefs of Bongo. scripts/engine.ts runs this file with sclang.
 //
-// Each sound has one number from the coding pirate: "amount", from 0 to 10. In a voice, "x" is that number from 0 to 1.
+// Each sound has one number from the user: "amount", from 0 to 10. In a voice, "x" is that number from 0 to 1.
 // To tune a sound, change what x does in its function.
 (
 var dir = thisProcess.nowExecutingPath.dirname.dirname +/+ "static" +/+ "synthdefs";

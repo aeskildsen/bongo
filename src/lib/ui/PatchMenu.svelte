@@ -1,11 +1,13 @@
-<!-- All patches of this browser: make, open, rename and delete. Each change saves itself. -->
+<!--
+	All patches of this browser: make, open, rename and delete. Each change saves itself. The settings
+	are at the bottom, so that they take no place from the canvas.
+-->
 <script lang="ts">
 	import Folder from '@lucide/svelte/icons/folder-open';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash from '@lucide/svelte/icons/trash';
 	import Undo from '@lucide/svelte/icons/undo-2';
 	import X from '@lucide/svelte/icons/x';
-	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { FIRST_NAME, type Patch } from '#lib/patch/patch.js';
 	import type { PatchName, PatchStore } from '#lib/patch/store.js';
@@ -13,7 +15,7 @@
 	import LetterSetting from './LetterSetting.svelte';
 	import LanguageMenu from './LanguageMenu.svelte';
 	import { once } from './press.ts';
-	import { low, touch } from './screen.ts';
+	import { small, touch } from './screen.ts';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -22,10 +24,8 @@
 		save: () => void;
 		/** Stops the clock and all sound. */
 		stop: () => void;
-		/** The link to the source code. */
-		source: Snippet;
 	}
-	let { stage, store, save, stop, source }: Props = $props();
+	let { stage, store, save, stop }: Props = $props();
 
 	const editor = $derived(stage.editor);
 	const shown = (name: string) => name.trim() || FIRST_NAME;
@@ -157,8 +157,10 @@
 		</ul>
 	{/if}
 	<p class="hidden" role="status">{news}</p>
-	{#if low.current && !touch.current}<LetterSetting />{/if}
-	{#if low.current}<div class="title more">{@render source()}<LanguageMenu {save} /></div>{/if}
+	<div class="more">
+		{#if !touch.current}<LetterSetting />{/if}
+		{#if small.current}<LanguageMenu {save} />{/if}
+	</div>
 </dialog>
 
 {#snippet deleted(patch: PatchName)}
@@ -247,9 +249,12 @@
 		font-size: var(--text);
 	}
 	.more {
-		margin-top: var(--space-4);
-	}
-	.more :global(a) {
-		color: var(--sound);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4);
+		margin-top: var(--space-6);
+		font-size: var(--text-small);
+		color: var(--quiet);
 	}
 </style>

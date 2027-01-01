@@ -32,7 +32,7 @@
 
 <style>
 	input {
-		--fill: var(--ink);
+		--fill: var(--accent);
 		--cap: 12px;
 		--groove: 22px;
 		--edge: var(--sunk);

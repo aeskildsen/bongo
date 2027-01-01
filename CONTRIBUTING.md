@@ -10,7 +10,7 @@ Contributions are welcome, also from people who have not contributed to a projec
 
 ## Ideas and problems
 
-You do not need to write code to help. Try Bongo with coding pirates, and tell us in an [issue](../../issues) what they did, what they wanted to do, and where they stopped. An issue can be in Danish or English.
+You do not need to write code to help. Try Bongo with other users, and tell us in an [issue](../../issues) what they did, what they wanted to do, and where they stopped. An issue can be in Danish or English.
 
 ## Pull requests
 

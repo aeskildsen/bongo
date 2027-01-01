@@ -2,7 +2,7 @@
 
 ## What changes
 
-<!-- What can a coding pirate do now, or what works better? A picture says a lot. -->
+<!-- What can a user do now, or what works better? A picture says a lot. -->
 
 ## How to try it
 

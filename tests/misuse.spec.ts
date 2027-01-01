@@ -1,11 +1,11 @@
 /**
- * What children do that the interface does not expect, and what must happen then. The steps come
+ * What users do that the interface does not expect, and what must happen then. The steps come
  * first, and the last function checks the result.
  */
 import { expect as wait, test, type Page } from '@playwright/test';
 import { box, drag, isLoud, isSilent, level, middle, open, patch, take } from './helpers.ts';
 
-/** Short, because a child does not wait. */
+/** Short, because a user does not wait. */
 const expect = wait.configure({ timeout: 1500 });
 
 type Result = () => Promise<void>;

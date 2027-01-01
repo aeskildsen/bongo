@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import Plus from '@lucide/svelte/icons/plus';
+	import X from '@lucide/svelte/icons/x';
 	import { kindName } from '#lib/patch/names.js';
 	import { tick } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
@@ -126,15 +127,17 @@
 <!-- Escape works on all buttons in the menu. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <nav bind:this={nav} aria-label={m.shelf()} onkeydown={keydown}>
+	<!-- It stays in its place and closes the menu, so that a person sees that they belong together. -->
 	<button
 		bind:this={button}
 		type="button"
 		class="new main"
 		aria-expanded={shown}
 		aria-controls="shelf"
-		onclick={show}
+		onclick={() => (shown ? close() : show())}
 	>
-		<Plus size={22} aria-hidden="true" /><span class="wide">{m.new_machine()}</span>
+		{#if shown}<X size={22} aria-hidden="true" />{:else}<Plus size={22} aria-hidden="true" />{/if}
+		<span class="wide">{shown ? m.close() : m.new_machine()}</span>
 	</button>
 	<div id="shelf" class={['drawer', { hidden: dragged }]} hidden={!shown}>
 		<div class="groups">
@@ -201,10 +204,13 @@
 	}
 	.new {
 		position: absolute;
+		/* Also above the open menu. */
+		z-index: 1;
 		width: max-content;
-		left: var(--space-4);
-		/* In the bar below the canvas, so that it covers no box. */
-		bottom: -48px;
+		left: var(--space-5);
+		/* Above the scroll bar. The canvas has free space at its end, so no box must stay below it. */
+		bottom: var(--space-6);
+		box-shadow: var(--raised), var(--float);
 	}
 	.drawer {
 		position: absolute;
@@ -237,6 +243,8 @@
 		gap: var(--space-2);
 		width: 124px;
 		padding: var(--space-3);
+		/* The button is below the groups. */
+		padding-bottom: calc(var(--press) + 2 * var(--space-6));
 		overflow: auto;
 	}
 	.group {
@@ -338,6 +346,13 @@
 			width: 52px;
 			min-height: 52px;
 			padding: 0;
+		}
+		/* The button is at the other side, where it can cover the last machine. */
+		.groups {
+			padding-bottom: var(--space-3);
+		}
+		#shelf-boxes {
+			padding-bottom: calc(var(--press) + 2 * var(--space-6));
 		}
 	}
 </style>

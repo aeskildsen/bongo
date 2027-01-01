@@ -71,11 +71,15 @@ test('the first tap gives sound, and the sound comes back after a call', async (
 
 test('the bars and all keys fit on the screen, standing up', async ({ page }) => {
 	await open(page);
-	await inside(page, '.bar button, .bar input, footer select');
+	await inside(page, '.bar button, .bar input');
 	const keys = await inside(page, '.key');
 	expect(keys).toHaveLength(13);
 	expect(Math.min(...keys.map(({ width }) => width))).toBeGreaterThanOrEqual(26);
 	expect(await pageFits(page)).toEqual([0, 0]);
+	await expect(page.getByRole('link', { name: 'Kildekode' })).toBeInViewport();
+	await page.getByRole('link', { name: 'Kildekode' }).tap({ trial: true });
+	await page.getByRole('button', { name: 'Bongo 1' }).tap();
+	await expect(page.getByRole('combobox', { name: 'Sprog' })).toBeInViewport();
 });
 
 test('the bars and all keys fit on the screen, lying down', async ({ page }) => {
@@ -85,8 +89,9 @@ test('the bars and all keys fit on the screen, lying down', async ({ page }) => 
 	const keys = await inside(page, '.key');
 	expect(Math.min(...keys.map(({ width }) => width))).toBeGreaterThanOrEqual(24);
 	expect(await pageFits(page)).toEqual([0, 0]);
-	await page.getByRole('button', { name: 'Bongo 1' }).tap();
 	await expect(page.getByRole('link', { name: 'Kildekode' })).toBeInViewport();
+	await page.getByRole('link', { name: 'Kildekode' }).tap({ trial: true });
+	await page.getByRole('button', { name: 'Bongo 1' }).tap();
 	await expect(page.getByRole('combobox', { name: 'Sprog' })).toBeInViewport();
 });
 

@@ -29,7 +29,7 @@ These are the commands behind them:
 
 The browser tests have four projects: `chromium` and `firefox` for a computer, and `android` and `iphone` for a phone. `iphone` uses WebKit, the engine of Safari. It is not a real iPhone, so try a real one before a release. To run one project, add `--project=iphone`.
 
-`tests/misuse.spec.ts` and `src/lib/sound/misuse.test.ts` have the things that children do and that the interface does not expect. Each test tells what must happen. For a problem that you cannot correct now, use `test.fails` (Vitest) or `test.fail` (Playwright). Such a test tells you when the problem is gone.
+`tests/misuse.spec.ts` and `src/lib/sound/misuse.test.ts` have the things that users do and that the interface does not expect. Each test tells what must happen. For a problem that you cannot correct now, use `test.fails` (Vitest) or `test.fail` (Playwright). Such a test tells you when the problem is gone.
 
 `pnpm screens` puts its pictures in `test-results/screens/`, or in a folder that you name. Take them before and after a change in the interface, and compare. The two `sheet-` pictures show all states at once. It starts the site itself, so it needs no build.
 

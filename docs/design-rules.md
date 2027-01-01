@@ -1,12 +1,12 @@
 # Design rules
 
-Rules for the interface of Bongo. They help coding pirates to understand the screen on their own, without holding their hand.
+Rules for the interface of Bongo. They help users to understand the screen on their own, without holding their hand.
 
 Coding Pirates is for ages 7 to 15, and most are 8 to 13. The research below is mostly about ages 8 to 13. Remember the two ends: the youngest read little and find it harder to use a mouse, and the oldest are the first to see that something is childish.
 
 Use them to check each new screen.
 
-This is a draft. The rules come from research on children, on coding tools and on music tools, and from our own choices. No study tested a tool like Bongo, so coding pirates have the last word: when they show that a rule is wrong, change the rule.
+This is a draft. The rules come from research on children, on coding tools and on music tools, and from our own choices. No study tested a tool like Bongo, so users have the last word: when they show that a rule is wrong, change the rule.
 
 **Basis** says how sure we are: _strong_ (controlled studies or reviews), _some_ (small studies or observation), _practice_ (the makers of other tools say so), _standard_ (WCAG 2.2), _ours_ (our own choice).
 
@@ -18,7 +18,7 @@ This is a draft. The rules come from research on children, on coding tools and o
 | --- | ---------------------------------------------------------------------------------------------------- | ------------------------ | ------ |
 | 1   | The first screen is a small instrument that works. One key press gives a sound. No tour comes first. | strong [1], practice [2] | test   |
 | 2   | A new machine or line has values that give a result immediately.                                     | practice [2]             | test   |
-| 3   | Help never blocks the screen. A coding pirate can close it, and it stays closed.                     | strong [3], practice [4] | person |
+| 3   | Help never blocks the screen. A user can close it, and it stays closed.                              | strong [3], practice [4] | person |
 
 ## Pictures and words
 
@@ -28,7 +28,7 @@ This is a draft. The rules come from research on children, on coding tools and o
 | 5   | Buttons with only an icon are few. Use one only if it is easy to recognise and can mean only one thing, because each new icon makes the others harder to find. Play, stop, volume and trash can work alone. Other icons have one word next to them. | some [6], ours                       | person |
 | 6   | A sentence in the interface is short: 12 words at most.                                                                                                                                                                                             | some [7], the limit is ours          | test   |
 | 7   | All interface text comes from `messages/`, Danish first. The words in the recipes are English.                                                                                                                                                      | ours                                 | lint   |
-| 8   | Use the word that a coding pirate can explain after they hear the sound once. See [Words for sounds](#words-for-sounds). No baby talk, praise or points.                                                                                            | some [7], ours                       | person |
+| 8   | Use the word that a user can explain after they hear the sound once. See [Words for sounds](#words-for-sounds). No baby talk, praise or points.                                                                                                     | some [7], ours                       | person |
 | 9   | Two things that act differently also look different, in shape and not only in colour. Things that you press are raised, and go down when you press them. Displays are sunk. Machines are plates with a thick lower edge. See [Look](#look).         | practice [4], standard (1.4.1), ours | person |
 
 ### Words for sounds
@@ -36,7 +36,7 @@ This is a draft. The rules come from research on children, on coding tools and o
 Computer music has many difficult words. Bongo must be a serious tool that a musician can also enjoy, but the depth is in what you can build and hear, not in the words.
 
 - **Say what you hear or do**, not how the computer does it.
-- **Use the word of the musicians when it is short and clear.** The coding pirates meet it again in other programs.
+- **Use the word of the musicians when it is short and clear.** Users meet it again in other programs.
 - **A difficult idea is welcome behind a simple word.** The sound explains it.
 
 | Say                            | Do not say                       | Why                                                         |
@@ -52,7 +52,7 @@ Computer music has many difficult words. Bongo must be a serious tool that a mus
 
 ## Look
 
-Bongo looks like a painted machine: solid, clear and a little playful, but never babyish. **The frame is quiet and the sound is loud.** The strongest thing on the screen is what a coding pirate builds and hears.
+Bongo looks like a painted machine: solid, clear and a little playful, but never babyish. **The frame is quiet and the sound is loud.** The strongest thing on the screen is what a user builds and hears.
 
 The values are in `src/tokens.css`, and the basic styles are in `src/app.css`. The lint finds colours, text sizes, spaces, corners and strokes that do not come from there. The reasons are our own choice, after a look at five coding tools for children and at music tools. The thin coloured edge and the one shape for "you can press this" are common there.
 
@@ -60,23 +60,33 @@ The text is in Atkinson Hyperlegible Next, and the lines of a recipe are in Atki
 
 ### What a colour means
 
-| Colour                  | It means                                                          | It never means          |
-| ----------------------- | ----------------------------------------------------------------- | ----------------------- |
-| Orange, with a square   | Data                                                              | A warning               |
-| Blue, with a circle     | Sound                                                             | "Press here"            |
-| Yellow                  | This one, now: it listens, plays, is selected, or waits for you   | "You can drag this"     |
-| Red                     | A problem, with what to do                                        | Delete                  |
-| Ink                     | Text, drawings, the open machine, and the one main button         | The frame of each thing |
-| The eight machine tints | Nothing. The coding pirate chose it, and it fills only the header | A type of machine       |
+| Colour                  | It means                                                                                           | It never means          |
+| ----------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- |
+| Orange, with a square   | Data                                                                                               | A warning               |
+| Blue, with a circle     | Sound                                                                                              | "Press here"            |
+| Yellow                  | This one, now: it listens, plays, is selected, or waits for you                                    | "You can drag this"     |
+| Red                     | A problem, with what to do                                                                         | Delete                  |
+| Plum                    | The main button, the value of a control that belongs to no machine, or (pale) a message from Bongo | Data, sound or a state  |
+| Ink                     | Text, drawings, and the edge of the open or chosen thing                                           | The frame of each thing |
+| The eight machine tints | Nothing. The user chose it, and it fills only the header                                           | A type of machine       |
 
-The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. The tempo is not data and not sound, so its slider is ink.
+The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. A machine can have a purple tint, but that tint is pale and never fills a control.
+
+To find the colour of a control, ask these questions in this order:
+
+1. Does it set a value of a line or a machine? Use the colour of what it changes: orange for data, blue for sound.
+2. Is it the one main button of the screen? Plum.
+3. Does it fill a part of itself to show its value, as a slider or a checkbox does? Plum.
+4. If not, it is a normal button, and yellow while it is active.
+
+The tempo is plum because it belongs to no machine. It changes the data machines, and also the length of an echo.
 
 ### What a shape means
 
 | It is                  | It looks like                                                          | In the code                                        |
 | ---------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
 | A thing that you press | Raised, with round corners. It goes down when you press it             | `button`, `IconButton.svelte`                      |
-| The main button        | The same, but ink. One on each screen                                  | `button` with `main`                               |
+| The main button        | The same, but plum. One on each screen                                 | `button` with `main`                               |
 | A quiet button         | Only a picture. For tools that repeat on each line                     | `flat`                                             |
 | The open or chosen one | White, with an ink edge                                                | `chosen`                                           |
 | A display              | Sunk. It shows something                                               | `display`                                          |
@@ -84,6 +94,8 @@ The focus ring and links are also blue. The ring has a white edge, so that it is
 | A socket               | A square or a circle                                                   | `Socket.svelte`                                    |
 | A slider               | A thick bar with a cap                                                 | `Slider.svelte`, or `Range.svelte` without a label |
 | A volume               | A wedge with a speaker, next to the socket that the sound comes out of | `VolumeSlider.svelte`                              |
+
+A message from Bongo is a pale plum card that floats, with a plum edge. It is red only for a problem.
 
 A trash can always removes something. An X only closes.
 
@@ -119,27 +131,27 @@ A trash can always removes something. An X only closes.
 | 19  | Everything that you can drag also works with a click on the start and a click on the end.                                                                                                                                                                                          | strong [12], standard (2.5.7) | test  |
 | 20  | Everything works with only the keyboard, and the focus is always visible.                                                                                                                                                                                                          | standard (2.1.1, 2.4.7)       | test  |
 | 21  | Things that you press or grab are 44 pixels or more. Sliders and text buttons inside a recipe can be 32 pixels high, and the steps of a rhythm 30 pixels wide. The sign of a line and the button between two lines are smaller, because there is also a larger way to do the same. | some [12], the sizes are ours | test  |
-| 22  | The letters play the last keyboard machine that a coding pirate used, but not while they write. The machine clearly shows it, not only with a thin line. A setting limits the letters to when the piano has the focus.                                                             | standard (2.1.4, 2.4.7), ours | test  |
+| 22  | The letters play the last keyboard machine that a user used, but not while they write. The machine clearly shows it, not only with a thin line. A setting limits the letters to when the piano has the focus.                                                                      | standard (2.1.4, 2.4.7), ours | test  |
 | 23  | Movement on the screen stops when the computer asks for less movement.                                                                                                                                                                                                             | standard (2.2.2)              | test  |
 
 ## Respect
 
-| #   | Rule                                                                            | Basis         | Check              |
-| --- | ------------------------------------------------------------------------------- | ------------- | ------------------ |
-| 24  | No accounts, tracking, cookies or requests to other sites.                      | guidance [13] | test               |
-| 25  | Nothing tries to keep the coding pirate here: no streaks, rewards or reminders. | guidance [13] | person             |
-| 26  | The coding pirate can name, arrange, colour and give icons to their machines.   | strong [14]   | test               |
-| 27  | WCAG 2.2 AA applies to all of it.                                               | standard      | lint, test, person |
+| #   | Rule                                                                   | Basis         | Check              |
+| --- | ---------------------------------------------------------------------- | ------------- | ------------------ |
+| 24  | No accounts, tracking, cookies or requests to other sites.             | guidance [13] | test               |
+| 25  | Nothing tries to keep the user here: no streaks, rewards or reminders. | guidance [13] | person             |
+| 26  | The user can name, arrange, colour and give icons to their machines.   | strong [14]   | test               |
+| 27  | WCAG 2.2 AA applies to all of it.                                      | standard      | lint, test, person |
 
 Automatic tools find only a part of the accessibility problems. A person must also try each screen with a keyboard and a screen reader.
 
 ## What we do not know
 
-- No child has seen the painted machines yet. Ask one of the youngest and one of the oldest who Bongo is for, and what they can press.
+- No user has seen the painted machines yet. Ask one of the youngest users and one of the oldest who Bongo is for, and what they can press.
 - The buttons for a lower and a higher octave are only a minus and a plus, and that does not follow rule 5.
-- No study compares icons with and without words for ages 7 to 15. Show the icons to some coding pirates and ask what they do.
-- No study tests how children connect machines with cables. The nearest is a small one with Pure Data [11].
-- The words in the recipes are English by choice. A study of Minecraft Education in Thailand found that limited English was a difficulty for about a fifth of the pupils [15]. Look for this in the class.
+- No study compares icons with and without words for ages 7 to 15. Show the icons to some users and ask what they do.
+- No study tests how users connect machines with cables. The nearest is a small one with Pure Data [11].
+- The words in the recipes are English by choice. A study of Minecraft Education in Thailand found that limited English was a difficulty for about a fifth of the pupils [15]. Look for this when users try Bongo.
 
 ## Sources
 

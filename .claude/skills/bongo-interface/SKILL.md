@@ -5,7 +5,7 @@ description: How to design, build and check a change in the interface of Bongo. 
 
 # The interface of Bongo
 
-Children of 7 to 15 build instruments here. The youngest read little and miss small targets. The oldest leave when something looks childish. So Bongo is a real instrument that needs few words.
+Users of 7 to 15 years build instruments here. The youngest users read little and miss small targets. The oldest users leave when something looks childish. So Bongo is a real instrument that needs few words.
 
 `docs/design-rules.md` has the rules. Read "Look" and the tables that touch your task. This file has only the order of work.
 
@@ -15,9 +15,9 @@ Take the pictures as they are now: `pnpm screens test-results/before`. Look at t
 
 Then answer these for yourself, in a sentence each:
 
-- What does the coding pirate want to do here, and what do they look at first?
+- What does the user want to do here, and what do they look at first?
 - What shows the sound or the data? That must be the strongest thing. The frame around it is quiet.
-- Which part of Bongo already does something similar? Children learn a thing once, so the same job must look the same.
+- Which part of Bongo already does something similar? Users learn a thing once, so the same job must look the same.
 
 ## 2. Build with what is there
 
@@ -41,7 +41,7 @@ Look for: text that is cut off, things that touch, a second thing that shouts, a
 
 ## 4. Ask one fresh reviewer
 
-People and agents judge their own work too kindly. For a change that a person sees clearly, start one subagent, if you can. Give it the pictures from before and after, `docs/design-rules.md`, and one sentence about the goal. Do not give it your reasons. Ask for at most five problems, each with the picture, the rule or the effect on a child, and a proposal.
+People and agents judge their own work too kindly. For a change that a person sees clearly, start one subagent, if you can. Give it the pictures from before and after, `docs/design-rules.md`, and one sentence about the goal. Do not give it your reasons. Ask for at most five problems, each with the picture, the rule or the effect on a user, and a proposal.
 
 Correct what you agree with. Leave the rest, and tell the person why. One round is normal and two is the limit: later rounds find small things and make the design worse.
 
@@ -49,4 +49,4 @@ Correct what you agree with. Leave the rest, and tell the person why. One round 
 
 `pnpm lint`, `pnpm test` and then `pnpm check`. `just test` runs the browser tests, also for contrast and press areas.
 
-Tell the person what you changed, show the pictures, and say what only a child can answer.
+Tell the person what you changed, show the pictures, and say what only a user can answer.
