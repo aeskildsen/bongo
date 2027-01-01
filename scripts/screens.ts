@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium, devices, type Browser, type Page } from '@playwright/test';
 import { createServer } from 'vite';
+import { sharedPart, toHash } from '../src/lib/patch/share.ts';
 
 const out = resolve(process.argv[2] ?? 'test-results/screens');
 mkdirSync(out, { recursive: true });
@@ -53,6 +54,17 @@ const BUSY = {
 		{ from: 'g', to: 'c' }
 	]
 };
+/** Names and other text that a person wrote, and a sound of their own. */
+const WRITTEN = {
+	...BUSY,
+	id: 'written',
+	name: 'Det store monsterorkester i kælderen',
+	boxes: [
+		{ ...BUSY.boxes[0], name: 'Oskars bas' },
+		...BUSY.boxes.slice(1),
+		box('i', 'Sample', 16, 560, ['sample own_min_hund'])
+	]
+};
 
 function openPatch(patch: { id: string }) {
 	localStorage.setItem(`bongo:patch:${patch.id}`, JSON.stringify(patch));
@@ -60,6 +72,12 @@ function openPatch(patch: { id: string }) {
 }
 const press = (page: Page, name: string) =>
 	page.getByRole('button', { name, exact: true }).first().click();
+/** On a phone, the button is in the menu of patches. */
+async function openShare(page: Page) {
+	const share = page.getByRole('button', { name: 'Del', exact: true });
+	if (!(await share.isVisible())) await page.locator('[data-patches]').click();
+	await share.click();
+}
 const STATES: Record<string, (page: Page) => Promise<void>> = {
 	'1-start': async () => {},
 	'2-many-playing': async (page) => {
@@ -83,6 +101,16 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
 		await press(page, 'Lydkilder');
 	},
 	'7-patches': async (page) => press(page, 'Bongo 1'),
+	'7b-share': async (page) => openShare(page),
+	'7c-share-texts': async (page) => {
+		await openShare(page);
+		await page.locator('[data-texts]').waitFor();
+		await page.getByRole('button', { name: 'Kopiér link' }).click();
+	},
+	'7d-shared': async (page) => {
+		await page.goto(`${url}${await toHash(sharedPart(WRITTEN))}`);
+		await page.getByRole('button', { name: 'Behold' }).waitFor();
+	},
 	'8-cable-message': async (page) => {
 		await page.locator('[data-port="out:notes"]').first().click();
 		await page.mouse.move(300, 300);
@@ -162,6 +190,7 @@ async function take(size: keyof typeof SIZES, name: string) {
 	const context = await browser.newContext({ ...SIZES[size], locale: 'da' });
 	try {
 		if (name === '2-many-playing') await context.addInitScript(openPatch, BUSY);
+		if (name === '7c-share-texts') await context.addInitScript(openPatch, WRITTEN);
 		const page = await context.newPage();
 		await page.goto(url);
 		await ready(page);

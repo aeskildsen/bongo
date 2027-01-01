@@ -186,3 +186,14 @@ test('axe finds no problems on a phone, with the boxes and with a recipe', async
 	await page.getByRole('button', { name: 'Indstillinger for saw' }).tap();
 	await look();
 });
+
+test('the button to share is in the menu of patches', async ({ page }) => {
+	await open(page);
+	await page.getByRole('banner').getByRole('button', { name: 'Bongo 1' }).tap();
+	await page.getByRole('button', { name: 'Del', exact: true }).tap();
+	const share = page.getByRole('dialog', { name: 'Del Bongo 1' });
+	await expect(share.getByRole('button', { name: 'Kopiér link' })).toBeInViewport();
+	await share.getByRole('button', { name: 'Luk' }).tap();
+	await expect(share).toBeHidden();
+	await expect(page.getByRole('dialog', { name: 'Mine lyde' })).toBeVisible();
+});

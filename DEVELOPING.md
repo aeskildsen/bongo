@@ -47,6 +47,14 @@ Some features are in the site, but not ready for everyone. An address switches a
 
 The recordings and the sound files of a person stay in their browser. Code that saves or shares a patch must not include them unless the person chooses it.
 
+## Links to a patch
+
+`src/lib/patch/share.ts` puts a complete patch into a link, after `#p=`. It is JSON, compressed and then written with letters that an address can have. A browser does not send the part after the `#`, so no server sees the patch.
+
+- A link can be years old, so the rules for an old patch also apply to links. See `FORMAT` in `src/lib/patch/patch.ts`.
+- A new field of the patch must also go into `sharedPart`. If a person can write text in it, it must go into `writtenTexts`, which fills the list in the share window.
+- The names of own sounds do not go into the link. The line gets the name `own_not-shared`.
+
 ## CI and publishing
 
 `scripts/ci.sh` builds the site and runs all checks. The workflow `.github/workflows/deploy.yml` runs it for each pull request and for each push to `main`. A push to `main` then publishes the same build on GitHub Pages.

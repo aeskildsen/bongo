@@ -10,6 +10,7 @@
 	import type { Box } from '#lib/patch/patch.js';
 	import { parseLine, within, withNumber, writeBeats } from '#lib/recipe/line.js';
 	import { inputOf } from '#lib/recipe/recipe.js';
+	import { NOT_SHARED } from '#lib/patch/share.js';
 	import { sampleOf } from '#lib/recipe/samples.js';
 	import { findWord, WORDS } from '#lib/recipe/words.js';
 	import BeatRow from './BeatRow.svelte';
@@ -134,7 +135,10 @@
 	{#if steps}<div in:splash><StepBars player={stage.player} line={steps} /></div>{/if}
 	{#if sample}
 		<div in:splash class="sample">
-			<div data-sample><SoundName name={sampleOf(parseLine(sample.text).sample)} /></div>
+			<div data-sample>
+				{#if parseLine(sample.text).sample === NOT_SHARED}{m.share_lost()}
+				{:else}<SoundName name={sampleOf(parseLine(sample.text).sample)} />{/if}
+			</div>
 			<Waveform {stage} line={sample} plain />
 		</div>
 	{/if}

@@ -16,6 +16,7 @@
 	import LanguageMenu from './LanguageMenu.svelte';
 	import { once } from './press.ts';
 	import { small, touch } from './screen.ts';
+	import ShareMenu from './ShareMenu.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -94,7 +95,7 @@
 	}
 </script>
 
-<button type="button" class="open" aria-haspopup="dialog" onclick={show}>
+<button type="button" class="open" data-patches aria-haspopup="dialog" onclick={show}>
 	<Folder size={20} aria-hidden="true" /><span class="wide">{shown(editor.patch.name)}</span>
 </button>
 
@@ -105,9 +106,12 @@
 			<X size={20} aria-hidden="true" />{m.close()}
 		</button>
 	</div>
-	<button type="button" class="new" onclick={() => open(store.fresh())}>
-		<Plus size={20} aria-hidden="true" />{m.new_patch()}
-	</button>
+	<div class="tools">
+		<button type="button" onclick={() => open(store.fresh())}>
+			<Plus size={20} aria-hidden="true" />{m.new_patch()}
+		</button>
+		{#if small.current}<ShareMenu patch={editor.patch} />{/if}
+	</div>
 	<ul>
 		{#each patches as patch (patch.id)}
 			<li class={{ current: isOpen(patch) }}>
@@ -209,9 +213,13 @@
 		margin: 0;
 		font-size: var(--text-title);
 	}
-	.new {
-		width: 100%;
+	.tools {
+		display: flex;
+		gap: var(--space-3);
 		margin: var(--space-4) 0;
+	}
+	.tools > :global(button) {
+		flex: 1;
 	}
 	ul {
 		display: grid;

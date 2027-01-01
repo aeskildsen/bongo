@@ -4,6 +4,11 @@ All important changes to Bongo are in this file. The format is from [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- A button that makes a link to a copy of the patch. The complete patch is in the link, so no server saves it. Before you copy the link, you see the text that others can read, and which of your own sounds do not go along.
+- A patch from a link opens without a change to your own patches. You can play it and change it, and then keep it or not. "No thanks" can be undone.
+
 ## [0.1.0] - 2027-01-01
 
 The first version: a proof of concept for the volunteers of Coding Pirates.

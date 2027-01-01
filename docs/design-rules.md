@@ -95,7 +95,7 @@ The tempo is plum because it belongs to no machine. It changes the data machines
 | A slider               | A thick bar with a cap                                                 | `Slider.svelte`, or `Range.svelte` without a label |
 | A volume               | A wedge with a speaker, next to the socket that the sound comes out of | `VolumeSlider.svelte`                              |
 
-A message from Bongo is a pale plum card that floats, with a plum edge. It is red only for a problem.
+A message from Bongo is a pale plum card that floats, with a plum edge. It is red only for a problem. A message that stays until the user chooses is a pale plum strip below the top bar, so that it covers nothing.
 
 A trash can always removes something. An X only closes.
 
