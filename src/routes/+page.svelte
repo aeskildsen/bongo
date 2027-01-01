@@ -92,6 +92,13 @@
 		save();
 		store.saveSteps(editor.patch.id, editor.steps);
 	}
+	/**
+	 * A browser can keep a page that the person leaves, and show it again. The sound engine stopped
+	 * when the page went away, so the page starts again. It saved everything when it went away.
+	 */
+	function comeBack({ persisted }: PageTransitionEvent) {
+		if (persisted) location.reload();
+	}
 	/** Another tab saved something. */
 	function changed({ key }: StorageEvent) {
 		const newer = store.changed(key, $state.snapshot(editor.patch));
@@ -117,6 +124,7 @@
 <svelte:window
 	onkeydown={keydown}
 	onpagehide={leave}
+	onpageshow={comeBack}
 	onstorage={changed}
 	onfocusin={(event) => (stage.typing = takesText(event.target))}
 	onfocusout={() => (stage.typing = false)}
