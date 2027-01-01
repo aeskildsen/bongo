@@ -51,9 +51,11 @@
 		);
 		return () => (old = true);
 	});
-	/** One bar for each part of the sound. */
+	/** One bar for each part of the sound. Backwards, the picture turns, so that it still goes from left to right. */
 	const bars = $derived(
-		(shape?.peaks ?? []).map((height, i, { length }) => ({ value: valueOfBar(i, length), height }))
+		(values.reverse ? (shape?.peaks ?? []).slice().reverse() : (shape?.peaks ?? [])).map(
+			(height, i, { length }) => ({ value: valueOfBar(i, length), height })
+		)
 	);
 	/** The part that plays, as loud as the person hears it. */
 	const heard = $derived.by(() => {

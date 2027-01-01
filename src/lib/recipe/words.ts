@@ -124,7 +124,12 @@ export const WORDS: Record<string, Word> = {
 		...makeSound(
 			`sample ${FIRST_SAMPLE}`,
 			[],
-			[param('place', 0, 10, 0, 0.1), param('end', 0, 10, 10, 0.1), param('form', -10, 10, 0)]
+			[
+				param('place', 0, 10, 0, 0.1),
+				param('end', 0, 10, 10, 0.1),
+				param('form', -10, 10, 0),
+				param('reverse', 0, 1, 0)
+			]
 		),
 		sample: true
 	},

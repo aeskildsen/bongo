@@ -258,6 +258,19 @@ describe('a recorded sound', () => {
 		expect(control(args, 'dur')).toBeCloseTo(0.5);
 	});
 
+	test('tells the synth to play backwards, and keeps the speed of the note', async () => {
+		const patch = samplePatch('misc_crow');
+		Object.assign(patch.boxes[0].lines[0].settings, { place: 0, reverse: 1 });
+		patch.boxes[0].lines.unshift({ id: 'row', text: 'up 12', settings: {} });
+		set(patch);
+		await server.load('misc_crow');
+		machine.poke(input(patch));
+		const [{ args }] = server.started('bg_sample');
+		expect(control(args, 'reverse')).toBe(1);
+		// The sound is 2 seconds long, and an octave higher is twice as fast.
+		expect(control(args, 'dur')).toBeCloseTo(1);
+	});
+
 	test('takes the place of the same note before it, but not of a different note', async () => {
 		const patch = samplePatch('misc_crow');
 		patch.boxes[0].lines[0].settings.place = 0;

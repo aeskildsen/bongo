@@ -15,12 +15,19 @@ export interface Part {
 	place: number;
 	end: number;
 }
+export const tenth = (value: number): number => Math.round(value * 10) / 10;
 /** The ends stay so far from each other. The SynthDef has the same limit. */
 export const LEAST = 0.2;
 export const partOf = ({ place, end }: Record<string, number>): Part => {
 	const start = Math.min(10 - LEAST, place);
 	return { place: start, end: Math.max(end, start + LEAST) };
 };
+
+/** The same part of the sound in its mirror image. */
+export const mirrored = ({ place, end }: Part): Part => ({
+	place: tenth(10 - end),
+	end: tenth(10 - place)
+});
 
 /**
  * How loud a place is, from 0 to 1. The place is also from 0 to 1. A form of 0 changes nothing. At

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { toWav } from '../src/lib/sound/wav.ts';
-import { box, isLoud, open, patch, take } from './helpers.ts';
+import { box, isLoud, isLoudAfter, open, patch, PEAK, take } from './helpers.ts';
 
 const RATE = 8000;
 /** A tone, with silence before and after it. */
@@ -17,6 +17,7 @@ const own = (page: Page) => page.getByRole('group', { name: 'egne lyde', exact: 
 const line = async (page: Page) => (await patch(page)).boxes[3].lines[0];
 
 test.beforeEach(async ({ page }) => {
+	await page.addInitScript(PEAK);
 	await open(page);
 	await take(page, 'Sample');
 	await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).click();
@@ -55,4 +56,21 @@ test('a file that is not a sound gives a message, and changes nothing', async ({
 	await expect(page.getByRole('status')).toContainText('Bongo kan ikke læse filen');
 	expect((await line(page)).text).toBe('sample elec_bell');
 	await expect(own(page).getByRole('button', { name: 'Åbn en lydfil' })).toBeEnabled();
+});
+
+test('backwards, the start of a sound comes last', async ({ page }) => {
+	// A loud start, and then a tone that the meter does not count. Bongo removes real silence.
+	const early = Float32Array.from(
+		{ length: RATE * 3 },
+		(_, i) => (i < RATE * 0.3 ? 0.5 : 0.03) * Math.sin(i / 3)
+	);
+	const buffer = Buffer.from(toWav(early, RATE));
+	await give(page, { name: 'pip.wav', mimeType: 'audio/wav', buffer });
+	await isLoud(page);
+	let pressed = 0;
+	await isLoudAfter(page, async () => {
+		pressed = Date.now();
+		await page.getByRole('checkbox', { name: 'baglæns' }).click();
+	});
+	expect(Date.now() - pressed).toBeGreaterThan(2000);
 });

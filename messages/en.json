@@ -270,6 +270,7 @@
 	"sample_fades_out": "fades out, {percent} percent",
 	"sample_form": "fade",
 	"sample_no_fade": "no fade",
+	"sample_reverse": "backwards",
 	"sample_start": "start",
 	"samples_bass": "bass",
 	"samples_cymbals": "cymbals",

@@ -1,9 +1,7 @@
-import { LEAST, type Part } from '../sound/form.ts';
+import { LEAST, tenth, type Part } from '../sound/form.ts';
 
 /** The two ends of the part of a recorded sound that plays. They are numbers from 0 to 10. */
 export type Edge = 'place' | 'end';
-
-const tenth = (value: number) => Math.round(value * 10) / 10;
 
 /** A new place for one end. It never passes the other end. */
 export const moved = (part: Part, edge: Edge, value: number): number =>

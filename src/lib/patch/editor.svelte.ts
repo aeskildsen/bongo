@@ -1,5 +1,6 @@
-import { parseLine } from '../recipe/line.ts';
+import { parseLine, valuesOf } from '../recipe/line.ts';
 import type { Flow } from '../recipe/words.ts';
+import { mirrored, partOf } from '../sound/form.ts';
 import { readPatchGraph } from './graph.ts';
 import { MOST_PLACE, newLine, SPEAKER, type Box, type Line, type Patch } from './patch.ts';
 import { boxName, kindName } from './names.ts';
@@ -184,6 +185,16 @@ export class Editor {
 
 	setSetting(line: Line, name: string, value: number): void {
 		this.change(`setting:${line.id}:${name}`, () => (line.settings[name] = value));
+	}
+
+	/** Plays a recorded sound backwards, or forwards again. The same part of it stays chosen. */
+	setReverse(line: Line, reverse: boolean): void {
+		const { place, end } = mirrored(
+			partOf(valuesOf({ ...parseLine(line.text), settings: line.settings }))
+		);
+		this.change(`reverse:${line.id}`, () =>
+			Object.assign(line.settings, { place, end, reverse: reverse ? 1 : 0 })
+		);
 	}
 
 	/** Chooses the recorded sound of a line. */

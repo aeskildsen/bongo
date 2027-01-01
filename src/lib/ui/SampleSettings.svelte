@@ -1,4 +1,4 @@
-<!-- The settings of a recorded sound: the part that plays, and its fade. -->
+<!-- The settings of a recorded sound: the part that plays, its fade and its direction. -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Line } from '#lib/patch/patch.js';
@@ -42,6 +42,17 @@
 		/>
 		<span aria-hidden="true">{m.sample_fade_in()}</span>
 	</div>
+	<label>
+		<input
+			type="checkbox"
+			checked={settings.reverse === 1}
+			onchange={(event) => {
+				stage.editor.setReverse(line, event.currentTarget.checked);
+				stage.player.poke(line.id);
+			}}
+		/>
+		{m.sample_reverse()}
+	</label>
 </div>
 
 <style>
@@ -57,5 +68,12 @@
 		gap: var(--space-3);
 		font-size: var(--text-small);
 		font-weight: 600;
+	}
+	label {
+		display: inline-flex;
+		align-items: center;
+		justify-self: start;
+		gap: var(--space-3);
+		min-height: var(--press);
 	}
 </style>

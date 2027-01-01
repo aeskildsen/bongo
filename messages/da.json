@@ -270,6 +270,7 @@
 	"sample_fades_out": "fader ud, {percent} procent",
 	"sample_form": "fade",
 	"sample_no_fade": "ingen fade",
+	"sample_reverse": "baglæns",
 	"sample_start": "start",
 	"samples_bass": "bas",
 	"samples_cymbals": "bækkener",

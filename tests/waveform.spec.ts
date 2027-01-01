@@ -68,3 +68,24 @@ test('the form changes the picture and the sound, also from the keyboard', async
 	await expect.poll(async () => (await line(page)).settings.form).toBe(-6);
 	expect(await heard()).not.toBe(before);
 });
+
+test('backwards turns the picture, keeps the same part, and one undo goes back', async ({
+	page
+}) => {
+	const all = () => wave(page).locator('.away').getAttribute('d');
+	const before = await all();
+	await page.mouse.click(...(await at(page, 3)));
+	await expect.poll(async () => (await line(page)).settings.place).toBe(3);
+	const back = page.getByRole('checkbox', { name: 'baglæns' });
+	await back.focus();
+	await page.keyboard.press('Space');
+	await isLoud(page);
+	await expect
+		.poll(async () => (await line(page)).settings)
+		.toEqual({ place: 0, end: 7, reverse: 1 });
+	expect(await all()).not.toBe(before);
+	await page.getByRole('button', { name: 'Fortryd' }).click();
+	await expect(back).not.toBeChecked();
+	await expect(edge(page, 'start')).toHaveAttribute('aria-valuenow', '3');
+	expect(await all()).toBe(before);
+});
