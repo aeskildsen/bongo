@@ -13,4 +13,5 @@ Rules for coding agents. `DEVELOPING.md` has the commands, the tests and the CI.
 - Everything must work with a mouse, a finger and only the keyboard.
 - Only `src/lib/sound/engine.ts` knows the sound engine.
 - Write comments and documentation in the style of ASD-STE100: short sentences, simple words, one meaning for each word.
+- Call the people who use Bongo "users", not "children", "kids" or "pirates". Only the README and other central documentation give the target age group, never a comment in the code.
 - Commit messages and pull request titles use Conventional Commits.

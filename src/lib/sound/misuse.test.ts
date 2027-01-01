@@ -1,5 +1,5 @@
 /**
- * What children write in a recipe that the program does not expect, and what must happen then.
+ * What users write in a recipe that the program does not expect, and what must happen then.
  */
 import { expect, test } from 'vitest';
 import { readPatchGraph } from '../patch/graph.ts';

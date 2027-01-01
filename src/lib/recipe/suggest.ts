@@ -1,7 +1,7 @@
 import { partsOfName, SAMPLE_GROUPS } from './samples.ts';
 import { WORDS } from './words.ts';
 
-/** Words that children write, in Danish and in English, and the word of the recipe for each. */
+/** Words that users write, in Danish and in English, and the word of the recipe for each. */
 export const OTHER_WORDS: Record<string, string> = {
 	klaver: 'keys',
 	piano: 'keys',
