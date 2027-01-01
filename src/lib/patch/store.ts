@@ -149,6 +149,14 @@ export class PatchStore {
 		return startPatch(`${FIRST_NAME} ${number}`, this.column());
 	}
 
+	/** The name, with a number after it when a different patch has the same name. */
+	nameFor(name: string): string {
+		const names = new Set(this.list().map((patch) => patch.name));
+		let free = name;
+		for (let number = 2; names.has(free); number++) free = `${name} (${number})`;
+		return free;
+	}
+
 	/** The patch that was open the last time, or a new one. */
 	open(): Patch {
 		return this.start(this.#read(OPEN) ?? '') ?? this.fresh();

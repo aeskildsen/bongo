@@ -9,6 +9,7 @@
 	import PatchMenu from './PatchMenu.svelte';
 	import Range from './Range.svelte';
 	import { small } from './screen.ts';
+	import ShareMenu from './ShareMenu.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
 	interface Props {
@@ -60,7 +61,10 @@
 	<button type="button" disabled={!editor.canRedo} onclick={() => editor.redo()}>
 		<Redo size={20} aria-hidden="true" /><span class="wide">{m.redo()}</span>
 	</button>
-	{#if !small.current}<LanguageMenu {save} />{/if}
+	{#if !small.current}
+		<ShareMenu patch={editor.patch} />
+		<LanguageMenu {save} />
+	{/if}
 </div>
 
 <style>
