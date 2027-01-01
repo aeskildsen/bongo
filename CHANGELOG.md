@@ -4,6 +4,8 @@ All important changes to Bongo are in this file. The format is from [Keep a Chan
 
 ## [Unreleased]
 
+## [0.1.0] - 2027-01-01
+
 The first version: a proof of concept for the volunteers of Coding Pirates.
 
 ### Added
@@ -31,4 +33,5 @@ The first version: a proof of concept for the volunteers of Coding Pirates.
 - Danish and English.
 - Use with a mouse, a finger or only the keyboard, on a computer or a phone.
 
-[Unreleased]: https://github.com/aeskildsen/bongo/commits/main
+[Unreleased]: https://github.com/aeskildsen/bongo/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/aeskildsen/bongo/releases/tag/v0.1.0
