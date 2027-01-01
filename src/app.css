@@ -70,8 +70,8 @@ button.icon {
 }
 /* The most important button of a screen. There is one. */
 button.main {
-	--face: var(--ink);
-	--face-hover: var(--main-hover);
+	--face: var(--accent);
+	--face-hover: var(--accent-hover);
 	color: var(--on-strong);
 }
 /* A quiet button: it is only a picture until the pointer comes. */
@@ -127,7 +127,7 @@ input[type='checkbox'] {
 	width: 22px;
 	height: 22px;
 	margin: 0;
-	accent-color: var(--ink);
+	accent-color: var(--accent);
 }
 /* A white gap and a white edge make the ring visible on all colors. */
 :focus-visible {

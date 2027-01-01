@@ -66,17 +66,18 @@ The text is in Atkinson Hyperlegible Next, and the lines of a recipe are in Atki
 | Blue, with a circle     | Sound                                                             | "Press here"            |
 | Yellow                  | This one, now: it listens, plays, is selected, or waits for you   | "You can drag this"     |
 | Red                     | A problem, with what to do                                        | Delete                  |
-| Ink                     | Text, drawings, the open machine, and the one main button         | The frame of each thing |
+| Plum                    | A control of Bongo itself: the main button, the tempo, a checkbox | Data, sound or a state  |
+| Ink                     | Text, drawings, and the edge of the open or chosen thing          | The frame of each thing |
 | The eight machine tints | Nothing. The coding pirate chose it, and it fills only the header | A type of machine       |
 
-The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. The tempo is not data and not sound, so its slider is ink.
+The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. The tempo is not data and not sound, so its slider is plum. A machine can have a purple tint, but that tint is pale and never fills a control.
 
 ### What a shape means
 
 | It is                  | It looks like                                                          | In the code                                        |
 | ---------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
 | A thing that you press | Raised, with round corners. It goes down when you press it             | `button`, `IconButton.svelte`                      |
-| The main button        | The same, but ink. One on each screen                                  | `button` with `main`                               |
+| The main button        | The same, but plum. One on each screen                                 | `button` with `main`                               |
 | A quiet button         | Only a picture. For tools that repeat on each line                     | `flat`                                             |
 | The open or chosen one | White, with an ink edge                                                | `chosen`                                           |
 | A display              | Sunk. It shows something                                               | `display`                                          |

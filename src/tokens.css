@@ -6,6 +6,8 @@
 	/* Text and drawings. */
 	--ink: #23252f;
 	--quiet: #565b68;
+	/* The pointer is on a thing that is ink, such as a black key. */
+	--ink-hover: #3d4152;
 	/* Text on a strong color. */
 	--on-strong: #fff;
 
@@ -43,13 +45,16 @@
 	--focus: #2467c9;
 	--bad: #b3261e;
 
+	/* The controls of Bongo itself: the main button, the tempo and each checkbox. */
+	--accent: #6b3a8c;
+	--accent-hover: #7f4ba3;
+
 	/* Buttons. */
 	--button: #e6e8f0;
 	--button-hover: #d3d9e8;
 	--button-off: #eceef3;
 	/* A button on a color lets some of the color through. */
 	--glass: rgb(255 255 255 / 0.72);
-	--main-hover: #3d4152;
 
 	/* Text. 16 is normal. 12 is only for numbers on keys and signs. */
 	--text-tiny: 12px;
