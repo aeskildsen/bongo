@@ -6,6 +6,7 @@
 	import Cables from './Cables.svelte';
 	import { hasKeys } from './faces.ts';
 	import { small } from './screen.ts';
+	import SourceLink from './SourceLink.svelte';
 	import SpeakerBox from './SpeakerBox.svelte';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -78,6 +79,7 @@
 	{@attach noPinch}
 >
 	<div bind:this={area} class="area" style:width="{width}px" style:height="{height}px">
+		<SourceLink />
 		<Cables {stage} />
 		{#each patch.boxes as box (box.id)}
 			<BoxView {stage} {box} {toCanvas} first={box.id === firstKeyboard} />
@@ -103,6 +105,9 @@
 		position: relative;
 		min-width: 100%;
 		min-height: 100%;
+		/* Only the link to the source is in the grid. The machines have places of their own. */
+		display: grid;
+		place-content: end;
 	}
 	/* It is above the sockets and the cables, and below the open box. */
 	.shade {

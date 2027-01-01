@@ -45,6 +45,7 @@
 	<label>
 		<input
 			type="checkbox"
+			class="sound"
 			checked={settings.reverse === 1}
 			onchange={(event) => {
 				stage.editor.setReverse(line, event.currentTarget.checked);

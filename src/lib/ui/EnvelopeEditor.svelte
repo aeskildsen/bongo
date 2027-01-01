@@ -115,6 +115,7 @@
 <label>
 	<input
 		type="checkbox"
+		class="sound"
 		checked={settings.never === 1}
 		onchange={(event) => setNever(event.currentTarget.checked)}
 	/>

@@ -3,7 +3,6 @@
 	import { untrack } from 'svelte';
 	import { pushState } from '$app/navigation';
 	import { page } from '$app/state';
-	import { sourceURL } from '#lib/build-info.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Editor } from '#lib/patch/editor.svelte.js';
 	import { PatchStore } from '#lib/patch/store.js';
@@ -11,17 +10,14 @@
 	import Canvas from '#lib/ui/Canvas.svelte';
 	import EditorLine from '#lib/ui/EditorLine.svelte';
 	import { takesText } from '#lib/ui/keys.js';
-	import LetterSetting from '#lib/ui/LetterSetting.svelte';
 	import { own } from '#lib/ui/own.svelte.js';
 	import RecipePanel from '#lib/ui/RecipePanel.svelte';
-	import LanguageMenu from '#lib/ui/LanguageMenu.svelte';
-	import { low, narrow, small, touch } from '#lib/ui/screen.js';
+	import { narrow, small } from '#lib/ui/screen.js';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import { Stage } from '#lib/ui/stage.svelte.js';
 	import TopBar from '#lib/ui/TopBar.svelte';
 
 	const SAVE_DELAY = 150;
-	const build = __BONGO_BUILD__;
 	own.load();
 	const store = new PatchStore(localStorage, () => narrow.current, sessionStorage);
 	const player = new Player();
@@ -134,7 +130,7 @@
 
 <div class="app">
 	<header>
-		<TopBar {stage} {store} {save} {source} bind:running />
+		<TopBar {stage} {store} {save} bind:running />
 	</header>
 	<main class={{ open: openBox }}>
 		<Canvas {stage} bind:view />
@@ -157,30 +153,14 @@
 		{#if player.state === 'offline'}<p class="shown" role="alert">{m.sound_offline()}</p>{/if}
 		{#if player.state === 'broken'}<p class="shown" role="alert">{m.no_sound()}</p>{/if}
 	</div>
-	{#if !covered && !low.current}
-		<footer>
-			{@render source()}
-			{#if !touch.current}<LetterSetting />{/if}
-			{#if small.current}<LanguageMenu {save} />{/if}
-		</footer>
-	{/if}
 </div>
-
-{#snippet source()}
-	<span>
-		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- not a page of this site -->
-		<a href={sourceURL(build)}>{m.source_code()}</a>
-		{build.version}
-		{build.commit?.slice(0, 7)}
-	</span>
-{/snippet}
 
 <style>
 	.app {
 		height: 100dvh;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto minmax(320px, 1fr) auto;
+		grid-template-rows: auto minmax(320px, 1fr);
 	}
 	main {
 		display: grid;
@@ -194,7 +174,7 @@
 	.messages {
 		position: fixed;
 		left: 50%;
-		bottom: 48px;
+		bottom: var(--space-6);
 		width: max-content;
 		max-width: calc(100vw - 16px);
 		translate: -50%;
@@ -204,11 +184,9 @@
 	.shown {
 		margin: var(--space-3) 0 0;
 		padding: var(--space-4) var(--space-5);
-		color: var(--on-strong);
-		background: var(--ink);
+		background: var(--accent-soft);
 		border-radius: var(--round-plate);
-		/* The display of the speaker is also dark. */
-		outline: var(--stroke) solid var(--card);
+		outline: var(--stroke) solid var(--accent);
 		box-shadow: var(--float);
 		text-align: center;
 	}
@@ -227,41 +205,24 @@
 		pointer-events: auto;
 	}
 	.shown[role='alert'] {
+		color: var(--on-strong);
 		background: var(--bad);
-	}
-	footer {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2) var(--space-6);
-		min-height: 52px;
-		padding: var(--space-2) var(--space-4);
-		/* The button for a new machine is at the left. */
-		padding-left: calc(200px + var(--space-1));
-		font-size: var(--text-small);
-		color: var(--quiet);
-		background: var(--card);
-	}
-	a {
-		color: var(--sound);
+		outline: var(--stroke) solid var(--card);
 	}
 	@media (max-width: 860px), (max-height: 500px) {
 		.app {
-			grid-template-rows: auto minmax(200px, 1fr) auto;
+			grid-template-rows: auto minmax(200px, 1fr);
 		}
 		/* Above the button for a new machine. */
 		.messages {
-			bottom: 124px;
+			bottom: 78px;
 		}
 		/* The recipe covers the boxes. */
 		.open {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		footer {
-			min-height: 0;
-			padding: var(--space-1) var(--space-3);
-		}
 	}
-	/* A phone on its side has no bar at the bottom, and the button is at the right. */
+	/* A phone on its side is wide enough for the message next to the button. */
 	@media (max-height: 500px) {
 		.messages {
 			bottom: 14px;

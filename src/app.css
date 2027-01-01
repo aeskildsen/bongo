@@ -129,6 +129,10 @@ input[type='checkbox'] {
 	margin: 0;
 	accent-color: var(--accent);
 }
+/* It changes a sound in a machine. */
+input[type='checkbox'].sound {
+	accent-color: var(--sound);
+}
 /* A white gap and a white edge make the ring visible on all colors. */
 :focus-visible {
 	outline: var(--stroke-this) solid var(--focus);

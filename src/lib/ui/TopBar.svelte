@@ -3,7 +3,6 @@
 	import Redo from '@lucide/svelte/icons/redo-2';
 	import Square from '@lucide/svelte/icons/square';
 	import Undo from '@lucide/svelte/icons/undo-2';
-	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PatchStore } from '#lib/patch/store.js';
 	import LanguageMenu from './LanguageMenu.svelte';
@@ -17,11 +16,9 @@
 		store: PatchStore;
 		/** Saves the open patch now. */
 		save: () => void;
-		/** The link to the source code. */
-		source: Snippet;
 		running: boolean;
 	}
-	let { stage, store, save, source, running = $bindable() }: Props = $props();
+	let { stage, store, save, running = $bindable() }: Props = $props();
 	const editor = $derived(stage.editor);
 
 	function start() {
@@ -38,7 +35,7 @@
 
 <div class="bar">
 	<h1 class="wide" lang="en">Bongo</h1>
-	<PatchMenu {stage} {store} {save} {stop} {source} />
+	<PatchMenu {stage} {store} {save} {stop} />
 	<button type="button" class={{ running }} aria-pressed={running} onclick={start}>
 		<Play fill="currentColor" size={20} aria-hidden="true" /><span class="wide">{m.start()}</span>
 	</button>

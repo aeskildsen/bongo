@@ -60,17 +60,26 @@ The text is in Atkinson Hyperlegible Next, and the lines of a recipe are in Atki
 
 ### What a colour means
 
-| Colour                  | It means                                                          | It never means          |
-| ----------------------- | ----------------------------------------------------------------- | ----------------------- |
-| Orange, with a square   | Data                                                              | A warning               |
-| Blue, with a circle     | Sound                                                             | "Press here"            |
-| Yellow                  | This one, now: it listens, plays, is selected, or waits for you   | "You can drag this"     |
-| Red                     | A problem, with what to do                                        | Delete                  |
-| Plum                    | A control of Bongo itself: the main button, the tempo, a checkbox | Data, sound or a state  |
-| Ink                     | Text, drawings, and the edge of the open or chosen thing          | The frame of each thing |
-| The eight machine tints | Nothing. The coding pirate chose it, and it fills only the header | A type of machine       |
+| Colour                  | It means                                                                                           | It never means          |
+| ----------------------- | -------------------------------------------------------------------------------------------------- | ----------------------- |
+| Orange, with a square   | Data                                                                                               | A warning               |
+| Blue, with a circle     | Sound                                                                                              | "Press here"            |
+| Yellow                  | This one, now: it listens, plays, is selected, or waits for you                                    | "You can drag this"     |
+| Red                     | A problem, with what to do                                                                         | Delete                  |
+| Plum                    | The main button, the value of a control that belongs to no machine, or (pale) a message from Bongo | Data, sound or a state  |
+| Ink                     | Text, drawings, and the edge of the open or chosen thing                                           | The frame of each thing |
+| The eight machine tints | Nothing. The coding pirate chose it, and it fills only the header                                  | A type of machine       |
 
-The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. The tempo is not data and not sound, so its slider is plum. A machine can have a purple tint, but that tint is pale and never fills a control.
+The focus ring and links are also blue. The ring has a white edge, so that it is visible on all colours. A machine can have a purple tint, but that tint is pale and never fills a control.
+
+To find the colour of a control, ask these questions in this order:
+
+1. Does it set a value of a line or a machine? Use the colour of what it changes: orange for data, blue for sound.
+2. Is it the one main button of the screen? Plum.
+3. Does it fill a part of itself to show its value, as a slider or a checkbox does? Plum.
+4. If not, it is a normal button, and yellow while it is active.
+
+The tempo is plum because it belongs to no machine. It changes the data machines, and also the length of an echo.
 
 ### What a shape means
 
@@ -85,6 +94,8 @@ The focus ring and links are also blue. The ring has a white edge, so that it is
 | A socket               | A square or a circle                                                   | `Socket.svelte`                                    |
 | A slider               | A thick bar with a cap                                                 | `Slider.svelte`, or `Range.svelte` without a label |
 | A volume               | A wedge with a speaker, next to the socket that the sound comes out of | `VolumeSlider.svelte`                              |
+
+A message from Bongo is a pale plum card that floats, with a plum edge. It is red only for a problem.
 
 A trash can always removes something. An X only closes.
 

@@ -78,6 +78,9 @@ test('the page is in Danish, links to its source and passes axe', async ({ page 
 		'href',
 		/^https:\/\/github\.com\/aeskildsen\/bongo/
 	);
+	// The licence asks for an offer that is easy to see. Nothing covers the link.
+	await expect(page.getByRole('link', { name: 'Kildekode' })).toBeInViewport();
+	await page.getByRole('link', { name: 'Kildekode' }).click({ trial: true });
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
 		.options({ rules: { 'target-size': { enabled: true } } })

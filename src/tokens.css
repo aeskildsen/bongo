@@ -45,9 +45,11 @@
 	--focus: #2467c9;
 	--bad: #b3261e;
 
-	/* The controls of Bongo itself: the main button, the tempo and each checkbox. */
+	/* The main button, and the filled part of a control that belongs to no machine. */
 	--accent: #6b3a8c;
 	--accent-hover: #7f4ba3;
+	/* A message from Bongo. */
+	--accent-soft: #ead9f7;
 
 	/* Buttons. */
 	--button: #e6e8f0;
