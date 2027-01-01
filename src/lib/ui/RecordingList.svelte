@@ -12,7 +12,8 @@
 	import { LONGEST, record } from '#lib/sound/microphone.js';
 	import { prepare } from '#lib/sound/sounds.js';
 	import IconButton from './IconButton.svelte';
-	import { own, soundLabel, titleOfFile } from './own.svelte.ts';
+	import SoundName from './SoundName.svelte';
+	import { own } from './own.svelte.ts';
 	import { settings } from './settings.svelte.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -23,7 +24,6 @@
 	}
 	let { stage, chosen, choose }: Props = $props();
 
-	const sounds = $derived(own.names.map((name) => ({ name, label: soundLabel(name) })));
 	/** The longest sound from a file, in seconds. */
 	const LONGEST_FILE = 30;
 	/** A larger file can use all the memory of a phone. */
@@ -31,10 +31,10 @@
 	let input: HTMLInputElement;
 
 	/** Saves a sound, chooses it and plays it. */
-	async function keep(kind: 'own' | 'file', title: string, bytes: ArrayBuffer, longest: number) {
+	async function keep(title: string | null, bytes: ArrayBuffer, longest: number) {
 		const sound = await prepare(bytes, longest);
 		if (!sound) return stage.say(m.recording_empty());
-		const name = await own.add(kind, title, sound.wav).catch(() => null);
+		const name = await own.add(title, sound.wav).catch(() => null);
 		if (!name) return stage.say(m.not_saved());
 		if (!gone) choose(name);
 		if (sound.cut) stage.say(m.file_cut({ seconds: longest }));
@@ -46,7 +46,7 @@
 		if (file.size > MOST_BYTES) return stage.say(m.file_large());
 		phase = 'saves';
 		try {
-			await keep('file', titleOfFile(file.name), await file.arrayBuffer(), LONGEST_FILE);
+			await keep(file.name.replace(/\.[^.]*$/, ''), await file.arrayBuffer(), LONGEST_FILE);
 		} catch {
 			stage.say(m.file_wrong());
 		} finally {
@@ -81,7 +81,7 @@
 			phase = 'saves';
 			if (!bytes) return stage.say(m.recording_empty());
 			// The recorder can be a little late, and that is not a sound that was cut.
-			await keep('own', '', bytes, LONGEST + 1);
+			await keep(null, bytes, LONGEST + 1);
 		} catch (error) {
 			const { name } = error as Error;
 			stage.say(
@@ -154,10 +154,10 @@
 	<input bind:this={input} type="file" accept="audio/*" hidden onchange={openFile} />
 	<p>{m.recording_stays()}</p>
 	<ul>
-		{#each sounds as { name, label } (name)}
+		{#each own.names as name (name)}
 			<li>
 				{#if doubt === name}
-					<span>{m.recording_delete_ask({ name: label })}</span>
+					<span>{m.recording_delete_ask({ name })}</span>
 					<button type="button" onclick={() => remove(name)}>{m.recording_delete()}</button>
 					<button type="button" data-keep onclick={() => ask(null)}>{m.recording_keep()}</button>
 				{:else}
@@ -167,11 +167,11 @@
 						aria-pressed={name === chosen}
 						onclick={() => choose(name)}
 					>
-						{label}
+						<SoundName {name} />
 					</button>
 					<IconButton
 						icon={Trash}
-						label={m.remove_box({ name: label })}
+						label={m.remove_box({ name })}
 						class="flat"
 						data-delete={name}
 						onclick={() => ask(name)}

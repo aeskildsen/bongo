@@ -9,13 +9,15 @@ import { SPEAKER } from '../patch/patch.ts';
 import type { Graph } from '../patch/graph.ts';
 import { countsFromMiddle, MIDDLE_C, valuesOf, type Instruction } from '../recipe/line.ts';
 import { ROUND, SCALES, WORDS } from '../recipe/words.ts';
-import { AGAIN, boostOf, partOf, WHOLE, type Shape } from './form.ts';
+import { partOf } from './form.ts';
 
 export type Arg = string | number;
 
 /** A recorded sound that is ready to play. */
-export interface Loaded extends Shape {
+export interface Loaded {
 	buffer: number;
+	/** In seconds. */
+	length: number;
 }
 
 export interface Server {
@@ -116,8 +118,8 @@ export const envelopeTimes = ({ start, fade }: Record<string, number>) => ({
 	fade: 0.04 * 100 ** (fade / 10)
 });
 
-/** A recorded sound has a form. Its envelope only prevents a click when a key goes up. */
-export const SAMPLE_ENVELOPE = { start: 0, stay: 10, fade: 2 };
+/** A recorded sound has a form. Its envelope only prevents a click when a different sound stops it. */
+export const SAMPLE_ENVELOPE = { start: 0, stay: 10, fade: 0 };
 
 /** What a recorded sound adds to the values of its line. */
 interface Recorded {
@@ -284,7 +286,7 @@ export class Machine {
 	): void {
 		const controls = { ...valuesOf(instruction), ...recorded.controls };
 		const speed = midiToHz(note.midi) / midiToHz(MIDDLE_C);
-		const whole = instruction.sample !== undefined && controls.play === WHOLE;
+		const whole = instruction.sample !== undefined;
 		const now = this.server.now();
 		const time = Math.max(note.time, now);
 		this.voices = this.voices.filter((voice) => voice.end > now);
@@ -298,7 +300,7 @@ export class Machine {
 		}
 		if (this.voices.length >= MOST_VOICES && !this.makeRoom(name, now)) return;
 		const { rise, fade } = envelopeTimes(controls);
-		// A sound that does not stay always plays to its end, also when the note is short.
+		// A recorded sound, and a sound that does not stay, play to their end, also when the note is short.
 		const stays = controls.stay > 0 && !whole;
 		const held = stays ? note.key : undefined;
 		const own = whole ? recorded.seconds / speed : rise + fade;
@@ -313,7 +315,7 @@ export class Machine {
 		};
 		this.voices.push(voice);
 		this.onVoice(name, voice.id, time, held ? null : time + length);
-		if (instruction.sample !== undefined) this.onSample(name, voice.id, time, speed);
+		if (whole) this.onSample(name, voice.id, time, speed);
 		this.server.sendAt(
 			time,
 			'/s_new',
@@ -405,12 +407,10 @@ export class Machine {
 	}
 
 	private makeSound(name: string, node: Node): void {
-		// One synth can play always. New notes only move its pitch.
-		const isForever = ({ never, stay, play }: Record<string, number>) =>
-			// A sound that does not stay cannot play always.
-			play === AGAIN || (never === 1 && stay > 0);
+		// With "never", one synth plays always. New notes only move its pitch. A sound that does not
+		// stay cannot play always.
+		const isForever = ({ never, stay }: Record<string, number>) => never === 1 && stay > 0;
 		let drone: number | null = null;
-		let { sample } = node.instruction!;
 		let started = 0;
 		/** The last note that came while the recorded sound loads. It plays when the sound is there. */
 		let waiting: Note | null = null;
@@ -420,12 +420,9 @@ export class Machine {
 			if (sample === undefined) return { controls: {}, seconds: 0 };
 			const loaded = this.server.sample(sample);
 			if ('buffer' in loaded) {
-				const { buffer, peaks, length } = loaded;
-				const values = valuesOf(node.instruction!);
-				const part = partOf(values);
-				const boost = boostOf(peaks, part, values.form);
-				const seconds = ((part.end - part.place) / 10) * length;
-				return { controls: { ...SAMPLE_ENVELOPE, buffer, boost }, seconds };
+				const { place, end } = partOf(valuesOf(node.instruction!));
+				const seconds = ((end - place) / 10) * loaded.length;
+				return { controls: { ...SAMPLE_ENVELOPE, buffer: loaded.buffer }, seconds };
 			}
 			if (note && waiting) waiting = note;
 			else if (note) {
@@ -455,29 +452,19 @@ export class Machine {
 			if (!isForever(controls)) return this.play(name, node, node.instruction!, note, recorded);
 			const time = Math.max(note.time, this.server.now());
 			const freq = midiToHz(note.midi);
-			const again = drone !== null;
-			drone ??= this.server.nextId();
-			if (!again) {
-				started = time;
-				this.onVoice(name, drone, time, null);
-			}
-			if (sample !== undefined) this.onSample(name, drone, time, freq / midiToHz(MIDDLE_C));
-			if (again) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
-			// A recorded sound has an end, so it starts again and again.
-			const loop: Record<string, number> = sample === undefined ? {} : { loop: 1 };
-			const all = { out: node.output, freq, ...controls, ...recorded.controls, ...loop, dur: HELD };
+			if (drone) return this.server.sendAt(time, '/n_set', drone, 'freq', freq, 't_hit', 1);
+			drone = this.server.nextId();
+			started = time;
+			this.onVoice(name, drone, time, null);
+			const all = { out: node.output, freq, ...controls, dur: HELD };
 			const def = `bg_${node.instruction!.word}`;
 			this.server.sendAt(time, '/s_new', def, drone, TAIL, node.group, ...flat(all));
 		};
 		node.update = (next) => {
 			const controls = valuesOf(next);
-			const changed = next.sample !== sample;
-			sample = next.sample;
-			const recorded = readRecorded();
-			// The next note starts the new recorded sound.
-			if (!isForever(controls) || changed) stop();
-			else if (drone)
-				this.server.send('/n_set', drone, ...flat({ ...controls, ...recorded?.controls }));
+			readRecorded();
+			if (!isForever(controls)) stop();
+			else if (drone) this.server.send('/n_set', drone, ...flat(controls));
 		};
 		node.clock = (running) => {
 			if (!running) stop();

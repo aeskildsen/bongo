@@ -1,5 +1,5 @@
 import { readRecipe } from '../recipe/recipe.ts';
-import type { Category, Flow } from '../recipe/words.ts';
+import { WORDS, type Category, type Flow } from '../recipe/words.ts';
 import { newBox, type Box } from './patch.ts';
 
 /**
@@ -17,7 +17,7 @@ export const SHELF = {
 	Kick: ['kick 5'],
 	Snare: ['snare 5'],
 	Hat: ['hat 5'],
-	Sample: ['sample 0'],
+	Sample: [WORDS.sample.example],
 	Echo: ['echo 1/2 3/4'],
 	'Ping pong': ['pingpong 1/2'],
 	Empty: ['']

@@ -15,8 +15,8 @@ export const keyboard = (page: Page) =>
 	page.getByRole('group', { name: 'Klaviatur' }).locator('.keys');
 
 /** The page is ready when the keyboard has the focus. */
-export async function open(page: Page) {
-	await page.goto('./');
+export async function open(page: Page, address = './') {
+	await page.goto(address);
 	await expect(keyboard(page).getByRole('button').first()).toBeFocused();
 	await expect.poll(() => patch(page)).not.toBeNull();
 }
@@ -86,6 +86,18 @@ export const PEAK = () => {
 /** The loudest sample until now. It cannot miss a short note, also when the computer is busy. */
 export const peak = (page: Page) =>
 	page.evaluate(() => (window as unknown as { peak: number }).peak);
+
+/** Makes a sound, and checks that it is loud. It needs PEAK. */
+export async function isLoudAfter(page: Page, press: () => Promise<void>) {
+	// The end of the sound before this one is still on its way.
+	await expect(async () => {
+		await page.evaluate(() => ((window as unknown as { peak: number }).peak = 0));
+		await page.waitForTimeout(250);
+		expect(await peak(page)).toBeLessThan(0.001);
+	}).toPass({ intervals: [0] });
+	await press();
+	await expect.poll(() => peak(page), SOON).toBeGreaterThan(0.02);
+}
 
 /** Records how much the left and the right side of the sound differ, from the start of the page. */
 export const SIDES = () => {

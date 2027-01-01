@@ -10,20 +10,11 @@ function read(key: string): string | null {
 }
 
 /**
- * Features that are not ready for everyone. The address "?recording=on" switches one on in this
- * browser, and "?recording=off" switches it off.
+ * Features that are not ready for everyone. The address "?recording=on" switches one on. The browser
+ * does not remember it, so the normal address always gives the normal Bongo.
  */
-function readFeature(name: string): boolean {
-	const key = `bongo:feature:${name}`;
-	const wanted = new URLSearchParams(globalThis.location?.search).get(name);
-	if (wanted !== 'on' && wanted !== 'off') return read(key) === 'on';
-	try {
-		localStorage.setItem(key, wanted);
-	} catch {
-		// The setting stays until the page closes.
-	}
-	return wanted === 'on';
-}
+const readFeature = (name: string): boolean =>
+	new URLSearchParams(globalThis.location?.search).get(name) === 'on';
 
 class Settings {
 	/** Can a person record sounds with the microphone? */

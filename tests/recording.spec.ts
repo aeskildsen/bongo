@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { box, isLoud, isSilent, keyboard, open, patch, take } from './helpers.ts';
+import { box, isLoud, isSilent, open, patch, take } from './helpers.ts';
 
 const picker = (page: Page) => page.getByRole('group', { name: 'Vælg en lyd' });
 const own = (page: Page) => page.getByRole('group', { name: 'egne lyde', exact: true });
@@ -9,10 +9,7 @@ const saved = (page: Page) =>
 		() =>
 			new Promise<number>((done) => {
 				const opening = indexedDB.open('bongo-recordings', 1);
-				opening.onupgradeneeded = () => {
-					opening.result.createObjectStore('sounds');
-					opening.result.createObjectStore('titles');
-				};
+				opening.onupgradeneeded = () => opening.result.createObjectStore('sounds');
 				opening.onsuccess = () => {
 					const count = opening.result.transaction('sounds').objectStore('sounds').count();
 					count.onsuccess = () => {
@@ -40,19 +37,13 @@ const microphones = (page: Page) =>
 		return [tracks.length, tracks.filter(({ readyState }) => readyState === 'live').length];
 	});
 
-/** Bongo reads the address when it starts, and that is later than the end of "goto". */
-async function visit(page: Page, recording: 'on' | 'off') {
-	await page.goto(`./?recording=${recording}`);
-	await expect(keyboard(page)).toBeVisible();
-}
 async function openPicker(page: Page) {
 	await take(page, 'Sample');
 	await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).click();
 }
 async function start(page: Page) {
 	await page.addInitScript(COUNT);
-	await visit(page, 'on');
-	await open(page);
+	await open(page, './?recording=on');
 	await openPicker(page);
 	await picker(page).getByRole('button', { name: 'egne lyde' }).click();
 }
@@ -78,10 +69,10 @@ test('recording is off until the address switches it on', async ({ page }) => {
 	await take(page, 'Sample');
 	await buttons(0);
 	expect(await microphones(page)).toEqual([0, 0]);
-	await visit(page, 'on');
-	await page.goto('./');
+	await open(page, './?recording=on');
 	await buttons(1);
-	await visit(page, 'off');
+	// The browser does not remember it.
+	await open(page);
 	await buttons(0);
 });
 
@@ -91,9 +82,9 @@ test('a recording plays, and it is there after a reload', async ({ page }) => {
 	await recordOne(page);
 	await isLoud(page);
 	expect(await microphones(page), 'the microphone is closed').toEqual([1, 0]);
-	const sound = own(page).getByRole('button', { name: 'optagelse 1', exact: true });
+	const sound = own(page).getByRole('button', { name: 'own_1', exact: true });
 	await expect(sound).toHaveAttribute('aria-pressed', 'true');
-	await expect.poll(async () => (await patch(page)).boxes[3].lines[0].sample).toMatch(/^own:1-/);
+	await expect.poll(async () => (await patch(page)).boxes[3].lines[0].text).toBe('sample own_1');
 	await page.reload();
 	await box(page, 'Sample').getByRole('button', { name: 'Prik til Sample' }).click();
 	await isLoud(page);
@@ -134,7 +125,7 @@ test('delete asks first, and then removes the sound for good', async ({ page }) 
 	await start(page);
 	await recordOne(page);
 	expect(await saved(page)).toBe(1);
-	const trash = own(page).getByRole('button', { name: 'Slet optagelse 1' });
+	const trash = own(page).getByRole('button', { name: 'Slet own_1' });
 	await trash.click();
 	await own(page).getByRole('button', { name: 'Behold' }).click();
 	expect(await saved(page)).toBe(1);
@@ -156,4 +147,13 @@ test('without permission, a message says what to do', async ({ page }) => {
 	await expect(page.getByRole('status')).toContainText('Bongo må ikke bruge mikrofonen');
 	await expect(record(page)).toBeEnabled();
 	expect(await saved(page)).toBe(0);
+});
+
+test('a new recording does not get the number of a deleted one', async ({ page }) => {
+	await start(page);
+	await recordOne(page);
+	await own(page).getByRole('button', { name: 'Slet own_1' }).click();
+	await own(page).getByRole('button', { name: 'Slet', exact: true }).click();
+	await recordOne(page);
+	await expect(own(page).getByRole('button', { name: 'own_2', exact: true })).toBeVisible();
 });

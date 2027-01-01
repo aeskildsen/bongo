@@ -96,7 +96,7 @@ test('a recorded sound plays at a tap', async ({ page }) => {
 	await take(page, 'Sample', 'tap');
 	await box(page, 'Sample').getByRole('button', { name: 'Åbn Sample' }).tap();
 	await page.getByRole('button', { name: 'loops', exact: true }).tap();
-	const sound = page.getByRole('button', { name: 'amen', exact: true });
+	const sound = page.getByRole('button', { name: 'loop_amen', exact: true });
 	await expect(sound).toBeInViewport({ ratio: 1 });
 	await sound.tap();
 	await expect.poll(() => peak(page), { timeout: 10_000 }).toBeGreaterThan(0.02);

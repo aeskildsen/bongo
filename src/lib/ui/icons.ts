@@ -300,7 +300,7 @@ export function ownIcon(box: Box): LucideIcon {
 	if (icon !== WORD_ICONS.sample) return icon;
 	// A machine that plays a recorded sound shows which one.
 	const line = box.lines.find(({ text }) => parseLine(text).word === 'sample');
-	return line?.sample ? SAMPLE_ICONS[groupOf(line.sample)] : icon;
+	return SAMPLE_ICONS[groupOf(parseLine(line!.text).sample)];
 }
 /** The icon that a person chose, or else the one from the recipe. */
 export const iconFor = (box: Box): LucideIcon => chosenIcon(box.icon) ?? ownIcon(box);

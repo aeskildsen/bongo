@@ -10,7 +10,7 @@
 	import type { Box } from '#lib/patch/patch.js';
 	import { parseLine, within, withNumber, writeBeats } from '#lib/recipe/line.js';
 	import { inputOf } from '#lib/recipe/recipe.js';
-	import { soundLabel } from './own.svelte.ts';
+	import { sampleOf } from '#lib/recipe/samples.js';
 	import { findWord, WORDS } from '#lib/recipe/words.js';
 	import BeatRow from './BeatRow.svelte';
 	import EchoEditor from './EchoEditor.svelte';
@@ -22,8 +22,10 @@
 	import BoxFrame from './BoxFrame.svelte';
 	import Keyboard from './Keyboard.svelte';
 	import IconButton from './IconButton.svelte';
+	import SoundName from './SoundName.svelte';
 	import Slider from './Slider.svelte';
 	import VolumeSlider from './VolumeSlider.svelte';
+	import Waveform from './Waveform.svelte';
 	import { splash } from './splash.ts';
 	import type { Stage } from './stage.svelte.ts';
 
@@ -57,9 +59,7 @@
 							? m.lowest({ word })
 							: param.name === 'highest'
 								? m.highest({ word })
-								: known!.sample
-									? soundLabel(line.sample)
-									: word,
+								: word,
 					value: within(param, numbers[index])
 				}));
 			})
@@ -79,9 +79,10 @@
 	);
 	/** A closed box shows the lines that it cannot read, so that a person finds them. */
 	const wrong = $derived(
-		opened ? [] : box.lines.filter(({ id }) => hints?.get(id)?.kind === 'unknown-word')
+		opened ? [] : box.lines.filter(({ id }) => /^unknown/.test(hints?.get(id)?.kind ?? ''))
 	);
 	const beat = $derived(lineWith('beat'));
+	const sample = $derived(lineWith('sample'));
 	const echo = $derived(lineWith('echo'));
 
 	function remove() {
@@ -131,6 +132,12 @@
 	{#if beat}<div in:splash><BeatRow {stage} line={beat} /></div>{/if}
 	{#if echo}<div in:splash><EchoEditor {editor} line={echo} /></div>{/if}
 	{#if steps}<div in:splash><StepBars player={stage.player} line={steps} /></div>{/if}
+	{#if sample}
+		<div in:splash class="sample">
+			<div data-sample><SoundName name={sampleOf(parseLine(sample.text).sample)} /></div>
+			<Waveform {stage} line={sample} plain />
+		</div>
+	{/if}
 	{#if drum}<div in:splash><DrumPad player={stage.player} {box} {drum} /></div>{/if}
 	{#each wrong as { id, text } (id)}
 		<button
@@ -171,6 +178,10 @@
 </BoxFrame>
 
 <style>
+	.sample {
+		display: grid;
+		gap: var(--space-1);
+	}
 	.wrong {
 		--face: var(--card);
 		--face-hover: var(--card);

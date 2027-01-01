@@ -72,6 +72,8 @@ describe('a recipe', () => {
 
 	test('tells what is wrong, at the line that has it', () => {
 		expect(read('sew 3').hints).toEqual({ 0: 'unknown-word' });
+		expect(read('sample loop_ame').hints).toEqual({ 0: 'unknown-sample' });
+		expect(read('sample loop_amen', 'sample').hints).toEqual({ 1: 'second-sound' });
 		expect(read('saw 3 echo').hints).toEqual({ 0: 'extra-word' });
 		expect(read('saw 3', 'sine 3').hints).toEqual({ 1: 'second-sound' });
 		expect(read('saw 3', 'metro 4').hints).toEqual({ 1: 'unused-notes' });

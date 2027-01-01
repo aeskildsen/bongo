@@ -6,7 +6,11 @@ const wordsIn = (category: string) =>
 	Object.keys(WORDS).filter((word) => WORDS[word].category === category);
 
 for (const [title, category, recipe] of [
-	['each sound', 'make-sound', (word: string) => [`${word} 5`, '']],
+	[
+		'each sound',
+		'make-sound',
+		(word: string) => [WORDS[word].sample ? WORDS[word].example : `${word} 5`, '']
+	],
 	['each effect', 'change-sound', (word: string) => ['saw 3', WORDS[word].example]]
 ] as const) {
 	test(`${title} gives sound, and stops`, async ({ page }) => {

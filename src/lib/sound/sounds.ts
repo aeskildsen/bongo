@@ -30,11 +30,22 @@ async function readBytes(name: string): Promise<ArrayBuffer> {
 	if (!file.ok) throw new Error(`No sound file for ${name}: ${file.status}`);
 	return file.arrayBuffer();
 }
-export const readSound = async (name: string): Promise<Sound> => decode(await readBytes(name));
+/** The last sound. Its picture and the sound engine read it at almost the same time. */
+let last: { name: string; sound: Promise<Sound> } | null = null;
+export function readSound(name: string): Promise<Sound> {
+	if (last?.name === name) return last.sound;
+	const reading = { name, sound: readBytes(name).then(decode) };
+	last = reading;
+	// The next read tries again.
+	reading.sound.catch(() => {
+		if (last === reading) last = null;
+	});
+	return reading.sound;
+}
 
 /** The number of bars in a picture. */
 const PARTS = 130;
-export const shapeOfSound = ({ samples, rate }: Sound): Shape => ({
+const shapeOfSound = ({ samples, rate }: Sound): Shape => ({
 	peaks: peaksOf(samples, PARTS),
 	length: samples.length / rate
 });
@@ -49,7 +60,11 @@ export function shapeOf(name: string): Promise<Shape> {
 	}
 	return shape;
 }
-export const forgetShape = (name: string): void => void shapes.delete(name);
+/** Forgets a sound that a person deleted. */
+export function forgetSound(name: string): void {
+	shapes.delete(name);
+	if (last?.name === name) last = null;
+}
 
 /**
  * Makes a sound of a person ready to save. It cuts the sound after a number of seconds, and removes

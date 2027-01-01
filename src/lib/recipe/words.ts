@@ -2,6 +2,7 @@
  * The words of the recipes. A line is one word and its numbers.
  * A number is a note, a number of beats, a count, or an amount from 0 to 10.
  */
+import { FIRST_SAMPLE } from './samples.ts';
 
 /** What flows through a cable: notes or sound. */
 export type Flow = 'notes' | 'sound';
@@ -28,7 +29,7 @@ export interface Word {
 	example: string;
 	/** The word has a row of x and - in place of numbers. */
 	pattern?: boolean;
-	/** The word plays a recorded sound, which the line names. */
+	/** The word plays a recorded sound, and its name is after the word. */
 	sample?: boolean;
 	/** The word gives each note a new number, or it moves the number that comes in. */
 	number?: 'new' | 'moved';
@@ -118,13 +119,12 @@ export const WORDS: Record<string, Word> = {
 	snare: sound('snare', 0, 0, 3.5),
 	hat: sound('hat', 0, 0, 2),
 	noise: sound('noise', 1, 3, 3),
-	// A recorded sound has a shape of its own, so it has a form in place of an envelope. Its number is
-	// a place and not an amount, so it does not come from the word that was there before.
+	// A recorded sound has a shape of its own, so it has a fade in place of an envelope.
 	sample: {
 		...makeSound(
-			'sample 0',
-			[param('place', 0, 10, 0, 0.1)],
-			[param('end', 0, 10, 10, 0.1), param('form', 0, 10, 5, 0.5), param('play', 0, 2, 0)]
+			`sample ${FIRST_SAMPLE}`,
+			[],
+			[param('place', 0, 10, 0, 0.1), param('end', 0, 10, 10, 0.1), param('form', -10, 10, 0)]
 		),
 		sample: true
 	},

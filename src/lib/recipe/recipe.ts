@@ -7,11 +7,12 @@
  */
 import type { Box, Line } from '../patch/patch.ts';
 import { parseLine, type Instruction } from './line.ts';
-import { sampleOf } from './samples.ts';
+import { isSample, sampleOf } from './samples.ts';
 import { findWord, type Flow } from './words.ts';
 
 export type Hint =
 	| { kind: 'unknown-word'; word: string }
+	| { kind: 'unknown-sample'; word: string }
 	| { kind: 'extra-word'; word: string }
 	/** No line below uses the notes of this line. */
 	| { kind: 'unused-notes' }
@@ -57,7 +58,7 @@ export function readRecipe(
 	let sounds = 0;
 
 	for (const line of box.lines) {
-		const { word: name, numbers, extra } = parseLine(line.text);
+		const { word: name, numbers, extra, sample } = parseLine(line.text);
 		const known = findWord(name);
 		if (known) lastWords.set(line.id, name);
 		else if (name) hints.set(line.id, { kind: 'unknown-word', word: name });
@@ -73,6 +74,11 @@ export function readRecipe(
 		}
 		present[word.gives] = true;
 		if (!known) continue;
+		// The line keeps its place, and is silent until its name is right.
+		if (sample !== undefined && !isSample(sample)) {
+			hints.set(line.id, { kind: 'unknown-sample', word: sample });
+			continue;
+		}
 
 		lines.push({
 			id: line.id,
@@ -80,7 +86,7 @@ export function readRecipe(
 				word: name,
 				numbers,
 				settings: { ...line.settings },
-				...(known.sample && { sample: sampleOf(line.sample) })
+				...(known.sample && { sample: sampleOf(sample) })
 			}
 		});
 		if (word.takes) for (const source of above[word.takes]) links.push([source, line.id]);

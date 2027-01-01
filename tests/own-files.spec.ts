@@ -31,16 +31,15 @@ async function give(page: Page, file: { name: string; mimeType: string; buffer: 
 	await (await chooser).setFiles(file);
 }
 
-test('a file plays at once, and has its name on the machine after a reload', async ({ page }) => {
+test('a file plays at once, and has its name in the line after a reload', async ({ page }) => {
 	await give(page, wav('Min hund.wav', 2));
 	await isLoud(page);
-	await expect(own(page).getByRole('button', { name: 'Min hund', exact: true })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await expect.poll(async () => (await line(page)).sample).toMatch(/^file:1-/);
+	await expect(
+		own(page).getByRole('button', { name: 'own_min_hund', exact: true })
+	).toHaveAttribute('aria-pressed', 'true');
+	await expect.poll(async () => (await line(page)).text).toBe('sample own_min_hund');
 	await page.reload();
-	await expect(box(page, 'Sample').getByRole('slider', { name: 'Min hund' })).toBeVisible();
+	await expect(box(page, 'Sample').locator('[data-sample]')).toHaveText('own_min_hund');
 	await box(page, 'Sample').getByRole('button', { name: 'Prik til Sample' }).click();
 	await isLoud(page);
 });
@@ -54,6 +53,6 @@ test('a long file becomes shorter, and a message says so', async ({ page }) => {
 test('a file that is not a sound gives a message, and changes nothing', async ({ page }) => {
 	await give(page, { name: 'lektier.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('nej') });
 	await expect(page.getByRole('status')).toContainText('Bongo kan ikke læse filen');
-	expect(await line(page)).not.toHaveProperty('sample');
+	expect((await line(page)).text).toBe('sample elec_bell');
 	await expect(own(page).getByRole('button', { name: 'Åbn en lydfil' })).toBeEnabled();
 });

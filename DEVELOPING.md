@@ -39,11 +39,11 @@ Interface text goes in `messages/da.json` and `messages/en.json`, never in the c
 
 ## Features that are off
 
-Some features are in the site, but not ready for everyone. An address switches a feature on or off in one browser, and the browser remembers it.
+Some features are in the site, but not ready for everyone. An address switches a feature on. The browser does not remember it, so the normal address always gives the normal Bongo.
 
-| Feature                            | On              | Off              |
-| ---------------------------------- | --------------- | ---------------- |
-| Record a sound with the microphone | `?recording=on` | `?recording=off` |
+| Feature                            | On              |
+| ---------------------------------- | --------------- |
+| Record a sound with the microphone | `?recording=on` |
 
 The recordings and the sound files of a person stay in their browser. Code that saves or shares a patch must not include them unless the person chooses it.
 

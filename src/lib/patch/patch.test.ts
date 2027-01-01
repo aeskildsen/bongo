@@ -220,12 +220,3 @@ test('an older patch keeps the notes of its rows', () => {
 	]);
 	expect(read(readPatch(copy(once))!)).toEqual(read(once));
 });
-
-test('a line keeps the name of its recorded sound, but nothing that is not a name', () => {
-	const patch = startPatch();
-	Object.assign(patch.boxes[0].lines[0], { sample: 'from-a-newer-bongo' });
-	Object.assign(patch.boxes[1].lines[0], { sample: 7 });
-	const read = readPatch(JSON.parse(JSON.stringify(patch)))!;
-	expect(read.boxes[0].lines[0].sample).toBe('from-a-newer-bongo');
-	expect(read.boxes[1].lines[0]).not.toHaveProperty('sample');
-});

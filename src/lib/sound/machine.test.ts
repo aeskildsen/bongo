@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { readPatchGraph } from '../patch/graph.ts';
 import { newBox, SPEAKER, type Patch, startPatch } from '../patch/patch.ts';
-import { AGAIN, HOLD } from './form.ts';
 import { Machine, type Arg, type Loaded, type Server } from './machine.ts';
 
 /** Records the messages. It does not play. */
@@ -27,9 +26,7 @@ class FakeServer implements Server {
 		return this.loading.get(name)!.promise;
 	};
 	load = async (name: string, ok = true) => {
-		// Each sound is two seconds, and equally loud everywhere.
-		const shape = { peaks: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], length: 2 };
-		if (ok) this.loaded.set(name, { buffer: this.loaded.size, ...shape });
+		if (ok) this.loaded.set(name, { buffer: this.loaded.size, length: 2 });
 		this.loading.get(name)!.end(ok);
 		this.loading.delete(name);
 		await Promise.resolve();
@@ -205,8 +202,8 @@ test('the number of a metronome is its ticks in one round', () => {
 
 describe('a recorded sound', () => {
 	const samplePatch = (sample?: string) => {
-		const patch = oneBox('sample 5');
-		if (sample) patch.boxes[0].lines[0].sample = sample;
+		const patch = oneBox(sample ? `sample ${sample}` : 'sample');
+		patch.boxes[0].lines[0].settings.place = 5;
 		return patch;
 	};
 	const input = (patch: Patch) => `${patch.boxes[0].id}:in:notes`;
@@ -219,7 +216,6 @@ describe('a recorded sound', () => {
 		const [{ args }] = server.started('bg_sample');
 		expect(control(args, 'buffer')).toBe(0);
 		expect(control(args, 'place')).toBe(5);
-		expect(args).not.toContain('loop');
 	});
 
 	test('plays only the last note that came while it loaded', async () => {
@@ -260,12 +256,11 @@ describe('a recorded sound', () => {
 		machine.poke(input(patch));
 		const [{ args }] = server.started('bg_sample');
 		expect(control(args, 'dur')).toBeCloseTo(0.5);
-		expect(control(args, 'boost')).toBe(1);
 	});
 
 	test('takes the place of the same note before it, but not of a different note', async () => {
 		const patch = samplePatch('misc_crow');
-		patch.boxes[0].lines[0].text = 'sample 0';
+		patch.boxes[0].lines[0].settings.place = 0;
 		patch.boxes[0].lines.unshift({ id: 'row', text: 'steps 60 60 64', settings: {} });
 		set(patch);
 		await server.load('misc_crow');
@@ -278,38 +273,24 @@ describe('a recorded sound', () => {
 		expect(ids.map((id) => server.set(id).map(({ time }) => time))).toEqual([[1.502], [], []]);
 	});
 
-	test('can stop with the note', async () => {
+	test('ignores an envelope from the word that was there before', async () => {
 		const patch = samplePatch('misc_crow');
-		patch.boxes[0].lines[0].settings.play = HOLD;
+		Object.assign(patch.boxes[0].lines[0].settings, { never: 1, stay: 3, fade: 9 });
 		set(patch);
 		await server.load('misc_crow');
-		machine.poke(input(patch));
-		expect(control(server.started('bg_sample')[0].args, 'dur')).toBe(0.3);
+		for (let i = 0; i < 2; i++) machine.poke(input(patch));
+		const started = server.started('bg_sample');
+		expect(started.map(({ args }) => control(args, 'dur'))).toEqual([1, 1]);
+		expect(control(started[0].args, 'stay')).toBe(10);
 	});
 
-	test('that never ends goes around, and a new choice stops it', async () => {
-		const patch = samplePatch('misc_crow');
-		patch.boxes[0].lines[0].settings.play = AGAIN;
-		set(patch);
-		await server.load('misc_crow');
-		machine.poke(input(patch));
-		const [{ args }] = server.started('bg_sample');
-		expect(control(args, 'loop')).toBe(1);
-		patch.boxes[0].lines[0].sample = 'perc_door';
-		set(patch);
-		expect(server.set(args[1]).at(-1)?.args).toEqual([args[1], 'gate', 0]);
-		await server.load('perc_door');
-		machine.poke(input(patch));
-		expect(control(server.started('bg_sample')[1].args, 'buffer')).toBe(1);
-	});
-
-	test('without a name, or with an unknown name, is the first one', async () => {
-		for (const name of [undefined, '../secret']) {
+	test('without a name is the first one, and with a wrong name it is silent', async () => {
+		for (const name of [undefined, '../secret', 'loop_ame']) {
 			const patch = samplePatch(name);
 			set(patch);
 			machine.poke(input(patch));
 			if (!name) await server.load('elec_bell');
 		}
-		expect(server.started('bg_sample')).toHaveLength(2);
+		expect(server.started('bg_sample')).toHaveLength(1);
 	});
 });

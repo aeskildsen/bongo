@@ -19,9 +19,8 @@ test('a press moves the nearest end, also when the two are together', () => {
 	expect(nearest({ place: 9.8, end: 10 }, 10)).toBe('end');
 });
 
-test('the line follows the sound to its end, or goes around', () => {
-	expect(placeNow(part, 1, 5, false)).toBe(4);
-	expect(placeNow(part, 2, 5, false)).toBeNull();
-	expect(placeNow(part, 2.5, 5, true)).toBe(3);
-	expect(placeNow(part, -1, 5, true)).toBeNull();
+test('the line follows the sound to its end', () => {
+	expect(placeNow(part, 1, 5)).toBe(4);
+	expect(placeNow(part, 2, 5)).toBeNull();
+	expect(placeNow(part, -1, 5)).toBeNull();
 });

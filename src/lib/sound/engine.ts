@@ -5,7 +5,7 @@
 import { resolve } from '$app/paths';
 import type { SuperSonic } from 'flux-engine';
 import type { Arg, Loaded, Server } from './machine.ts';
-import { readSound, shapeOfSound } from './sounds.ts';
+import { readSound } from './sounds.ts';
 import { gainFor, toWav } from './wav.ts';
 
 const OUTPUTS = 32;
@@ -169,12 +169,11 @@ export class Engine implements Server {
 
 	/** The engine can also get the file, but it tries for many seconds before it tells about an error. */
 	private async loadSample(name: string): Promise<Loaded> {
-		const sound = await readSound(name);
-		const { samples, rate } = sound;
+		const { samples, rate } = await readSound(name);
 		const buffer = this.buffers++;
 		const wav = toWav(samples, rate, gainFor(samples, rate));
 		await this.server.loadSample(buffer, wav);
-		return { buffer, ...shapeOfSound(sound) };
+		return { buffer, length: samples.length / rate };
 	}
 
 	/** Removes a recorded sound from the memory. */

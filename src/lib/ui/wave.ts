@@ -19,17 +19,11 @@ export const nearest = (part: Part, value: number): Edge =>
 
 /**
  * Where a sound is now, from 0 to 10, or null when it is at its end. "played" is in seconds, at the
- * speed of the sound. A sound that never stops goes around.
+ * speed of the sound.
  */
-export function placeNow(
-	part: Part,
-	played: number,
-	length: number,
-	around: boolean
-): number | null {
+export function placeNow(part: Part, played: number, length: number): number | null {
 	const { end } = part;
 	const gone = (played / length) * 10;
 	if (gone < 0) return null;
-	if (around) return part.place + (gone % (end - part.place));
 	return part.place + gone < end ? part.place + gone : null;
 }

@@ -67,15 +67,31 @@ export const SAMPLE_GROUPS = {
 export type SampleGroup = keyof typeof SAMPLE_GROUPS;
 
 /**
- * The name of a sound that a person added: "own:3-1f2e3d4c" is a recording, and "file:4-..." comes
- * from a file. The sound itself is only in the browser of that person, and never in the patch.
+ * The name of a sound that a person added. "own_3" is a recording, and "own_my_dog" comes from a
+ * file. The sound itself is only in the browser of that person, and never in the patch.
  */
-const OWN = /^(?:own|file):(\d+)-[0-9a-f]+$/;
-export type OwnKind = 'own' | 'file';
+const OWN = /^own_[\p{L}\p{N}_-]+$/u;
 export const isOwn = (name: string | undefined): name is string => OWN.test(name ?? '');
-export const ownNumber = (name: string): number => Number(OWN.exec(name)?.[1] ?? 0);
-export const newOwnName = (kind: OwnKind, others: string[]): string =>
-	`${kind}:${Math.max(0, ...others.map(ownNumber)) + 1}-${crypto.randomUUID().slice(0, 8)}`;
+/** The number of a recording. It is 0 for a sound from a file. */
+export const ownNumber = (name: string): number => Number(/^own_(\d+)$/.exec(name)?.[1] ?? 0);
+
+/** A longer name does not fit on a phone. */
+const LONGEST = 20;
+/** The name of a sound from a file with this title, as a person can write it in a line. */
+export function ownNameFor(title: string, others: string[]): string {
+	const plain = title
+		.normalize('NFC')
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, '_')
+		.slice(0, LONGEST)
+		.replace(/^_|_$/g, '');
+	// A number alone is the name of a recording.
+	const base = /^\d*$/.test(plain) ? `own_file${plain && `_${plain}`}` : `own_${plain}`;
+	for (let i = 1; ; i++) {
+		const name = i === 1 ? base : `${base}_${i}`;
+		if (!others.includes(name)) return name;
+	}
+}
 
 export const SAMPLE_GROUP_NAMES = Object.keys(SAMPLE_GROUPS) as SampleGroup[];
 
@@ -85,20 +101,16 @@ const GROUP_OF = new Map(
 /** Its tone is a C, so that it fits with the other sounds. */
 export const FIRST_SAMPLE = 'elec_bell';
 
-/** A line without a sound, or with a sound that this version does not have, gets the first one. */
+export const isSample = (name: string): boolean => GROUP_OF.has(name) || isOwn(name);
+/** A line without a name, or with a name that Bongo does not know, gets the first sound. */
 export const sampleOf = (name: string | undefined): string =>
-	name !== undefined && (GROUP_OF.has(name) || isOwn(name)) ? name : FIRST_SAMPLE;
+	name !== undefined && isSample(name) ? name : FIRST_SAMPLE;
 
 export const groupOf = (name: string | undefined): SampleGroup | 'own' =>
 	GROUP_OF.get(sampleOf(name)) ?? 'own';
 
-const withoutPrefix = (name: string) => name.slice(name.indexOf('_') + 1);
-
-/** The name for the screen: "drum_heavy_kick" is "heavy kick". The names are English, as the words are. */
-export function sampleLabel(name: string | undefined): string {
-	const sample = sampleOf(name);
-	const short = withoutPrefix(sample);
-	const group = SAMPLE_GROUPS[GROUP_OF.get(sample)!];
-	const twins = group.filter((other) => withoutPrefix(other) === short);
-	return (twins.length > 1 ? sample : short).replace(/([a-z])(\d+)$/, '$1 $2').replaceAll('_', ' ');
+/** The first part of a name is its group: "loop_" and "amen". The names are the same everywhere. */
+export function partsOfName(name: string): [string, string] {
+	const end = name.indexOf('_') + 1;
+	return [name.slice(0, end), name.slice(end)];
 }
