@@ -19,6 +19,10 @@ test.beforeEach(async ({ page }) => {
 	await page.getByRole('button', { name: 'loops', exact: true }).click();
 	await page.getByRole('button', { name: 'loop_amen', exact: true }).click();
 	await expect(wave(page)).toHaveAttribute('data-waveform', 'ready');
+	// The tests read the patch from storage, which the page writes a short time after a change.
+	await expect
+		.poll(async () => (await patch(page)).boxes[3]?.lines[0].text)
+		.toBe('sample loop_amen');
 });
 
 test('a click moves the nearest end, a drag moves it farther, and undo goes back', async ({
